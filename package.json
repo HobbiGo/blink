@@ -13,8 +13,10 @@
     "next": "15.5.29",
     "react": "19.1.1",
     "react-dom": "19.1.1",
-    "better-auth": "^1.4.9",
-    "pg": "^8.16.3"
+    "next-auth": "beta",
+    "@auth/pg-adapter": "latest",
+    "pg": "^8.16.3",
+    "bcryptjs": "^3.0.2"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
