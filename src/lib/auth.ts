@@ -1,7 +1,6 @@
 
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import Google from "next-auth/providers/google";
 import GitHub from "next-auth/providers/github";
 import PostgresAdapter from "@auth/pg-adapter";
 import { compare } from "bcryptjs";
@@ -17,11 +16,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
 
   providers: [
-    Google({
-      clientId: process.env.AUTH_GOOGLE_ID!,
-      clientSecret: process.env.AUTH_GOOGLE_SECRET!,
-    }),
-
     GitHub({
       clientId: process.env.AUTH_GITHUB_ID!,
       clientSecret: process.env.AUTH_GITHUB_SECRET!,
@@ -50,7 +44,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             ? credentials.password
             : "";
 
-        if (!email || !password) return null;
+        if (!email || !password) {
+          return null;
+        }
 
         const result = await db.query(
           `SELECT id, name, email, password_hash
@@ -62,14 +58,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const user = result.rows[0];
 
-        if (!user?.password_hash) return null;
+        if (!user?.password_hash) {
+          return null;
+        }
 
         const valid = await compare(
           password,
           user.password_hash
         );
 
-        if (!valid) return null;
+        if (!valid) {
+          return null;
+        }
 
         return {
           id: String(user.id),
