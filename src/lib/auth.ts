@@ -58,7 +58,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const user = result.rows[0];
 
-        if (!user?.password_hash) {
+        if (!user || !user.password_hash) {
           return null;
         }
 
