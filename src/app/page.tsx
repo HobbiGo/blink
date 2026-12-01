@@ -1,77 +1,97 @@
 
 const modules = [
   {
-    number: "01",
     name: "BLINK Feed",
-    description: "Discover global business news, insights, and opportunities.",
+    category: "DISCOVER",
+    description: "Discover global business news, insights, updates, and opportunities.",
     icon: "◈",
     color: "blue",
+    number: "01",
   },
   {
-    number: "02",
     name: "BLINK Market",
-    description: "Connect buyers and suppliers. Explore products and RFQs.",
+    category: "TRADE",
+    description: "Connect buyers and suppliers. Discover products, samples, and RFQs.",
     icon: "◇",
     color: "cyan",
+    number: "02",
   },
   {
-    number: "03",
     name: "BLINK Connect",
-    description: "Build meaningful professional and business relationships.",
+    category: "NETWORK",
+    description: "Build meaningful professional and business relationships worldwide.",
     icon: "⌘",
     color: "purple",
+    number: "03",
   },
   {
-    number: "04",
     name: "BLINK Circle",
-    description: "Join communities and grow together with your industry.",
+    category: "COMMUNITY",
+    description: "Join communities, share knowledge, and grow together.",
     icon: "◎",
     color: "pink",
+    number: "04",
   },
   {
-    number: "05",
     name: "BLINK Hub",
-    description: "Collaborate, exchange knowledge, and develop ideas.",
+    category: "COLLABORATE",
+    description: "Collaborate, exchange knowledge, and develop new ideas.",
     icon: "▦",
     color: "orange",
+    number: "05",
   },
   {
-    number: "06",
     name: "BLINK Chat",
-    description: "Communicate with people and businesses worldwide.",
+    category: "COMMUNICATE",
+    description: "Connect and communicate with people and businesses worldwide.",
     icon: "◌",
     color: "green",
+    number: "06",
   },
   {
-    number: "07",
     name: "BLINK Meet",
-    description: "Meet face-to-face with up to 10 participants.",
+    category: "MEET",
+    description: "Experience real-time video meetings with up to 10 participants.",
     icon: "◉",
     color: "blue",
+    number: "07",
   },
   {
+    name: "BLINK Ads",
+    category: "GROW",
+    description: "Promote products, services, and business opportunities globally.",
+    icon: "✧",
+    color: "pink",
     number: "08",
+  },
+  {
     name: "BLINK Logistics",
-    description: "Connect your business with logistics services.",
+    category: "DELIVER",
+    description: "Connect with logistics services and shipment solutions.",
     icon: "⇢",
     color: "cyan",
+    number: "09",
   },
   {
-    number: "09",
     name: "BLINK Finance",
-    description: "Manage billing, payments, and transaction records.",
+    category: "FINANCE",
+    description: "Manage billing, payments, transactions, and financial records.",
     icon: "▤",
     color: "purple",
+    number: "10",
   },
 ];
 
 export default function Home() {
   return (
     <main>
+      {/* HEADER */}
       <header className="site-header">
-        <a href="/" className="brand">
-          <span className="brand-symbol">B</span>
-          <span>BLINK<span className="brand-dot">.</span></span>
+        <a href="#home" className="brand" aria-label="BLINK Home">
+          <span className="brand-symbol">◇</span>
+          <span>
+            BLINK<span className="brand-dot">.</span>
+          </span>
         </a>
 
         <nav className="main-nav">
@@ -81,19 +101,23 @@ export default function Home() {
         </nav>
 
         <div className="header-actions">
-          <a href="#ecosystem" className="sign-in">Explore</a>
-          <a href="mailto:hello@blink.global" className="header-button">
+          <a href="#ecosystem" className="sign-in">
+            Explore
+          </a>
+          <a href="#ecosystem" className="header-button">
             Get Started <span>↗</span>
           </a>
         </div>
       </header>
 
+      {/* HERO */}
       <section className="hero" id="home">
         <div className="hero-glow" />
+
         <div className="hero-content">
           <div className="eyebrow">
             <span className="status-dot" />
-            THE GLOBAL BUSINESS ECOSYSTEM
+            GLOBAL BUSINESS ECOSYSTEM
           </div>
 
           <h1>
@@ -104,14 +128,15 @@ export default function Home() {
 
           <p className="hero-description">
             One ecosystem. Endless possibilities.
-            Connect businesses, people, ideas, and opportunities
-            across the world with BLINK.
+            Connect businesses, people, ideas, and
+            opportunities across the world with BLINK.
           </p>
 
           <div className="hero-buttons">
             <a href="#ecosystem" className="primary-button">
               Explore BLINK <span>↗</span>
             </a>
+
             <a href="#about" className="secondary-button">
               Discover our vision <span>→</span>
             </a>
@@ -123,6 +148,7 @@ export default function Home() {
           </div>
         </div>
 
+        {/* BRAND VISUAL */}
         <div className="hero-visual">
           <div className="orbit orbit-one" />
           <div className="orbit orbit-two" />
@@ -130,9 +156,11 @@ export default function Home() {
 
           <div className="visual-core">
             <div className="core-inner">
-              <span className="core-b">B</span>
+              <span className="core-b">◇</span>
               <span className="core-name">BLINK</span>
-              <span className="core-caption">GLOBAL CONNECTION</span>
+              <span className="core-caption">
+                GLOBAL CONNECTION
+              </span>
             </div>
           </div>
 
@@ -143,31 +171,43 @@ export default function Home() {
         </div>
       </section>
 
+      {/* GLOBAL STRIP */}
       <section className="trust-strip">
         <div>
           <strong>ONE</strong>
           <span>CONNECTED ECOSYSTEM</span>
         </div>
+
         <div>
           <strong>GLOBAL</strong>
           <span>BUSINESS NETWORK</span>
         </div>
+
         <div>
           <strong>INTEGRATED</strong>
           <span>DIGITAL EXPERIENCE</span>
         </div>
       </section>
 
+      {/* ECOSYSTEM */}
       <section className="ecosystem-section" id="ecosystem">
         <div className="section-heading">
           <div>
-            <div className="section-label">THE BLINK ECOSYSTEM</div>
-            <h2>Everything works.<br /><span>Better together.</span></h2>
+            <div className="section-label">
+              THE BLINK ECOSYSTEM
+            </div>
+
+            <h2>
+              Everything works.
+              <br />
+              <span>Better together.</span>
+            </h2>
           </div>
+
           <p>
-            A connected suite of tools designed to help
-            businesses discover, communicate, collaborate,
-            and grow.
+            A connected suite of digital experiences
+            designed to help businesses discover,
+            communicate, collaborate, trade, and grow.
           </p>
         </div>
 
@@ -178,40 +218,109 @@ export default function Home() {
               key={module.number}
             >
               <div className="module-top">
-                <span className="module-icon">{module.icon}</span>
-                <span className="module-number">{module.number}</span>
+                <span className="module-icon">
+                  {module.icon}
+                </span>
+
+                <span className="module-number">
+                  {module.number}
+                </span>
               </div>
+
+              <div className="module-category">
+                {module.category}
+              </div>
+
               <h3>{module.name}</h3>
+
               <p>{module.description}</p>
+
               <div className="module-arrow">↗</div>
             </article>
           ))}
         </div>
       </section>
 
+      {/* GLOBAL TRANSLATION */}
+      <section className="translation-section">
+        <div className="translation-visual">
+          <div className="translation-orbit">
+            <span>EN</span>
+            <span>ID</span>
+            <span>中文</span>
+            <span>ES</span>
+            <span>FR</span>
+            <span>AR</span>
+          </div>
+
+          <div className="translation-center">
+            <span>文</span>
+            <strong>BLINK</strong>
+            <small>GLOBAL LANGUAGE</small>
+          </div>
+        </div>
+
+        <div className="translation-content">
+          <div className="section-label">
+            WITHOUT LANGUAGE BARRIERS
+          </div>
+
+          <h2>
+            Speak globally.
+            <br />
+            <span>Connect naturally.</span>
+          </h2>
+
+          <p>
+            A centralized translation experience designed
+            to help people and businesses communicate
+            across languages throughout the BLINK ecosystem.
+          </p>
+
+          <div className="translation-tags">
+            <span>Messages</span>
+            <span>Business Content</span>
+            <span>Documents</span>
+          </div>
+        </div>
+      </section>
+
+      {/* VISION */}
       <section className="vision-section" id="about">
-        <div className="vision-label">A NEW WAY TO CONNECT</div>
+        <div className="vision-label">
+          A NEW WAY TO CONNECT
+        </div>
+
         <h2>
           Not just another platform.
           <br />
           <span>A world of connections.</span>
         </h2>
+
         <p>
           BLINK brings business communication, discovery,
           collaboration, and opportunities into one
           connected global environment.
         </p>
+
         <a href="#home" className="primary-button">
           Back to top ↑
         </a>
       </section>
 
+      {/* FOOTER */}
       <footer className="site-footer">
-        <a href="/" className="brand">
-          <span className="brand-symbol">B</span>
-          <span>BLINK<span className="brand-dot">.</span></span>
+        <a href="#home" className="brand">
+          <span className="brand-symbol">◇</span>
+          <span>
+            BLINK<span className="brand-dot">.</span>
+          </span>
         </a>
-        <span>© 2026 BLINK. Building a connected business world.</span>
+
+        <span>
+          © 2026 BLINK. Building a connected business world.
+        </span>
+
         <span>CONNECT BEYOND BOUNDARIES.</span>
       </footer>
     </main>
