@@ -1,0 +1,73 @@
+
+name: Better Auth Neon Migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Type MIGRATE to apply the authentication schema to Neon Production"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: better-auth-neon-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Create Better Auth Tables
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirmation == 'MIGRATE' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run Better Auth migration
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          BETTER_AUTH_URL: ${{ secrets.BETTER_AUTH_URL }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::error::DATABASE_URL is missing."
+            exit 1
+          fi
+
+          if [ -z "${BETTER_AUTH_SECRET:-}" ]; then
+            echo "::error::BETTER_AUTH_SECRET is missing."
+            exit 1
+          fi
+
+          if [ "${#BETTER_AUTH_SECRET}" -lt 32 ]; then
+            echo "::error::BETTER_AUTH_SECRET must contain at least 32 characters."
+            exit 1
+          fi
+
+          if [ -z "${BETTER_AUTH_URL:-}" ]; then
+            echo "::error::BETTER_AUTH_URL is missing."
+            exit 1
+          fi
+
+          BETTER_AUTH_VERSION="$(node -p "require('./node_modules/better-auth/package.json').version")"
+
+          echo "Better Auth version: ${BETTER_AUTH_VERSION}"
+          echo "Starting database migration..."
+
+          npx --yes "auth@${BETTER_AUTH_VERSION}" migrate --yes --config ./src/lib/auth.ts
+
+          echo "Better Auth migration completed successfully."
