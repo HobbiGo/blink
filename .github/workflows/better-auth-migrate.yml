@@ -33,9 +33,9 @@ jobs:
           node-version: "22"
 
       - name: Install project dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
-      - name: Run Better Auth migration
+      - name: Validate environment variables
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
@@ -63,11 +63,33 @@ jobs:
             exit 1
           fi
 
-          BETTER_AUTH_VERSION="$(node -p "require('./node_modules/better-auth/package.json').version")"
+          node -e '
+            const u = new URL(process.env.DATABASE_URL);
 
-          echo "Better Auth version: ${BETTER_AUTH_VERSION}"
-          echo "Starting database migration..."
+            if (!["postgres:", "postgresql:"].includes(u.protocol)) {
+              throw new Error("DATABASE_URL must use PostgreSQL.");
+            }
 
-          npx --yes "auth@${BETTER_AUTH_VERSION}" migrate --yes --config ./src/lib/auth.ts
+            console.log("DATABASE HOST:", u.hostname);
+            console.log("DATABASE NAME:", u.pathname.slice(1));
+            console.log("DATABASE URL format: valid");
+          '
+
+          echo "Environment validation completed."
+
+      - name: Run Better Auth migration
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          BETTER_AUTH_URL: ${{ secrets.BETTER_AUTH_URL }}
+        run: |
+          set -euo pipefail
+
+          echo "Better Auth version:"
+          node -p "require('./node_modules/better-auth/package.json').version"
+
+          echo "Starting Better Auth migration..."
+
+          npx --no-install auth migrate --yes --config ./src/lib/auth.ts
 
           echo "Better Auth migration completed successfully."
