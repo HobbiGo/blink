@@ -1,33 +1,93 @@
 
-import { betterAuth } from "better-auth";
+import NextAuth from "next-auth";
+import Google from "next-auth/providers/google";
+import Credentials from "next-auth/providers/credentials";
+import PostgresAdapter from "@auth/pg-adapter";
+import { compare } from "bcryptjs";
 import { db } from "@/lib/db";
 
-const secret = process.env.BETTER_AUTH_SECRET;
-const baseURL = process.env.BETTER_AUTH_URL;
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  adapter: PostgresAdapter(db),
 
-if (!secret || secret.length < 32) {
-  throw new Error("BETTER_AUTH_SECRET must be at least 32 characters.");
-}
-
-if (!baseURL) {
-  throw new Error("BETTER_AUTH_URL is not configured.");
-}
-
-export const auth = betterAuth({
-  appName: "BLINK",
-  baseURL,
-  secret,
-
-  database: db,
-
-  emailAndPassword: {
-    enabled: true,
-    minPasswordLength: 8,
-    maxPasswordLength: 128,
+  session: {
+    strategy: "jwt",
   },
 
-  trustedOrigins: [
-    "http://localhost:3000",
-    baseURL,
+  providers: [
+    Google,
+
+    Credentials({
+      credentials: {
+        email: {
+          label: "Email",
+          type: "email",
+        },
+        password: {
+          label: "Password",
+          type: "password",
+        },
+      },
+
+      async authorize(credentials) {
+        const email =
+          typeof credentials?.email === "string"
+            ? credentials.email.trim().toLowerCase()
+            : "";
+
+        const password =
+          typeof credentials?.password === "string"
+            ? credentials.password
+            : "";
+
+        if (!email || !password) return null;
+
+        const result = await db.query(
+          `SELECT id, name, email, password_hash
+           FROM users
+           WHERE LOWER(email) = LOWER($1)
+           LIMIT 1`,
+          [email]
+        );
+
+        const user = result.rows[0];
+
+        if (!user?.password_hash) return null;
+
+        const valid = await compare(
+          password,
+          user.password_hash
+        );
+
+        if (!valid) return null;
+
+        return {
+          id: String(user.id),
+          name: user.name,
+          email: user.email,
+        };
+      },
+    }),
   ],
+
+  callbacks: {
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+      }
+
+      return token;
+    },
+
+    async session({ session, token }) {
+      if (session.user && token.id) {
+        session.user.id = String(token.id);
+      }
+
+      return session;
+    },
+  },
+
+  pages: {
+    signIn: "/login",
+  },
 });
