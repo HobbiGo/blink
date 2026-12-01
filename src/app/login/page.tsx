@@ -10,6 +10,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   async function handleLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -39,9 +40,16 @@ export default function LoginPage() {
 
   async function handleGoogleSignIn() {
     setError("");
-    await signIn("google", {
-      callbackUrl: "/",
-    });
+    setGoogleLoading(true);
+
+    try {
+      await signIn("google", {
+        callbackUrl: "/",
+      });
+    } catch {
+      setError("Google sign-in failed. Please try again.");
+      setGoogleLoading(false);
+    }
   }
 
   return (
@@ -91,6 +99,7 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={handleGoogleSignIn}
+            disabled={googleLoading || loading}
             style={{
               width: "100%",
               padding: "13px",
@@ -101,9 +110,12 @@ export default function LoginPage() {
               fontSize: "14px",
               fontWeight: 600,
               cursor: "pointer",
+              opacity: googleLoading ? 0.7 : 1,
             }}
           >
-            Continue with Google
+            {googleLoading
+              ? "Connecting to Google..."
+              : "Continue with Google"}
           </button>
 
           <div
@@ -161,7 +173,7 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || googleLoading}
               style={{
                 width: "100%",
                 marginTop: "22px",
@@ -187,7 +199,7 @@ export default function LoginPage() {
               marginTop: "25px",
             }}
           >
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <Link
               href="/register"
               style={{
