@@ -1,6 +1,5 @@
 
 import NextAuth from "next-auth";
-import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import PostgresAdapter from "@auth/pg-adapter";
 import { compare } from "bcryptjs";
@@ -9,13 +8,13 @@ import { db } from "@/lib/db";
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PostgresAdapter(db),
 
+  secret: process.env.AUTH_SECRET,
+
   session: {
     strategy: "jwt",
   },
 
   providers: [
-    Google,
-
     Credentials({
       credentials: {
         email: {
@@ -74,7 +73,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id;
       }
-
       return token;
     },
 
@@ -82,7 +80,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user && token.id) {
         session.user.id = String(token.id);
       }
-
       return session;
     },
   },
