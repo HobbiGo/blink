@@ -12,10 +12,19 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [githubLoading, setGithubLoading] = useState(false);
 
   async function handleRegister(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (cleanName.length < 2) {
+      setError("Please enter your full name.");
+      return;
+    }
 
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
@@ -36,13 +45,13 @@ export default function RegisterPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          name,
-          email,
+          name: cleanName,
+          email: cleanEmail,
           password,
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         setError(data.error || "Registration failed.");
@@ -51,7 +60,7 @@ export default function RegisterPage() {
       }
 
       const result = await signIn("credentials", {
-        email,
+        email: cleanEmail,
         password,
         redirect: false,
         callbackUrl: "/",
@@ -59,7 +68,7 @@ export default function RegisterPage() {
 
       if (result?.error) {
         setError(
-          "Account created. Please sign in using your credentials."
+          "Your account was created. Please sign in using your email and password."
         );
         setLoading(false);
         return;
@@ -72,11 +81,18 @@ export default function RegisterPage() {
     }
   }
 
-  async function handleGoogleSignIn() {
+  async function handleGitHubSignIn() {
     setError("");
-    await signIn("google", {
-      callbackUrl: "/",
-    });
+    setGithubLoading(true);
+
+    try {
+      await signIn("github", {
+        callbackUrl: "/",
+      });
+    } catch {
+      setError("Unable to connect to GitHub. Please try again.");
+      setGithubLoading(false);
+    }
   }
 
   return (
@@ -125,7 +141,8 @@ export default function RegisterPage() {
 
           <button
             type="button"
-            onClick={handleGoogleSignIn}
+            onClick={handleGitHubSignIn}
+            disabled={githubLoading || loading}
             style={{
               width: "100%",
               padding: "13px",
@@ -135,10 +152,11 @@ export default function RegisterPage() {
               color: "#ffffff",
               fontSize: "14px",
               fontWeight: 600,
-              cursor: "pointer",
+              cursor: githubLoading || loading ? "wait" : "pointer",
+              opacity: githubLoading || loading ? 0.7 : 1,
             }}
           >
-            Continue with Google
+            {githubLoading ? "Connecting to GitHub..." : "Continue with GitHub"}
           </button>
 
           <div
@@ -167,6 +185,7 @@ export default function RegisterPage() {
               onChange={(e) => setName(e.target.value)}
               placeholder="Your full name"
               style={inputStyle}
+              disabled={loading}
             />
 
             <label style={labelStyle}>Email address</label>
@@ -178,6 +197,7 @@ export default function RegisterPage() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               style={inputStyle}
+              disabled={loading}
             />
 
             <label style={labelStyle}>Password</label>
@@ -191,6 +211,7 @@ export default function RegisterPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimum 8 characters"
               style={inputStyle}
+              disabled={loading}
             />
 
             <label style={labelStyle}>Confirm password</label>
@@ -203,6 +224,7 @@ export default function RegisterPage() {
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Enter your password again"
               style={inputStyle}
+              disabled={loading}
             />
 
             {error && (
@@ -212,6 +234,7 @@ export default function RegisterPage() {
                   color: "#ff8585",
                   fontSize: "13px",
                   lineHeight: 1.5,
+                  marginTop: "16px",
                 }}
               >
                 {error}
@@ -220,10 +243,10 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || githubLoading}
               style={{
                 width: "100%",
-                marginTop: "12px",
+                marginTop: "20px",
                 padding: "14px",
                 border: "none",
                 borderRadius: "9px",
@@ -231,7 +254,8 @@ export default function RegisterPage() {
                 color: "#ffffff",
                 fontSize: "15px",
                 fontWeight: 700,
-                cursor: loading ? "wait" : "pointer",
+                cursor: loading || githubLoading ? "wait" : "pointer",
+                opacity: loading || githubLoading ? 0.7 : 1,
               }}
             >
               {loading ? "Creating account..." : "Create Account"}
