@@ -13,8 +13,8 @@
     "next": "15.5.29",
     "react": "19.1.1",
     "react-dom": "19.1.1",
-    "next-auth": "beta",
-    "@auth/pg-adapter": "latest",
+    "next-auth": "5.0.0-beta.32",
+    "@auth/pg-adapter": "1.11.3",
     "pg": "^8.16.3",
     "bcryptjs": "^3.0.2"
   },
