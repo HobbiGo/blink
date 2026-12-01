@@ -10,7 +10,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
+  const [githubLoading, setGithubLoading] = useState(false);
 
   async function handleLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -38,17 +38,17 @@ export default function LoginPage() {
     }
   }
 
-  async function handleGoogleSignIn() {
+  async function handleGitHubSignIn() {
     setError("");
-    setGoogleLoading(true);
+    setGithubLoading(true);
 
     try {
-      await signIn("google", {
+      await signIn("github", {
         callbackUrl: "/",
       });
     } catch {
-      setError("Google sign-in failed. Please try again.");
-      setGoogleLoading(false);
+      setError("GitHub sign-in failed. Please try again.");
+      setGithubLoading(false);
     }
   }
 
@@ -98,8 +98,8 @@ export default function LoginPage() {
 
           <button
             type="button"
-            onClick={handleGoogleSignIn}
-            disabled={googleLoading || loading}
+            onClick={handleGitHubSignIn}
+            disabled={githubLoading || loading}
             style={{
               width: "100%",
               padding: "13px",
@@ -109,13 +109,14 @@ export default function LoginPage() {
               color: "#ffffff",
               fontSize: "14px",
               fontWeight: 600,
-              cursor: "pointer",
-              opacity: googleLoading ? 0.7 : 1,
+              cursor:
+                githubLoading || loading ? "wait" : "pointer",
+              opacity: githubLoading || loading ? 0.7 : 1,
             }}
           >
-            {googleLoading
-              ? "Connecting to Google..."
-              : "Continue with Google"}
+            {githubLoading
+              ? "Connecting to GitHub..."
+              : "Continue with GitHub"}
           </button>
 
           <div
@@ -128,9 +129,21 @@ export default function LoginPage() {
               fontSize: "12px",
             }}
           >
-            <div style={{ flex: 1, height: "1px", background: "#304258" }} />
+            <div
+              style={{
+                flex: 1,
+                height: "1px",
+                background: "#304258",
+              }}
+            />
             OR SIGN IN WITH EMAIL
-            <div style={{ flex: 1, height: "1px", background: "#304258" }} />
+            <div
+              style={{
+                flex: 1,
+                height: "1px",
+                background: "#304258",
+              }}
+            />
           </div>
 
           <form onSubmit={handleLogin}>
@@ -144,6 +157,7 @@ export default function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               style={inputStyle}
+              disabled={loading}
             />
 
             <label style={labelStyle}>Password</label>
@@ -156,6 +170,7 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
               style={inputStyle}
+              disabled={loading}
             />
 
             {error && (
@@ -165,6 +180,7 @@ export default function LoginPage() {
                   color: "#ff8585",
                   fontSize: "13px",
                   lineHeight: 1.5,
+                  marginTop: "16px",
                 }}
               >
                 {error}
@@ -173,7 +189,7 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading || googleLoading}
+              disabled={loading || githubLoading}
               style={{
                 width: "100%",
                 marginTop: "22px",
@@ -184,7 +200,9 @@ export default function LoginPage() {
                 color: "#ffffff",
                 fontSize: "15px",
                 fontWeight: 700,
-                cursor: loading ? "wait" : "pointer",
+                cursor:
+                  loading || githubLoading ? "wait" : "pointer",
+                opacity: loading || githubLoading ? 0.7 : 1,
               }}
             >
               {loading ? "Signing in..." : "Sign In"}
