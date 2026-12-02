@@ -59,22 +59,11 @@ export default function RegisterPage() {
         return;
       }
 
-      const result = await signIn("credentials", {
-        email: cleanEmail,
-        password,
-        redirect: false,
-        callbackUrl: "/",
-      });
+      // Registration successful.
+      // Do not automatically sign in.
+      // Redirect user to the login page.
+      window.location.assign("/login?registered=true");
 
-      if (result?.error) {
-        setError(
-          "Your account was created. Please sign in using your email and password."
-        );
-        setLoading(false);
-        return;
-      }
-
-      window.location.assign(result?.url || "/");
     } catch {
       setError("Unable to connect. Please try again.");
       setLoading(false);
@@ -152,7 +141,7 @@ export default function RegisterPage() {
               color: "#ffffff",
               fontSize: "14px",
               fontWeight: 600,
-              cursor: githubLoading || loading ? "wait" : "pointer",
+              cursor: "pointer",
               opacity: githubLoading || loading ? 0.7 : 1,
             }}
           >
@@ -254,7 +243,7 @@ export default function RegisterPage() {
                 color: "#ffffff",
                 fontSize: "15px",
                 fontWeight: 700,
-                cursor: loading || githubLoading ? "wait" : "pointer",
+                cursor: "pointer",
                 opacity: loading || githubLoading ? 0.7 : 1,
               }}
             >
@@ -319,3 +308,4 @@ const inputStyle = {
   fontSize: "14px",
   outline: "none",
 };
+
