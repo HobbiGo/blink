@@ -5,20 +5,6 @@ import { db } from "@/lib/db";
 
 export const runtime = "nodejs";
 
-const allowedFields = [
-  "full_name",
-  "username",
-  "avatar_url",
-  "headline",
-  "bio",
-  "phone",
-  "country",
-  "city",
-  "website",
-  "timezone",
-  "visibility",
-] as const;
-
 export async function GET() {
   try {
     const session = await auth();
@@ -33,42 +19,39 @@ export async function GET() {
 
     const result = await db.query(
       `SELECT
-         u.id,
-         u.name,
-         u.email,
-         u.image,
-         p.username,
-         p.avatar_url,
-         p.headline,
-         p.bio,
-         p.phone,
-         p.country,
-         p.city,
-         p.website,
-         p.timezone,
-         p.visibility,
-         p.created_at,
-         p.updated_at
-       FROM users u
-       LEFT JOIN personal_profiles p
-         ON p.user_id = u.id
-       WHERE u.id = $1
+         user_id,
+         full_name,
+         username,
+         avatar_url,
+         headline,
+         bio,
+         phone,
+         country,
+         city,
+         website,
+         timezone,
+         visibility,
+         created_at,
+         updated_at
+       FROM personal_profiles
+       WHERE user_id = $1
        LIMIT 1`,
       [userId]
     );
 
     if (!result.rows[0]) {
       return NextResponse.json(
-        { error: "User not found" },
+        { error: "Profile not found" },
         { status: 404 }
       );
     }
 
     return NextResponse.json({
+      success: true,
       profile: result.rows[0],
     });
   } catch (error) {
-    console.error("GET profile:", error);
+    console.error("Get profile error:", error);
 
     return NextResponse.json(
       { error: "Unable to retrieve profile" },
@@ -89,47 +72,83 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const body = await request.json();
+    let body: Record<string, unknown>;
 
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
+    try {
+      body = await request.json();
+    } catch {
       return NextResponse.json(
-        { error: "Invalid request body" },
+        { error: "Invalid JSON body" },
         { status: 400 }
       );
     }
 
-    const fields = allowedFields.filter(
-      (field) => Object.prototype.hasOwnProperty.call(body, field)
-    );
+    const allowedFields = [
+      "full_name",
+      "username",
+      "avatar_url",
+      "headline",
+      "bio",
+      "phone",
+      "country",
+      "city",
+      "website",
+      "timezone",
+      "visibility",
+    ];
 
-    if (fields.length === 0) {
+    const entries = Object.entries(body);
+
+    if (
+      entries.length === 0 ||
+      entries.some(([key]) => !allowedFields.includes(key))
+    ) {
       return NextResponse.json(
-        { error: "No valid profile fields provided" },
+        { error: "Invalid or empty profile fields" },
         { status: 400 }
       );
     }
 
-    for (const field of fields) {
-      const value = body[field];
+    const updates: Record<string, string | null> = {};
 
+    for (const [key, value] of entries) {
       if (value !== null && typeof value !== "string") {
         return NextResponse.json(
-          { error: `Invalid value for ${field}` },
+          { error: `Invalid value for ${key}` },
           { status: 400 }
         );
       }
 
-      if (typeof value === "string" && value.length > 5000) {
-        return NextResponse.json(
-          { error: `Value too long for ${field}` },
-          { status: 400 }
-        );
-      }
+      updates[key] =
+        typeof value === "string" ? value.trim() || null : null;
     }
 
     if (
-      body.visibility !== undefined &&
-      !["public", "private", "connections"].includes(body.visibility)
+      updates.full_name !== undefined &&
+      (!updates.full_name || updates.full_name.length > 120)
+    ) {
+      return NextResponse.json(
+        { error: "Full name must be 1–120 characters" },
+        { status: 400 }
+      );
+    }
+
+    if (
+      updates.username !== undefined &&
+      updates.username !== null &&
+      !/^[a-zA-Z0-9_]{3,30}$/.test(updates.username)
+    ) {
+      return NextResponse.json(
+        { error: "Username must be 3–30 letters, numbers, or underscores" },
+        { status: 400 }
+      );
+    }
+
+    if (
+      updates.visibility !== undefined &&
+      !["public", "private", "connections"].includes(
+        updates.visibility ?? ""
+      )
     ) {
       return NextResponse.json(
         { error: "Invalid profile visibility" },
@@ -137,76 +156,83 @@ export async function PATCH(request: Request) {
       );
     }
 
-    if (
-      body.username !== undefined &&
-      body.username !== null &&
-      !/^[a-zA-Z0-9_]{3,50}$/.test(body.username)
-    ) {
-      return NextResponse.json(
-        { error: "Username must contain 3–50 letters, numbers or underscores" },
-        { status: 400 }
-      );
-    }
-
-    const client = await db.connect();
-
-    try {
-      await client.query("BEGIN");
-
-      const values: unknown[] = [userId];
-      const columns = ["user_id"];
-      const placeholders = ["$1"];
-
-      fields.forEach((field, index) => {
-        values.push(body[field]);
-        columns.push(field);
-        placeholders.push(`$${index + 2}`);
-      });
-
-      const updates = fields.map(
-        (field) => `${field} = EXCLUDED.${field}`
-      );
-
-      updates.push("updated_at = NOW()");
-
-      await client.query(
-        `INSERT INTO personal_profiles (${columns.join(", ")})
-         VALUES (${placeholders.join(", ")})
-         ON CONFLICT (user_id)
-         DO UPDATE SET ${updates.join(", ")}`,
-        values
-      );
-
-      if (fields.includes("full_name")) {
-        await client.query(
-          `UPDATE users SET name = $1 WHERE id = $2`,
-          [body.full_name, userId]
+    for (const key of [
+      "headline",
+      "bio",
+      "phone",
+      "country",
+      "city",
+      "timezone",
+    ]) {
+      if (updates[key] && updates[key]!.length > 500) {
+        return NextResponse.json(
+          { error: `${key} is too long` },
+          { status: 400 }
         );
       }
-
-      await client.query("COMMIT");
-
-      return NextResponse.json({
-        success: true,
-        message: "Personal profile updated",
-      });
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
     }
-  } catch (error) {
-    const code = (error as { code?: string })?.code;
 
-    if (code === "23505") {
+    for (const key of ["avatar_url", "website"]) {
+      const value = updates[key];
+
+      if (value) {
+        try {
+          const url = new URL(value);
+
+          if (!["https:", "http:"].includes(url.protocol)) {
+            throw new Error("Invalid protocol");
+          }
+        } catch {
+          return NextResponse.json(
+            { error: `Invalid ${key}` },
+            { status: 400 }
+          );
+        }
+      }
+    }
+
+    const fields = Object.keys(updates);
+    const values = Object.values(updates);
+
+    const setClause = fields
+      .map((field, index) => `${field} = $${index + 2}`)
+      .join(", ");
+
+    const result = await db.query(
+      `UPDATE personal_profiles
+       SET ${setClause}, updated_at = NOW()
+       WHERE user_id = $1
+       RETURNING
+         user_id,
+         full_name,
+         username,
+         avatar_url,
+         headline,
+         bio,
+         phone,
+         country,
+         city,
+         website,
+         timezone,
+         visibility,
+         created_at,
+         updated_at`,
+      [userId, ...values]
+    );
+
+    if (!result.rows[0]) {
       return NextResponse.json(
-        { error: "Username is already taken" },
-        { status: 409 }
+        { error: "Profile not found" },
+        { status: 404 }
       );
     }
 
-    console.error("PATCH profile:", error);
+    return NextResponse.json({
+      success: true,
+      profile: result.rows[0],
+    });
+  } catch (error) {
+    console.error("Update profile error:", error);
 
     return NextResponse.json(
       { error: "Unable to update profile" },
