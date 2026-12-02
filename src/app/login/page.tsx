@@ -26,7 +26,7 @@ export default function LoginPage() {
         email: email.trim().toLowerCase(),
         password,
         redirect: false,
-        callbackUrl: "/dashboard",
+        callbackUrl: "/",
       });
 
       const timeoutRequest = new Promise<never>((_, reject) => {
@@ -48,7 +48,7 @@ export default function LoginPage() {
         return;
       }
 
-      window.location.assign(result.url || "/dashboard");
+      window.location.assign("/");
     } catch (err) {
       if (timeoutId) clearTimeout(timeoutId);
 
