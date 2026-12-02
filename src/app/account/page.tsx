@@ -27,6 +27,22 @@ type ApiResponse = {
   message?: string;
 };
 
+type UsernameCheckResponse = {
+  success?: boolean;
+  username?: string;
+  available?: boolean;
+  error?: string;
+  message?: string;
+};
+
+type UsernameStatus =
+  | "idle"
+  | "checking"
+  | "available"
+  | "taken"
+  | "invalid"
+  | "error";
+
 const initialProfile: Profile = {
   user_id: 0,
   full_name: "",
@@ -53,6 +69,20 @@ export default function PersonalAccountPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  const [usernameStatus, setUsernameStatus] =
+    useState<UsernameStatus>("idle");
+
+  const [checkedUsername, setCheckedUsername] = useState("");
+
+  const normalizedUsername = (profile.username || "")
+    .trim()
+    .toLowerCase();
+
+  const usernameCanSave =
+    normalizedUsername === "" ||
+    (usernameStatus === "available" &&
+      checkedUsername === normalizedUsername);
 
   useEffect(() => {
     let active = true;
@@ -102,7 +132,73 @@ export default function PersonalAccountPage() {
     };
   }, []);
 
+  // Live username availability checking
+  useEffect(() => {
+    if (loading) return;
+
+    const username = normalizedUsername;
+
+    if (!username) {
+      setUsernameStatus("idle");
+      setCheckedUsername("");
+      return;
+    }
+
+    if (!/^[a-z0-9_]{3,30}$/.test(username)) {
+      setUsernameStatus("invalid");
+      setCheckedUsername("");
+      return;
+    }
+
+    const controller = new AbortController();
+
+    setUsernameStatus("checking");
+    setCheckedUsername("");
+
+    const timeout = setTimeout(async () => {
+      try {
+        const response = await fetch(
+          `/api/profile/username?username=${encodeURIComponent(username)}`,
+          {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store",
+            signal: controller.signal,
+          }
+        );
+
+        const data: UsernameCheckResponse =
+          await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(
+            data.error || "Unable to check username."
+          );
+        }
+
+        setCheckedUsername(username);
+        setUsernameStatus(
+          data.available ? "available" : "taken"
+        );
+      } catch (err) {
+        if (controller.signal.aborted) return;
+
+        setUsernameStatus("error");
+        setCheckedUsername("");
+      }
+    }, 500);
+
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [normalizedUsername, loading]);
+
   function updateField(field: keyof Profile, value: string) {
+    if (field === "username") {
+      value = value.toLowerCase();
+    }
+
     setProfile((current) => ({
       ...current,
       [field]: value,
@@ -117,6 +213,25 @@ export default function PersonalAccountPage() {
   ) {
     event.preventDefault();
 
+    if (
+      normalizedUsername &&
+      !/^[a-z0-9_]{3,30}$/.test(normalizedUsername)
+    ) {
+      setError(
+        "Username must contain 3–30 lowercase letters, numbers, or underscores."
+      );
+      return;
+    }
+
+    if (!usernameCanSave) {
+      setError(
+        usernameStatus === "taken"
+          ? "This username is already taken. Please choose another one."
+          : "Please wait until your username availability has been confirmed."
+      );
+      return;
+    }
+
     setSaving(true);
     setMessage("");
     setError("");
@@ -130,7 +245,7 @@ export default function PersonalAccountPage() {
         },
         body: JSON.stringify({
           full_name: profile.full_name,
-          username: profile.username,
+          username: normalizedUsername,
           avatar_url: profile.avatar_url,
           headline: profile.headline,
           bio: profile.bio,
@@ -180,6 +295,53 @@ export default function PersonalAccountPage() {
       .map((part) => part[0])
       .join("")
       .toUpperCase() || "BL";
+
+  function renderUsernameStatus() {
+    switch (usernameStatus) {
+      case "checking":
+        return (
+          <p className="mt-2 flex items-center gap-2 text-xs text-blue-300">
+            <span className="h-3 w-3 animate-spin rounded-full border border-blue-400 border-t-transparent" />
+            Checking username availability...
+          </p>
+        );
+
+      case "available":
+        return (
+          <p className="mt-2 text-xs text-green-400">
+            ✓ @{normalizedUsername} is available.
+          </p>
+        );
+
+      case "taken":
+        return (
+          <p className="mt-2 text-xs text-red-400">
+            ✕ This username is already taken.
+          </p>
+        );
+
+      case "invalid":
+        return (
+          <p className="mt-2 text-xs text-red-400">
+            Username must contain 3–30 lowercase letters, numbers, or underscores.
+          </p>
+        );
+
+      case "error":
+        return (
+          <p className="mt-2 text-xs text-yellow-400">
+            Unable to check username. Please try again.
+          </p>
+        );
+
+      default:
+        return (
+          <p className="mt-2 text-xs text-gray-500">
+            3–30 characters. Lowercase letters, numbers, and underscores.
+          </p>
+        );
+    }
+  }
 
   if (loading) {
     return (
@@ -349,13 +511,17 @@ export default function PersonalAccountPage() {
                     }
                     maxLength={30}
                     minLength={3}
-                    pattern="[A-Za-z0-9_]+"
+                    pattern="[a-z0-9_]+"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    aria-describedby="username-status"
                     placeholder="your_username"
                   />
 
-                  <p className="mt-2 text-xs text-gray-500">
-                    3–30 characters. Letters, numbers, and underscores.
-                  </p>
+                  <div id="username-status" aria-live="polite">
+                    {renderUsernameStatus()}
+                  </div>
                 </div>
 
                 <div className="md:col-span-2">
@@ -540,7 +706,10 @@ export default function PersonalAccountPage() {
                       value={option.value}
                       checked={profile.visibility === option.value}
                       onChange={() =>
-                        updateField("visibility", option.value)
+                        updateField(
+                          "visibility",
+                          option.value
+                        )
                       }
                       className="mt-1 accent-blue-500"
                     />
@@ -589,10 +758,14 @@ export default function PersonalAccountPage() {
 
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || !usernameCanSave}
                 className="rounded-xl bg-blue-600 px-8 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {saving ? "Saving Changes..." : "Save Changes"}
+                {saving
+                  ? "Saving Changes..."
+                  : usernameStatus === "checking"
+                    ? "Checking Username..."
+                    : "Save Changes"}
               </button>
             </div>
           </form>
