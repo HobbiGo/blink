@@ -1,4 +1,6 @@
 
+import { auth, signOut } from "@/lib/auth";
+
 const modules = [
   {
     name: "BLINK Feed",
@@ -82,7 +84,14 @@ const modules = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const session = await auth();
+  const isLoggedIn = Boolean(session?.user);
+  const userName =
+    session?.user?.name ||
+    session?.user?.email ||
+    "My Account";
+
   return (
     <main>
       {/* HEADER */}
@@ -101,13 +110,37 @@ export default function Home() {
         </nav>
 
         <div className="header-actions">
-          <a href="/login" className="sign-in">
-            Sign In
-          </a>
+          {isLoggedIn ? (
+            <>
+              <span className="sign-in">
+                {userName}
+              </span>
 
-          <a href="/register" className="header-button">
-            Register <span>↗</span>
-          </a>
+              <form
+                action={async () => {
+                  "use server";
+                  await signOut({ redirectTo: "/" });
+                }}
+              >
+                <button
+                  type="submit"
+                  className="header-button"
+                >
+                  Sign Out <span>↗</span>
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <a href="/login" className="sign-in">
+                Sign In
+              </a>
+
+              <a href="/register" className="header-button">
+                Register <span>↗</span>
+              </a>
+            </>
+          )}
         </div>
       </header>
 
@@ -134,13 +167,21 @@ export default function Home() {
           </p>
 
           <div className="hero-buttons">
-            <a href="/register" className="primary-button">
-              Get Started <span>↗</span>
-            </a>
+            {isLoggedIn ? (
+              <span className="primary-button">
+                Welcome to BLINK <span>✦</span>
+              </span>
+            ) : (
+              <>
+                <a href="/register" className="primary-button">
+                  Get Started <span>↗</span>
+                </a>
 
-            <a href="/login" className="secondary-button">
-              Sign In <span>→</span>
-            </a>
+                <a href="/login" className="secondary-button">
+                  Sign In <span>→</span>
+                </a>
+              </>
+            )}
           </div>
 
           <div className="hero-caption">
