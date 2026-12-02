@@ -10,45 +10,57 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [githubLoading, setGithubLoading] = useState(false);
 
   async function handleLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    if (loading) return;
+
     setError("");
     setLoading(true);
 
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
     try {
-      const result = await signIn("credentials", {
+      const loginRequest = signIn("credentials", {
         email: email.trim().toLowerCase(),
         password,
         redirect: false,
-        callbackUrl: "/",
+        callbackUrl: "/dashboard",
       });
 
-      if (result?.error) {
-        setError("Incorrect email or password.");
+      const timeoutRequest = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => {
+          reject(new Error("LOGIN_TIMEOUT"));
+        }, 15000);
+      });
+
+      const result = await Promise.race([
+        loginRequest,
+        timeoutRequest,
+      ]);
+
+      if (timeoutId) clearTimeout(timeoutId);
+
+      if (!result || result.error || !result.ok) {
+        setError("Incorrect email or password. Please try again.");
         setLoading(false);
         return;
       }
 
-      window.location.assign(result?.url || "/");
-    } catch {
-      setError("Unable to connect. Please try again.");
+      window.location.assign(result.url || "/dashboard");
+    } catch (err) {
+      if (timeoutId) clearTimeout(timeoutId);
+
+      if (err instanceof Error && err.message === "LOGIN_TIMEOUT") {
+        setError(
+          "Login is taking too long. Please check your connection and try again."
+        );
+      } else {
+        setError("Unable to connect to the server. Please try again.");
+      }
+
       setLoading(false);
-    }
-  }
-
-  async function handleGitHubSignIn() {
-    setError("");
-    setGithubLoading(true);
-
-    try {
-      await signIn("github", {
-        callbackUrl: "/",
-      });
-    } catch {
-      setError("GitHub sign-in failed. Please try again.");
-      setGithubLoading(false);
     }
   }
 
@@ -96,56 +108,6 @@ export default function LoginPage() {
             Sign in to your BLINK account.
           </p>
 
-          <button
-            type="button"
-            onClick={handleGitHubSignIn}
-            disabled={githubLoading || loading}
-            style={{
-              width: "100%",
-              padding: "13px",
-              borderRadius: "9px",
-              border: "1px solid #40536b",
-              background: "#17283d",
-              color: "#ffffff",
-              fontSize: "14px",
-              fontWeight: 600,
-              cursor:
-                githubLoading || loading ? "wait" : "pointer",
-              opacity: githubLoading || loading ? 0.7 : 1,
-            }}
-          >
-            {githubLoading
-              ? "Connecting to GitHub..."
-              : "Continue with GitHub"}
-          </button>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              margin: "24px 0",
-              color: "#71849b",
-              fontSize: "12px",
-            }}
-          >
-            <div
-              style={{
-                flex: 1,
-                height: "1px",
-                background: "#304258",
-              }}
-            />
-            OR SIGN IN WITH EMAIL
-            <div
-              style={{
-                flex: 1,
-                height: "1px",
-                background: "#304258",
-              }}
-            />
-          </div>
-
           <form onSubmit={handleLogin}>
             <label style={labelStyle}>Email address</label>
 
@@ -189,7 +151,7 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading || githubLoading}
+              disabled={loading}
               style={{
                 width: "100%",
                 marginTop: "22px",
@@ -200,9 +162,8 @@ export default function LoginPage() {
                 color: "#ffffff",
                 fontSize: "15px",
                 fontWeight: 700,
-                cursor:
-                  loading || githubLoading ? "wait" : "pointer",
-                opacity: loading || githubLoading ? 0.7 : 1,
+                cursor: loading ? "wait" : "pointer",
+                opacity: loading ? 0.7 : 1,
               }}
             >
               {loading ? "Signing in..." : "Sign In"}
