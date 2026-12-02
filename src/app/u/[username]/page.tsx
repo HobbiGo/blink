@@ -1,5 +1,6 @@
 
 import Link from "next/link";
+import { headers } from "next/headers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,29 +29,37 @@ type PageProps = {
 };
 
 async function getProfile(username: string) {
-  const baseUrl =
-    process.env.NEXTAUTH_URL ||
-    process.env.AUTH_URL ||
-    process.env.NEXT_PUBLIC_APP_URL ||
-    "https://blink-orbiss.vercel.app";
-
   try {
+    const requestHeaders = await headers();
+    const host = requestHeaders.get("x-forwarded-host") || requestHeaders.get("host");
+    const protocol = requestHeaders.get("x-forwarded-proto") || "https";
+
+    if (!host) {
+      return { profile: null, status: 500 };
+    }
+
     const response = await fetch(
-      `${baseUrl}/api/public/profile/${encodeURIComponent(username)}`,
-      { cache: "no-store" }
+      `${protocol}://${host}/api/public/profile/${encodeURIComponent(username)}`,
+      {
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+        },
+      }
     );
+
+    const data: ApiResponse = await response.json();
 
     if (!response.ok) {
       return { profile: null, status: response.status };
     }
 
-    const data: ApiResponse = await response.json();
-
     return {
       profile: data.success ? data.profile ?? null : null,
       status: response.status,
     };
-  } catch {
+  } catch (error) {
+    console.error("Public profile fetch error:", error);
     return { profile: null, status: 500 };
   }
 }
@@ -71,12 +80,45 @@ function InitialAvatar({ name }: { name: string }) {
   );
 }
 
+function StatusPage({
+  title,
+  message,
+}: {
+  title: string;
+  message: string;
+}) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#07111f] px-6 text-white">
+      <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#0d1b2d] p-9 text-center">
+        <Link href="/" className="text-2xl font-black">
+          BLINK<span className="text-blue-400">.</span>
+        </Link>
+
+        <h1 className="mt-8 text-2xl font-bold">{title}</h1>
+        <p className="mt-3 leading-7 text-slate-400">{message}</p>
+
+        <Link
+          href="/"
+          className="mt-8 inline-flex rounded-full bg-blue-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-400"
+        >
+          Return to Home
+        </Link>
+      </div>
+    </main>
+  );
+}
+
 export default async function PublicProfilePage({ params }: PageProps) {
   const { username: rawUsername } = await params;
   const username = rawUsername.trim().toLowerCase();
 
   if (!/^[a-z0-9_]{3,30}$/.test(username)) {
-    return <StatusPage title="Invalid username" message="The username format is invalid." />;
+    return (
+      <StatusPage
+        title="Invalid username"
+        message="The username format is invalid."
+      />
+    );
   }
 
   const { profile, status } = await getProfile(username);
@@ -192,6 +234,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
                 <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-slate-400">
                   About
                 </h2>
+
                 <p className="whitespace-pre-wrap leading-7 text-slate-300">
                   {profile.bio}
                 </p>
@@ -232,35 +275,6 @@ export default async function PublicProfilePage({ params }: PageProps) {
         <footer className="py-8 text-center text-xs text-slate-500">
           BLINK — Connect Beyond Boundaries.
         </footer>
-      </div>
-    </main>
-  );
-}
-
-function StatusPage({
-  title,
-  message,
-}: {
-  title: string;
-  message: string;
-}) {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-[#07111f] px-6 text-white">
-      <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#0d1b2d] p-9 text-center">
-        <Link href="/" className="text-2xl font-black">
-          BLINK<span className="text-blue-400">.</span>
-        </Link>
-
-        <h1 className="mt-8 text-2xl font-bold">{title}</h1>
-
-        <p className="mt-3 leading-7 text-slate-400">{message}</p>
-
-        <Link
-          href="/"
-          className="mt-8 inline-flex rounded-full bg-blue-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-400"
-        >
-          Return to Home
-        </Link>
       </div>
     </main>
   );
