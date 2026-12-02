@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams } from "next/navigation";
 
 type Member = {
@@ -102,7 +103,7 @@ export default function CompanyMembersPage() {
     const normalizedEmail = email.trim().toLowerCase();
 
     if (!normalizedEmail) {
-      setError("Please enter the member's email address.");
+      setError("Please enter the member email address.");
       return;
     }
 
@@ -166,7 +167,6 @@ export default function CompanyMembersPage() {
     <main className="min-h-screen bg-[#07111f] px-4 py-8 text-white sm:px-6">
       <div className="mx-auto max-w-6xl">
 
-        {/* Navigation */}
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/companies/${companyId}`}
@@ -183,7 +183,6 @@ export default function CompanyMembersPage() {
           </Link>
         </div>
 
-        {/* Page heading */}
         <div className="mb-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-cyan-400">
             BLINK COMPANY MANAGEMENT
@@ -195,11 +194,10 @@ export default function CompanyMembersPage() {
 
           <p className="mt-2 text-slate-400">
             {company?.company_name || "Company"} · Manage your
-            organization's membership and invitations.
+            organization membership and invitations.
           </p>
         </div>
 
-        {/* Feedback */}
         {error && (
           <div
             role="alert"
@@ -218,7 +216,6 @@ export default function CompanyMembersPage() {
           </div>
         )}
 
-        {/* Statistics */}
         <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-white/10 bg-[#0c1929] p-5">
             <p className="text-sm text-slate-400">Total Records</p>
@@ -235,14 +232,15 @@ export default function CompanyMembersPage() {
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-[#0c1929] p-5">
-            <p className="text-sm text-slate-400">Pending Invitations</p>
+            <p className="text-sm text-slate-400">
+              Pending Invitations
+            </p>
             <p className="mt-2 text-3xl font-bold text-amber-400">
               {invitedMembers.length}
             </p>
           </div>
         </div>
 
-        {/* Invite form */}
         <section className="mb-8 rounded-2xl border border-white/10 bg-[#0c1929] p-5 sm:p-7">
           <div className="mb-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-cyan-400">
@@ -322,7 +320,6 @@ export default function CompanyMembersPage() {
           </p>
         </section>
 
-        {/* Members table */}
         <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c1929]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-5 sm:px-7">
             <div>
@@ -374,12 +371,15 @@ export default function CompanyMembersPage() {
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1b3048] font-semibold text-cyan-300">
+                          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1b3048] font-semibold text-cyan-300">
                             {member.image ? (
-                              <img
+                              <Image
                                 src={member.image}
                                 alt=""
-                                className="h-full w-full object-cover"
+                                fill
+                                sizes="40px"
+                                className="object-cover"
+                                unoptimized
                               />
                             ) : (
                               (member.name || member.email || "?")
@@ -432,7 +432,6 @@ export default function CompanyMembersPage() {
           )}
         </section>
 
-        {/* Role information */}
         <section className="mt-8 rounded-2xl border border-white/10 bg-[#0c1929] p-5 sm:p-7">
           <h2 className="text-lg font-semibold">
             Membership Roles
@@ -464,7 +463,6 @@ export default function CompanyMembersPage() {
           </div>
         </section>
 
-        {/* Footer */}
         <div className="mt-8 border-t border-white/10 pt-5">
           <p className="text-xs text-slate-500">
             BLINK · Company Membership Management
