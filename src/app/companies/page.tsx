@@ -1,7 +1,12 @@
 
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 
 type Company = {
@@ -69,7 +74,8 @@ const emptyForm: CompanyForm = {
 const inputClass =
   "w-full rounded-xl border border-white/10 bg-[#0b1728] px-4 py-3 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-blue-500";
 
-const labelClass = "mb-2 block text-sm font-medium text-gray-300";
+const labelClass =
+  "mb-2 block text-sm font-medium text-gray-300";
 
 function Field({
   label,
@@ -153,7 +159,10 @@ export default function CompaniesPage() {
     loadCompanies();
   }, [loadCompanies]);
 
-  function updateField(field: keyof CompanyForm, value: string) {
+  function updateField(
+    field: keyof CompanyForm,
+    value: string
+  ) {
     setForm((current) => ({
       ...current,
       [field]: value,
@@ -163,7 +172,9 @@ export default function CompaniesPage() {
     setError("");
   }
 
-  async function createCompany(event: FormEvent<HTMLFormElement>) {
+  async function createCompany(
+    event: FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
 
     if (!form.company_name.trim()) {
@@ -280,7 +291,8 @@ export default function CompaniesPage() {
 
       if (!response.ok || !data.success) {
         throw new Error(
-          data.error || "Unable to switch to Personal Account."
+          data.error ||
+            "Unable to switch to Personal Account."
         );
       }
 
@@ -449,7 +461,8 @@ export default function CompaniesPage() {
             </p>
             <p className="mt-4 text-3xl font-bold">
               {companies.filter(
-                (company) => company.membership_status === "active"
+                (company) =>
+                  company.membership_status === "active"
               ).length}
             </p>
             <p className="mt-2 text-xs text-gray-500">
@@ -522,6 +535,15 @@ export default function CompaniesPage() {
                   </span>
                 </div>
               </div>
+
+              {activeCompany && (
+                <Link
+                  href={`/companies/${activeCompany.id}`}
+                  className="mt-6 block rounded-xl bg-blue-600 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-blue-500"
+                >
+                  View Company Profile
+                </Link>
+              )}
             </section>
 
             <section className="rounded-2xl border border-blue-500/30 bg-[#0c192a] p-5">
@@ -628,13 +650,20 @@ export default function CompaniesPage() {
                         </div>
 
                         <div className="flex shrink-0 flex-wrap items-center gap-2">
-                          {company.is_active && (
-                            <span className="rounded-full border border-green-500/20 bg-green-500/10 px-3 py-1.5 text-[10px] font-semibold text-green-400">
-                              ACTIVE
-                            </span>
-                          )}
+                          {company.is_active ? (
+                            <>
+                              <span className="rounded-full border border-green-500/20 bg-green-500/10 px-3 py-1.5 text-[10px] font-semibold text-green-400">
+                                ACTIVE
+                              </span>
 
-                          {!company.is_active && (
+                              <Link
+                                href={`/companies/${company.id}`}
+                                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-500"
+                              >
+                                View Company Profile
+                              </Link>
+                            </>
+                          ) : (
                             <button
                               type="button"
                               onClick={() =>
