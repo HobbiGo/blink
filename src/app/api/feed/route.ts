@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+type FeedDestination = "public" | "company";
+
 async function getAuthenticatedUser() {
   const session = await auth();
   const userId = Number(session?.user?.id);
@@ -18,7 +20,7 @@ async function getAuthenticatedUser() {
 }
 
 // GET /api/feed
-// Returns published posts visible to the authenticated user.
+// Load published posts visible to the authenticated user.
 export async function GET() {
   try {
     const userId = await getAuthenticatedUser();
@@ -45,6 +47,7 @@ export async function GET() {
         p.created_at,
         u.name AS author_name,
         publisher.company_name AS publisher_company_name,
+
         COALESCE(
           (
             SELECT json_agg(
@@ -62,27 +65,38 @@ export async function GET() {
           ),
           '[]'::json
         ) AS destinations
+
       FROM feed_posts p
+
       LEFT JOIN users u
         ON u.id = p.author_id
+
       LEFT JOIN companies publisher
         ON publisher.id = p.company_id
+
       WHERE
         p.status = 'published'
         AND p.moderation_status = 'approved'
+
         AND EXISTS (
           SELECT 1
           FROM feed_post_destinations d
+
           WHERE d.post_id = p.id
+
             AND (
               d.destination_type = 'public'
+
               OR (
                 d.destination_type = 'company'
+
                 AND EXISTS (
                   SELECT 1
                   FROM company_members cm
+
                   JOIN companies c
                     ON c.id = cm.company_id
+
                   WHERE cm.company_id = d.company_id
                     AND cm.user_id = $1
                     AND cm.membership_status = 'active'
@@ -91,7 +105,11 @@ export async function GET() {
               )
             )
         )
-      ORDER BY p.published_at DESC NULLS LAST, p.created_at DESC
+
+      ORDER BY
+        p.published_at DESC NULLS LAST,
+        p.created_at DESC
+
       LIMIT 30
       `,
       [userId]
@@ -112,9 +130,11 @@ export async function GET() {
 }
 
 // POST /api/feed
-// Creates and immediately publishes a text post.
+// Create and immediately publish a text post.
 export async function POST(request: NextRequest) {
   const client = await db.connect();
+
+  let transactionStarted = false;
 
   try {
     const userId = await getAuthenticatedUser();
@@ -129,27 +149,36 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
 
     const content =
-      typeof body.content === "string" ? body.content.trim() : "";
+      typeof body.content === "string"
+        ? body.content.trim()
+        : "";
 
     const title =
-      typeof body.title === "string" ? body.title.trim() : null;
+      typeof body.title === "string"
+        ? body.title.trim()
+        : null;
 
     const publisherType = body.publisherType;
 
-    const requestedDestinations = Array.isArray(body.destinations)
-      ? body.destinations
-      : [];
+    const requestedDestinations: unknown[] =
+      Array.isArray(body.destinations)
+        ? body.destinations
+        : [];
 
     if (!content || content.length > 5000) {
       return NextResponse.json(
-        { error: "Post content must contain 1–5000 characters." },
+        {
+          error: "Post content must contain 1–5000 characters.",
+        },
         { status: 400 }
       );
     }
 
     if (title && title.length > 200) {
       return NextResponse.json(
-        { error: "Title cannot exceed 200 characters." },
+        {
+          error: "Title cannot exceed 200 characters.",
+        },
         { status: 400 }
       );
     }
@@ -164,10 +193,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const validDestinations = ["public", "company"];
+
     if (
       requestedDestinations.some(
-        (destination) =>
-          !["public", "company"].includes(destination)
+        (destination: unknown) =>
+          typeof destination !== "string" ||
+          !validDestinations.includes(destination)
       )
     ) {
       return NextResponse.json(
@@ -179,13 +211,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    let destinations =
+      requestedDestinations as FeedDestination[];
+
     await client.query("BEGIN");
+    transactionStarted = true;
 
     const settingsResult = await client.query(
       `
-      SELECT active_account_type, active_company_id
+      SELECT
+        active_account_type,
+        active_company_id
+
       FROM user_account_settings
+
       WHERE user_id = $1
+
       FOR UPDATE
       `,
       [userId]
@@ -193,8 +234,12 @@ export async function POST(request: NextRequest) {
 
     const settings = settingsResult.rows[0];
 
-    if (!settings || settings.active_account_type !== publisherType) {
+    if (
+      !settings ||
+      settings.active_account_type !== publisherType
+    ) {
       await client.query("ROLLBACK");
+      transactionStarted = false;
 
       return NextResponse.json(
         { error: "The selected account is not active." },
@@ -209,6 +254,7 @@ export async function POST(request: NextRequest) {
 
       if (!companyId) {
         await client.query("ROLLBACK");
+        transactionStarted = false;
 
         return NextResponse.json(
           { error: "No active company selected." },
@@ -219,12 +265,17 @@ export async function POST(request: NextRequest) {
       const membershipResult = await client.query(
         `
         SELECT cm.id
+
         FROM company_members cm
-        JOIN companies c ON c.id = cm.company_id
+
+        JOIN companies c
+          ON c.id = cm.company_id
+
         WHERE cm.company_id = $1
           AND cm.user_id = $2
           AND cm.membership_status = 'active'
           AND c.status = 'active'
+
         LIMIT 1
         `,
         [companyId, userId]
@@ -232,15 +283,16 @@ export async function POST(request: NextRequest) {
 
       if (membershipResult.rowCount === 0) {
         await client.query("ROLLBACK");
+        transactionStarted = false;
 
         return NextResponse.json(
-          { error: "Active company membership required." },
+          {
+            error: "Active company membership required.",
+          },
           { status: 403 }
         );
       }
     }
-
-    let destinations: string[] = requestedDestinations;
 
     if (destinations.length === 0) {
       destinations =
@@ -254,6 +306,7 @@ export async function POST(request: NextRequest) {
       destinations.includes("company")
     ) {
       await client.query("ROLLBACK");
+      transactionStarted = false;
 
       return NextResponse.json(
         {
@@ -269,6 +322,7 @@ export async function POST(request: NextRequest) {
       !destinations.includes("company")
     ) {
       await client.query("ROLLBACK");
+      transactionStarted = false;
 
       return NextResponse.json(
         {
@@ -292,7 +346,19 @@ export async function POST(request: NextRequest) {
         moderation_status,
         published_at
       )
-      VALUES ($1, $2, $3, $4, $5, 'text', 'published', 'approved', NOW())
+
+      VALUES (
+        $1,
+        $2,
+        $3,
+        $4,
+        $5,
+        'text',
+        'published',
+        'approved',
+        NOW()
+      )
+
       RETURNING *
       `,
       [
@@ -314,6 +380,7 @@ export async function POST(request: NextRequest) {
           destination_type,
           company_id
         )
+
         VALUES ($1, $2, $3)
         `,
         [
@@ -325,6 +392,7 @@ export async function POST(request: NextRequest) {
     }
 
     await client.query("COMMIT");
+    transactionStarted = false;
 
     return NextResponse.json(
       {
@@ -335,7 +403,9 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (transactionStarted) {
+      await client.query("ROLLBACK");
+    }
 
     console.error("POST /api/feed error:", error);
 
