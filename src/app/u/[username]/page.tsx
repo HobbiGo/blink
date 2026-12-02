@@ -1,6 +1,6 @@
 
 import Link from "next/link";
-import { headers } from "next/headers";
+import { db } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,69 +15,44 @@ type Profile = {
   city: string | null;
   website: string | null;
   visibility: string;
-  created_at: string;
-};
-
-type ApiResponse = {
-  success: boolean;
-  profile?: Profile;
-  error?: string;
 };
 
 type PageProps = {
   params: Promise<{ username: string }>;
 };
 
-async function getProfile(username: string) {
+async function getProfile(username: string): Promise<{
+  profile: Profile | null;
+  status: number;
+}> {
   try {
-    const requestHeaders = await headers();
-    const host = requestHeaders.get("x-forwarded-host") || requestHeaders.get("host");
-    const protocol = requestHeaders.get("x-forwarded-proto") || "https";
-
-    if (!host) {
-      return { profile: null, status: 500 };
-    }
-
-    const response = await fetch(
-      `${protocol}://${host}/api/public/profile/${encodeURIComponent(username)}`,
-      {
-        cache: "no-store",
-        headers: {
-          Accept: "application/json",
-        },
-      }
+    const result = await db.query(
+      `SELECT full_name, username, avatar_url, headline, bio,
+              country, city, website, visibility
+       FROM personal_profiles
+       WHERE LOWER(username) = $1
+       LIMIT 1`,
+      [username]
     );
 
-    const data: ApiResponse = await response.json();
+    const profile = result.rows[0] as Profile | undefined;
 
-    if (!response.ok) {
-      return { profile: null, status: response.status };
+    if (!profile) {
+      return { profile: null, status: 404 };
     }
 
-    return {
-      profile: data.success ? data.profile ?? null : null,
-      status: response.status,
-    };
+    if (
+      profile.visibility === "private" ||
+      profile.visibility === "connections"
+    ) {
+      return { profile: null, status: 403 };
+    }
+
+    return { profile, status: 200 };
   } catch (error) {
-    console.error("Public profile fetch error:", error);
+    console.error("Public profile database error:", error);
     return { profile: null, status: 500 };
   }
-}
-
-function InitialAvatar({ name }: { name: string }) {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-
-  return (
-    <div className="flex h-28 w-28 items-center justify-center rounded-full border-4 border-[#182b43] bg-gradient-to-br from-blue-500 to-cyan-400 text-3xl font-bold text-white shadow-xl">
-      {initials || "B"}
-    </div>
-  );
 }
 
 function StatusPage({
@@ -95,6 +70,7 @@ function StatusPage({
         </Link>
 
         <h1 className="mt-8 text-2xl font-bold">{title}</h1>
+
         <p className="mt-3 leading-7 text-slate-400">{message}</p>
 
         <Link
@@ -105,6 +81,22 @@ function StatusPage({
         </Link>
       </div>
     </main>
+  );
+}
+
+function InitialAvatar({ name }: { name: string }) {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+
+  return (
+    <div className="flex h-28 w-28 items-center justify-center rounded-full border-4 border-[#182b43] bg-gradient-to-br from-blue-500 to-cyan-400 text-3xl font-bold text-white shadow-xl sm:h-32 sm:w-32">
+      {initials || "B"}
+    </div>
   );
 }
 
@@ -151,6 +143,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
   }
 
   const displayName = profile.full_name?.trim() || profile.username;
+
   const location = [profile.city, profile.country]
     .filter(Boolean)
     .join(", ");
@@ -247,6 +240,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
                   <p className="mb-1 text-xs uppercase tracking-wider text-slate-500">
                     Location
                   </p>
+
                   <p className="text-sm font-medium text-slate-200">
                     {location}
                   </p>
@@ -258,6 +252,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
                   <p className="mb-1 text-xs uppercase tracking-wider text-slate-500">
                     Website
                   </p>
+
                   <a
                     href={websiteUrl}
                     target="_blank"
