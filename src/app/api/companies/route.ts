@@ -6,24 +6,31 @@ import { db } from "@/lib/db";
 
 export const runtime = "nodejs";
 
-function textValue(value: unknown, max = 500): string | null {
+function textValue(
+  value: unknown,
+  max = 500
+): string | null {
   if (typeof value !== "string") return null;
 
   const cleaned = value.trim();
 
-  if (!cleaned || cleaned.length > max) return null;
+  // Empty optional fields are valid and stored as NULL.
+  if (!cleaned) return null;
+
+  if (cleaned.length > max) return null;
 
   return cleaned;
 }
 
 function makeSlug(name: string) {
-  const base = name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 150) || "company";
+  const base =
+    name
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 150) || "company";
 
   return `${base}-${randomUUID().slice(0, 8)}`;
 }
@@ -133,24 +140,28 @@ export async function POST(request: Request) {
   const data: Record<string, string | null> = {};
 
   for (const field of fields) {
-    if (body[field] === undefined) {
+    const rawValue = body[field];
+
+    if (rawValue === undefined || rawValue === null) {
       data[field] = null;
       continue;
     }
 
-    if (body[field] !== null && typeof body[field] !== "string") {
+    if (typeof rawValue !== "string") {
       return NextResponse.json(
         { error: `Invalid ${field}` },
         { status: 400 }
       );
     }
 
-    const value = textValue(
-      body[field],
-      field === "description" ? 5000 : 500
-    );
+    const maxLength =
+      field === "description" ? 5000 : 500;
 
-    if (typeof body[field] === "string" && !value) {
+    const value = textValue(rawValue, maxLength);
+
+    // Empty optional values become NULL.
+    // Non-empty values exceeding the limit are rejected.
+    if (rawValue.trim().length > maxLength) {
       return NextResponse.json(
         { error: `Invalid or excessively long ${field}` },
         { status: 400 }
@@ -162,7 +173,11 @@ export async function POST(request: Request) {
 
   let foundedYear: number | null = null;
 
-  if (body.founded_year !== undefined && body.founded_year !== null) {
+  if (
+    body.founded_year !== undefined &&
+    body.founded_year !== null &&
+    body.founded_year !== ""
+  ) {
     foundedYear = Number(body.founded_year);
 
     if (
