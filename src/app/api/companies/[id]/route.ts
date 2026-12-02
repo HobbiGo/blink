@@ -5,16 +5,16 @@ import { db } from "@/lib/db";
 
 export const runtime = "nodejs";
 
-type Context = {
-  params: Promise<{ id: string }>;
-};
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const editableFields = [
+const allowedFields = [
   "company_name",
   "legal_name",
   "description",
   "industry",
   "company_size",
+  "founded_year",
   "registration_number",
   "email",
   "phone",
@@ -24,25 +24,21 @@ const editableFields = [
   "city",
   "business_address",
   "postal_code",
-  "logo_url",
-  "cover_image_url",
 ] as const;
 
-async function getAuthorizedCompany(
-  companyId: string,
-  userId: number
-) {
-  return db.query(
-    `SELECT c.*, cm.role
-     FROM companies c
-     JOIN company_members cm
-       ON cm.company_id = c.id
-     WHERE c.id = $1
-       AND cm.user_id = $2
-       AND cm.membership_status = 'active'
-     LIMIT 1`,
-    [companyId, userId]
-  );
+type Field = (typeof allowedFields)[number];
+
+type Context = {
+  params: Promise<{ id: string }>;
+};
+
+async function getUserId() {
+  const session = await auth();
+  const userId = Number(session?.user?.id);
+
+  return Number.isSafeInteger(userId) && userId > 0
+    ? userId
+    : null;
 }
 
 export async function GET(
@@ -50,25 +46,39 @@ export async function GET(
   context: Context
 ) {
   try {
-    const session = await auth();
-    const userId = Number(session?.user?.id);
-    const { id } = await context.params;
+    const userId = await getUserId();
 
-    if (!Number.isSafeInteger(userId) || userId <= 0) {
+    if (!userId) {
       return NextResponse.json(
         { error: "Unauthorized" },
         { status: 401 }
       );
     }
 
-    if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    const { id } = await context.params;
+
+    if (!UUID_REGEX.test(id)) {
       return NextResponse.json(
         { error: "Invalid company ID" },
         { status: 400 }
       );
     }
 
-    const result = await getAuthorizedCompany(id, userId);
+    const result = await db.query(
+      `SELECT
+         c.*,
+         cm.role,
+         cm.membership_status
+       FROM companies c
+       JOIN company_members cm
+         ON cm.company_id = c.id
+       WHERE c.id = $1
+         AND cm.user_id = $2
+         AND cm.membership_status = 'active'
+         AND c.status = 'active'
+       LIMIT 1`,
+      [id, userId]
+    );
 
     if (!result.rows[0]) {
       return NextResponse.json(
@@ -78,6 +88,7 @@ export async function GET(
     }
 
     return NextResponse.json({
+      success: true,
       company: result.rows[0],
     });
   } catch (error) {
@@ -95,77 +106,112 @@ export async function PATCH(
   context: Context
 ) {
   try {
-    const session = await auth();
-    const userId = Number(session?.user?.id);
-    const { id } = await context.params;
+    const userId = await getUserId();
 
-    if (!Number.isSafeInteger(userId) || userId <= 0) {
+    if (!userId) {
       return NextResponse.json(
         { error: "Unauthorized" },
         { status: 401 }
       );
     }
 
-    if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    const { id } = await context.params;
+
+    if (!UUID_REGEX.test(id)) {
       return NextResponse.json(
         { error: "Invalid company ID" },
         { status: 400 }
       );
     }
 
-    const body = await request.json();
+    let body: Record<string, unknown>;
 
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
+    try {
+      body = await request.json();
+
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        throw new Error("Invalid body");
+      }
+    } catch {
       return NextResponse.json(
-        { error: "Invalid request body" },
+        { error: "Invalid JSON body" },
         { status: 400 }
       );
     }
 
-    const fields = editableFields.filter(
-      (field) => Object.prototype.hasOwnProperty.call(body, field)
-    );
+    const entries = Object.entries(body);
 
-    if (fields.length === 0) {
+    if (
+      entries.length === 0 ||
+      entries.some(([key]) => !allowedFields.includes(key as Field))
+    ) {
       return NextResponse.json(
-        { error: "No valid company fields provided" },
+        { error: "Invalid or empty company fields" },
         { status: 400 }
       );
     }
 
-    for (const field of fields) {
-      const value = body[field];
+    const updates: Record<string, string | number | null> = {};
+
+    for (const [key, value] of entries) {
+      if (key === "founded_year") {
+        if (value === null || value === "") {
+          updates[key] = null;
+          continue;
+        }
+
+        const year = Number(value);
+
+        if (
+          !Number.isInteger(year) ||
+          year < 1800 ||
+          year > new Date().getFullYear()
+        ) {
+          return NextResponse.json(
+            { error: "Invalid founded year" },
+            { status: 400 }
+          );
+        }
+
+        updates[key] = year;
+        continue;
+      }
 
       if (value !== null && typeof value !== "string") {
         return NextResponse.json(
-          { error: `Invalid value for ${field}` },
+          { error: `Invalid value for ${key}` },
           { status: 400 }
         );
       }
 
-      const max = field === "description" ? 5000 : 500;
+      const cleaned =
+        typeof value === "string" ? value.trim() : null;
 
-      if (typeof value === "string" && value.length > max) {
+      if (cleaned !== null && cleaned.length > (key === "description" ? 5000 : 500)) {
         return NextResponse.json(
-          { error: `${field} is too long` },
+          { error: `${key} is too long` },
           { status: 400 }
         );
       }
+
+      updates[key] = cleaned || null;
     }
 
     if (
-      fields.includes("company_name") &&
-      !String(body.company_name ?? "").trim()
+      updates.company_name !== undefined &&
+      (!updates.company_name ||
+        typeof updates.company_name !== "string" ||
+        updates.company_name.length > 200)
     ) {
       return NextResponse.json(
-        { error: "Company name cannot be empty" },
+        { error: "Company name must be 1–200 characters" },
         { status: 400 }
       );
     }
 
     if (
-      body.email &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)
+      typeof updates.email === "string" &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updates.email)
     ) {
       return NextResponse.json(
         { error: "Invalid company email" },
@@ -173,82 +219,58 @@ export async function PATCH(
       );
     }
 
-    for (const field of ["website", "logo_url", "cover_image_url"] as const) {
-      if (body[field]) {
-        try {
-          const url = new URL(body[field]);
+    if (typeof updates.website === "string") {
+      try {
+        const url = new URL(updates.website);
 
-          if (!["http:", "https:"].includes(url.protocol)) {
-            throw new Error("Invalid protocol");
-          }
-        } catch {
-          return NextResponse.json(
-            { error: `Invalid ${field}` },
-            { status: 400 }
-          );
+        if (!["http:", "https:"].includes(url.protocol)) {
+          throw new Error("Invalid protocol");
         }
-      }
-    }
-
-    const client = await db.connect();
-
-    try {
-      await client.query("BEGIN");
-
-      const membership = await client.query(
-        `SELECT role
-         FROM company_members
-         WHERE company_id = $1
-           AND user_id = $2
-           AND membership_status = 'active'
-         FOR UPDATE`,
-        [id, userId]
-      );
-
-      const role = membership.rows[0]?.role;
-
-      if (!["owner", "admin"].includes(role)) {
-        await client.query("ROLLBACK");
-
+      } catch {
         return NextResponse.json(
-          { error: "Insufficient company permissions" },
-          { status: 403 }
+          { error: "Invalid website URL" },
+          { status: 400 }
         );
       }
-
-      const values: unknown[] = [id];
-      const assignments = fields.map((field, index) => {
-        values.push(
-          typeof body[field] === "string"
-            ? body[field].trim()
-            : body[field]
-        );
-
-        return `${field} = $${index + 2}`;
-      });
-
-      assignments.push("updated_at = NOW()");
-
-      const result = await client.query(
-        `UPDATE companies
-         SET ${assignments.join(", ")}
-         WHERE id = $1
-         RETURNING *`,
-        values
-      );
-
-      await client.query("COMMIT");
-
-      return NextResponse.json({
-        success: true,
-        company: result.rows[0],
-      });
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
     }
+
+    const fields = Object.keys(updates);
+    const values = Object.values(updates);
+
+    const setClause = fields
+      .map((field, index) => `${field} = $${index + 2}`)
+      .join(", ");
+
+    const result = await db.query(
+      `UPDATE companies AS c
+       SET ${setClause},
+           updated_at = NOW()
+       WHERE c.id = $1
+         AND c.status = 'active'
+         AND EXISTS (
+           SELECT 1
+           FROM company_members AS cm
+           WHERE cm.company_id = c.id
+             AND cm.user_id = $${values.length + 2}
+             AND cm.membership_status = 'active'
+             AND cm.role IN ('owner', 'admin')
+         )
+       RETURNING c.*`,
+      [id, ...values, userId]
+    );
+
+    if (!result.rows[0]) {
+      return NextResponse.json(
+        { error: "Company not found or permission denied" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: "Company updated successfully",
+      company: result.rows[0],
+    });
   } catch (error) {
     console.error("PATCH company:", error);
 
