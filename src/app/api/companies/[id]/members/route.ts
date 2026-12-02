@@ -21,19 +21,28 @@ async function getUserId() {
     : null;
 }
 
-async function getCompanyAccess(companyId: string, userId: number) {
+async function getCompanyAccess(
+  companyId: string,
+  userId: number
+) {
   const result = await db.query(
     `SELECT cm.role
      FROM company_members cm
-     JOIN companies c ON c.id = cm.company_id
+     JOIN companies c
+       ON c.id = cm.company_id
      JOIN user_account_settings uas
        ON uas.user_id = cm.user_id
      WHERE cm.company_id = $1
        AND cm.user_id = $2
        AND cm.membership_status = 'active'
        AND c.status = 'active'
-       AND uas.active_account_type = 'company'
-       AND uas.active_company_id = c.id
+       AND (
+         uas.active_account_type = 'personal'
+         OR (
+           uas.active_account_type = 'company'
+           AND uas.active_company_id = c.id
+         )
+       )
      LIMIT 1`,
     [companyId, userId]
   );
@@ -43,6 +52,7 @@ async function getCompanyAccess(companyId: string, userId: number) {
 
 async function getCompanyId(context: Context) {
   const { id } = await context.params;
+
   return UUID_REGEX.test(id) ? id : null;
 }
 
@@ -82,6 +92,7 @@ export async function GET(
     const result = await db.query(
       `SELECT
          cm.id,
+         cm.user_id,
          cm.role,
          cm.membership_status,
          cm.joined_at,
@@ -91,8 +102,10 @@ export async function GET(
          u.image,
          inviter.name AS invited_by_name
        FROM company_members cm
-       JOIN users u ON u.id = cm.user_id
-       LEFT JOIN users inviter ON inviter.id = cm.invited_by
+       JOIN users u
+         ON u.id = cm.user_id
+       LEFT JOIN users inviter
+         ON inviter.id = cm.invited_by
        WHERE cm.company_id = $1
        ORDER BY
          CASE cm.role
@@ -176,8 +189,11 @@ export async function POST(
         ? body.role.trim().toLowerCase()
         : "member";
 
-    if (!email || email.length > 254 ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (
+      !email ||
+      email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    ) {
       return NextResponse.json(
         { error: "A valid email address is required" },
         { status: 400 }
@@ -225,7 +241,7 @@ export async function POST(
 
     const target = targetResult.rows[0];
 
-    if (target.id === userId) {
+    if (Number(target.id) === userId) {
       return NextResponse.json(
         { error: "You cannot invite yourself" },
         { status: 400 }
@@ -235,7 +251,8 @@ export async function POST(
     const existing = await db.query(
       `SELECT id, membership_status
        FROM company_members
-       WHERE company_id = $1 AND user_id = $2
+       WHERE company_id = $1
+         AND user_id = $2
        LIMIT 1`,
       [companyId, target.id]
     );
@@ -262,8 +279,14 @@ export async function POST(
          updated_at
        )
        VALUES ($1, $2, $3, 'invited', $4, NULL, NOW(), NOW())
-       RETURNING id, company_id, user_id, role,
-                 membership_status, invited_by, created_at`,
+       RETURNING
+         id,
+         company_id,
+         user_id,
+         role,
+         membership_status,
+         invited_by,
+         created_at`,
       [companyId, target.id, requestedRole, userId]
     );
 
