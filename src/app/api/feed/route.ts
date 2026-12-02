@@ -1,0 +1,349 @@
+
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+async function getAuthenticatedUser() {
+  const session = await auth();
+  const userId = Number(session?.user?.id);
+
+  if (!Number.isInteger(userId) || userId <= 0) {
+    return null;
+  }
+
+  return userId;
+}
+
+// GET /api/feed
+// Returns published posts visible to the authenticated user.
+export async function GET() {
+  try {
+    const userId = await getAuthenticatedUser();
+
+    if (!userId) {
+      return NextResponse.json(
+        { error: "Authentication required." },
+        { status: 401 }
+      );
+    }
+
+    const result = await db.query(
+      `
+      SELECT
+        p.id,
+        p.author_id,
+        p.publisher_type,
+        p.company_id,
+        p.title,
+        p.content,
+        p.post_type,
+        p.status,
+        p.published_at,
+        p.created_at,
+        u.name AS author_name,
+        publisher.company_name AS publisher_company_name,
+        COALESCE(
+          (
+            SELECT json_agg(
+              json_build_object(
+                'type', d.destination_type,
+                'company_id', d.company_id,
+                'company_name', destination_company.company_name
+              )
+              ORDER BY d.destination_type
+            )
+            FROM feed_post_destinations d
+            LEFT JOIN companies destination_company
+              ON destination_company.id = d.company_id
+            WHERE d.post_id = p.id
+          ),
+          '[]'::json
+        ) AS destinations
+      FROM feed_posts p
+      LEFT JOIN users u
+        ON u.id = p.author_id
+      LEFT JOIN companies publisher
+        ON publisher.id = p.company_id
+      WHERE
+        p.status = 'published'
+        AND p.moderation_status = 'approved'
+        AND EXISTS (
+          SELECT 1
+          FROM feed_post_destinations d
+          WHERE d.post_id = p.id
+            AND (
+              d.destination_type = 'public'
+              OR (
+                d.destination_type = 'company'
+                AND EXISTS (
+                  SELECT 1
+                  FROM company_members cm
+                  JOIN companies c
+                    ON c.id = cm.company_id
+                  WHERE cm.company_id = d.company_id
+                    AND cm.user_id = $1
+                    AND cm.membership_status = 'active'
+                    AND c.status = 'active'
+                )
+              )
+            )
+        )
+      ORDER BY p.published_at DESC NULLS LAST, p.created_at DESC
+      LIMIT 30
+      `,
+      [userId]
+    );
+
+    return NextResponse.json({
+      success: true,
+      posts: result.rows,
+    });
+  } catch (error) {
+    console.error("GET /api/feed error:", error);
+
+    return NextResponse.json(
+      { error: "Unable to load feed." },
+      { status: 500 }
+    );
+  }
+}
+
+// POST /api/feed
+// Creates and immediately publishes a text post.
+export async function POST(request: NextRequest) {
+  const client = await db.connect();
+
+  try {
+    const userId = await getAuthenticatedUser();
+
+    if (!userId) {
+      return NextResponse.json(
+        { error: "Authentication required." },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json();
+
+    const content =
+      typeof body.content === "string" ? body.content.trim() : "";
+
+    const title =
+      typeof body.title === "string" ? body.title.trim() : null;
+
+    const publisherType = body.publisherType;
+
+    const requestedDestinations = Array.isArray(body.destinations)
+      ? body.destinations
+      : [];
+
+    if (!content || content.length > 5000) {
+      return NextResponse.json(
+        { error: "Post content must contain 1–5000 characters." },
+        { status: 400 }
+      );
+    }
+
+    if (title && title.length > 200) {
+      return NextResponse.json(
+        { error: "Title cannot exceed 200 characters." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      publisherType !== "personal" &&
+      publisherType !== "company"
+    ) {
+      return NextResponse.json(
+        { error: "Invalid publisher type." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      requestedDestinations.some(
+        (destination) =>
+          !["public", "company"].includes(destination)
+      )
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Only Public Feed and Company Space are currently available. Circle integration is pending.",
+        },
+        { status: 400 }
+      );
+    }
+
+    await client.query("BEGIN");
+
+    const settingsResult = await client.query(
+      `
+      SELECT active_account_type, active_company_id
+      FROM user_account_settings
+      WHERE user_id = $1
+      FOR UPDATE
+      `,
+      [userId]
+    );
+
+    const settings = settingsResult.rows[0];
+
+    if (!settings || settings.active_account_type !== publisherType) {
+      await client.query("ROLLBACK");
+
+      return NextResponse.json(
+        { error: "The selected account is not active." },
+        { status: 403 }
+      );
+    }
+
+    let companyId: string | null = null;
+
+    if (publisherType === "company") {
+      companyId = settings.active_company_id;
+
+      if (!companyId) {
+        await client.query("ROLLBACK");
+
+        return NextResponse.json(
+          { error: "No active company selected." },
+          { status: 400 }
+        );
+      }
+
+      const membershipResult = await client.query(
+        `
+        SELECT cm.id
+        FROM company_members cm
+        JOIN companies c ON c.id = cm.company_id
+        WHERE cm.company_id = $1
+          AND cm.user_id = $2
+          AND cm.membership_status = 'active'
+          AND c.status = 'active'
+        LIMIT 1
+        `,
+        [companyId, userId]
+      );
+
+      if (membershipResult.rowCount === 0) {
+        await client.query("ROLLBACK");
+
+        return NextResponse.json(
+          { error: "Active company membership required." },
+          { status: 403 }
+        );
+      }
+    }
+
+    let destinations: string[] = requestedDestinations;
+
+    if (destinations.length === 0) {
+      destinations =
+        publisherType === "company"
+          ? ["company"]
+          : ["public"];
+    }
+
+    if (
+      publisherType === "personal" &&
+      destinations.includes("company")
+    ) {
+      await client.query("ROLLBACK");
+
+      return NextResponse.json(
+        {
+          error:
+            "Switch to an active Company Account to publish to Company Space.",
+        },
+        { status: 403 }
+      );
+    }
+
+    if (
+      publisherType === "company" &&
+      !destinations.includes("company")
+    ) {
+      await client.query("ROLLBACK");
+
+      return NextResponse.json(
+        {
+          error:
+            "Company posts must include their Company Space destination.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const postResult = await client.query(
+      `
+      INSERT INTO feed_posts (
+        author_id,
+        publisher_type,
+        company_id,
+        title,
+        content,
+        post_type,
+        status,
+        moderation_status,
+        published_at
+      )
+      VALUES ($1, $2, $3, $4, $5, 'text', 'published', 'approved', NOW())
+      RETURNING *
+      `,
+      [
+        userId,
+        publisherType,
+        companyId,
+        title || null,
+        content,
+      ]
+    );
+
+    const post = postResult.rows[0];
+
+    for (const destination of destinations) {
+      await client.query(
+        `
+        INSERT INTO feed_post_destinations (
+          post_id,
+          destination_type,
+          company_id
+        )
+        VALUES ($1, $2, $3)
+        `,
+        [
+          post.id,
+          destination,
+          destination === "company" ? companyId : null,
+        ]
+      );
+    }
+
+    await client.query("COMMIT");
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Post published successfully.",
+        post,
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    await client.query("ROLLBACK");
+
+    console.error("POST /api/feed error:", error);
+
+    return NextResponse.json(
+      { error: "Unable to publish post." },
+      { status: 500 }
+    );
+  } finally {
+    client.release();
+  }
+}
