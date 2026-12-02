@@ -65,10 +65,15 @@ const labelClass = "mb-2 block text-sm font-medium text-gray-300";
 
 export default function PersonalAccountPage() {
   const [profile, setProfile] = useState<Profile>(initialProfile);
+  const [savedUsername, setSavedUsername] = useState("");
+  const [savedVisibility, setSavedVisibility] =
+    useState<Profile["visibility"]>("public");
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [copyMessage, setCopyMessage] = useState("");
 
   const [usernameStatus, setUsernameStatus] =
     useState<UsernameStatus>("idle");
@@ -83,6 +88,23 @@ export default function PersonalAccountPage() {
     normalizedUsername === "" ||
     (usernameStatus === "available" &&
       checkedUsername === normalizedUsername);
+
+  const usernameChanged =
+    normalizedUsername !== savedUsername;
+
+  const visibilityChanged =
+    profile.visibility !== savedVisibility;
+
+  const profileUrl =
+    typeof window !== "undefined" && savedUsername
+      ? `${window.location.origin}/u/${encodeURIComponent(savedUsername)}`
+      : "";
+
+  const canViewPublicProfile =
+    Boolean(savedUsername) &&
+    savedVisibility === "public" &&
+    !usernameChanged &&
+    !visibilityChanged;
 
   useEffect(() => {
     let active = true;
@@ -107,10 +129,16 @@ export default function PersonalAccountPage() {
         }
 
         if (active && data.profile) {
-          setProfile({
+          const loadedProfile = {
             ...initialProfile,
             ...data.profile,
-          });
+          };
+
+          setProfile(loadedProfile);
+          setSavedUsername(
+            (loadedProfile.username || "").trim().toLowerCase()
+          );
+          setSavedVisibility(loadedProfile.visibility);
         }
       } catch (err) {
         if (active) {
@@ -206,6 +234,20 @@ export default function PersonalAccountPage() {
 
     setMessage("");
     setError("");
+    setCopyMessage("");
+  }
+
+  async function copyProfileLink() {
+    if (!profileUrl || !canViewPublicProfile) return;
+
+    try {
+      await navigator.clipboard.writeText(profileUrl);
+      setCopyMessage("Profile link copied successfully.");
+    } catch {
+      setCopyMessage(
+        "Unable to copy automatically. Please copy the URL manually."
+      );
+    }
   }
 
   async function saveProfile(
@@ -235,6 +277,7 @@ export default function PersonalAccountPage() {
     setSaving(true);
     setMessage("");
     setError("");
+    setCopyMessage("");
 
     try {
       const response = await fetch("/api/profile", {
@@ -268,10 +311,18 @@ export default function PersonalAccountPage() {
         );
       }
 
-      setProfile({
+      const updatedProfile = {
         ...initialProfile,
         ...data.profile,
-      });
+      };
+
+      setProfile(updatedProfile);
+
+      setSavedUsername(
+        (updatedProfile.username || "").trim().toLowerCase()
+      );
+
+      setSavedVisibility(updatedProfile.visibility);
 
       setMessage(
         "Your personal account has been updated successfully."
@@ -458,6 +509,82 @@ export default function PersonalAccountPage() {
                   </span>
                 </div>
               </div>
+            </section>
+
+            {/* Public Profile Link */}
+            <section className="rounded-2xl border border-blue-500/30 bg-[#0c192a] p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold text-white">
+                  Public Profile Link
+                </h2>
+
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                    savedVisibility === "public"
+                      ? "bg-green-500/10 text-green-400"
+                      : "bg-yellow-500/10 text-yellow-400"
+                  }`}
+                >
+                  {savedVisibility === "public"
+                    ? "PUBLIC"
+                    : savedVisibility.toUpperCase()}
+                </span>
+              </div>
+
+              {savedUsername ? (
+                <>
+                  <p className="mt-3 text-xs leading-5 text-gray-400">
+                    Your personal BLINK profile address.
+                  </p>
+
+                  <div className="mt-3 break-all rounded-xl border border-white/10 bg-[#07111f] p-3 text-xs text-blue-300">
+                    {profileUrl}
+                  </div>
+
+                  {canViewPublicProfile ? (
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={copyProfileLink}
+                        className="rounded-xl border border-white/10 px-3 py-3 text-xs font-semibold text-gray-200 transition hover:border-blue-400 hover:bg-blue-500/10"
+                      >
+                        Copy Link
+                      </button>
+
+                      <Link
+                        href={`/u/${encodeURIComponent(savedUsername)}`}
+                        target="_blank"
+                        className="rounded-xl bg-blue-600 px-3 py-3 text-center text-xs font-semibold text-white transition hover:bg-blue-500"
+                      >
+                        View Profile
+                      </Link>
+                    </div>
+                  ) : (
+                    <p className="mt-3 rounded-lg bg-yellow-500/10 p-3 text-xs leading-5 text-yellow-300">
+                      {usernameChanged
+                        ? "Save your username changes to activate the updated profile link."
+                        : visibilityChanged
+                          ? "Save your visibility changes to update public access."
+                          : savedVisibility === "connections"
+                            ? "This profile is currently restricted to connections. Public access is not available yet."
+                            : "This profile is private and cannot be viewed publicly."}
+                    </p>
+                  )}
+
+                  {copyMessage && (
+                    <p
+                      role="status"
+                      className="mt-3 text-xs text-green-400"
+                    >
+                      {copyMessage}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="mt-3 text-xs leading-5 text-gray-400">
+                  Set and save a username to create your personal BLINK profile link.
+                </p>
+              )}
             </section>
 
             <section className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-5">
