@@ -41,6 +41,12 @@ async function getUserId() {
     : null;
 }
 
+async function getCompanyId(context: Context) {
+  const { id } = await context.params;
+
+  return UUID_REGEX.test(id) ? id : null;
+}
+
 export async function GET(
   _request: Request,
   context: Context
@@ -55,9 +61,9 @@ export async function GET(
       );
     }
 
-    const { id } = await context.params;
+    const id = await getCompanyId(context);
 
-    if (!UUID_REGEX.test(id)) {
+    if (!id) {
       return NextResponse.json(
         { error: "Invalid company ID" },
         { status: 400 }
@@ -72,10 +78,14 @@ export async function GET(
        FROM companies c
        JOIN company_members cm
          ON cm.company_id = c.id
+       JOIN user_account_settings uas
+         ON uas.user_id = cm.user_id
        WHERE c.id = $1
          AND cm.user_id = $2
          AND cm.membership_status = 'active'
          AND c.status = 'active'
+         AND uas.active_account_type = 'company'
+         AND uas.active_company_id = c.id
        LIMIT 1`,
       [id, userId]
     );
@@ -115,9 +125,9 @@ export async function PATCH(
       );
     }
 
-    const { id } = await context.params;
+    const id = await getCompanyId(context);
 
-    if (!UUID_REGEX.test(id)) {
+    if (!id) {
       return NextResponse.json(
         { error: "Invalid company ID" },
         { status: 400 }
@@ -129,7 +139,11 @@ export async function PATCH(
     try {
       body = await request.json();
 
-      if (!body || typeof body !== "object" || Array.isArray(body)) {
+      if (
+        !body ||
+        typeof body !== "object" ||
+        Array.isArray(body)
+      ) {
         throw new Error("Invalid body");
       }
     } catch {
@@ -143,7 +157,9 @@ export async function PATCH(
 
     if (
       entries.length === 0 ||
-      entries.some(([key]) => !allowedFields.includes(key as Field))
+      entries.some(
+        ([key]) => !allowedFields.includes(key as Field)
+      )
     ) {
       return NextResponse.json(
         { error: "Invalid or empty company fields" },
@@ -151,7 +167,10 @@ export async function PATCH(
       );
     }
 
-    const updates: Record<string, string | number | null> = {};
+    const updates: Record<
+      string,
+      string | number | null
+    > = {};
 
     for (const [key, value] of entries) {
       if (key === "founded_year") {
@@ -185,9 +204,17 @@ export async function PATCH(
       }
 
       const cleaned =
-        typeof value === "string" ? value.trim() : null;
+        typeof value === "string"
+          ? value.trim()
+          : null;
 
-      if (cleaned !== null && cleaned.length > (key === "description" ? 5000 : 500)) {
+      const maxLength =
+        key === "description" ? 5000 : 500;
+
+      if (
+        cleaned !== null &&
+        cleaned.length > maxLength
+      ) {
         return NextResponse.json(
           { error: `${key} is too long` },
           { status: 400 }
@@ -199,9 +226,11 @@ export async function PATCH(
 
     if (
       updates.company_name !== undefined &&
-      (!updates.company_name ||
+      (
         typeof updates.company_name !== "string" ||
-        updates.company_name.length > 200)
+        updates.company_name.length < 1 ||
+        updates.company_name.length > 200
+      )
     ) {
       return NextResponse.json(
         { error: "Company name must be 1–200 characters" },
@@ -211,7 +240,9 @@ export async function PATCH(
 
     if (
       typeof updates.email === "string" &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updates.email)
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+        updates.email
+      )
     ) {
       return NextResponse.json(
         { error: "Invalid company email" },
@@ -223,7 +254,9 @@ export async function PATCH(
       try {
         const url = new URL(updates.website);
 
-        if (!["http:", "https:"].includes(url.protocol)) {
+        if (
+          !["http:", "https:"].includes(url.protocol)
+        ) {
           throw new Error("Invalid protocol");
         }
       } catch {
@@ -238,7 +271,10 @@ export async function PATCH(
     const values = Object.values(updates);
 
     const setClause = fields
-      .map((field, index) => `${field} = $${index + 2}`)
+      .map(
+        (field, index) =>
+          `${field} = $${index + 2}`
+      )
       .join(", ");
 
     const result = await db.query(
@@ -250,10 +286,14 @@ export async function PATCH(
          AND EXISTS (
            SELECT 1
            FROM company_members AS cm
+           JOIN user_account_settings AS uas
+             ON uas.user_id = cm.user_id
            WHERE cm.company_id = c.id
              AND cm.user_id = $${values.length + 2}
              AND cm.membership_status = 'active'
              AND cm.role IN ('owner', 'admin')
+             AND uas.active_account_type = 'company'
+             AND uas.active_company_id = c.id
          )
        RETURNING c.*`,
       [id, ...values, userId]
@@ -261,7 +301,10 @@ export async function PATCH(
 
     if (!result.rows[0]) {
       return NextResponse.json(
-        { error: "Company not found or permission denied" },
+        {
+          error:
+            "Company not found or permission denied",
+        },
         { status: 404 }
       );
     }
