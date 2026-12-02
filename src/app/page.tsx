@@ -101,11 +101,12 @@ export default function Home() {
         </nav>
 
         <div className="header-actions">
-          <a href="#ecosystem" className="sign-in">
-            Explore
+          <a href="/login" className="sign-in">
+            Sign In
           </a>
-          <a href="#ecosystem" className="header-button">
-            Get Started <span>↗</span>
+
+          <a href="/register" className="header-button">
+            Register <span>↗</span>
           </a>
         </div>
       </header>
@@ -133,12 +134,12 @@ export default function Home() {
           </p>
 
           <div className="hero-buttons">
-            <a href="#ecosystem" className="primary-button">
-              Explore BLINK <span>↗</span>
+            <a href="/register" className="primary-button">
+              Get Started <span>↗</span>
             </a>
 
-            <a href="#about" className="secondary-button">
-              Discover our vision <span>→</span>
+            <a href="/login" className="secondary-button">
+              Sign In <span>→</span>
             </a>
           </div>
 
