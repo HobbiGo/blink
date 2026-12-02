@@ -21,7 +21,7 @@ const PROFILE_FIELDS = [
 
 const MAX_LENGTHS: Record<string, number> = {
   full_name: 150,
-  username: 50,
+  username: 30,
   headline: 200,
   bio: 2000,
   phone: 30,
@@ -91,7 +91,7 @@ export async function GET() {
 
     if (!user) {
       return NextResponse.json(
-        { error: "Unauthorized" },
+        { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
@@ -109,7 +109,7 @@ export async function GET() {
     console.error("Get profile error:", error);
 
     return NextResponse.json(
-      { error: "Unable to retrieve profile" },
+      { success: false, error: "Unable to retrieve profile" },
       { status: 500 }
     );
   }
@@ -121,7 +121,7 @@ export async function PATCH(request: Request) {
 
     if (!user) {
       return NextResponse.json(
-        { error: "Unauthorized" },
+        { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
@@ -132,7 +132,7 @@ export async function PATCH(request: Request) {
       body = await request.json();
     } catch {
       return NextResponse.json(
-        { error: "Invalid JSON body" },
+        { success: false, error: "Invalid JSON body" },
         { status: 400 }
       );
     }
@@ -143,7 +143,7 @@ export async function PATCH(request: Request) {
       Array.isArray(body)
     ) {
       return NextResponse.json(
-        { error: "Request body must be an object" },
+        { success: false, error: "Request body must be an object" },
         { status: 400 }
       );
     }
@@ -154,7 +154,7 @@ export async function PATCH(request: Request) {
 
     if (entries.length === 0) {
       return NextResponse.json(
-        { error: "No profile fields provided" },
+        { success: false, error: "No profile fields provided" },
         { status: 400 }
       );
     }
@@ -168,22 +168,27 @@ export async function PATCH(request: Request) {
         )
       ) {
         return NextResponse.json(
-          { error: `Field not allowed: ${key}` },
+          { success: false, error: `Field not allowed: ${key}` },
           { status: 400 }
         );
       }
 
       if (value !== null && typeof value !== "string") {
         return NextResponse.json(
-          { error: `Invalid value for ${key}` },
+          { success: false, error: `Invalid value for ${key}` },
           { status: 400 }
         );
       }
 
-      const normalized =
+      let normalized =
         typeof value === "string"
           ? value.trim() || null
           : null;
+
+      // Normalize usernames to lowercase.
+      if (key === "username" && normalized !== null) {
+        normalized = normalized.toLowerCase();
+      }
 
       if (
         normalized !== null &&
@@ -192,6 +197,7 @@ export async function PATCH(request: Request) {
       ) {
         return NextResponse.json(
           {
+            success: false,
             error: `${key} exceeds ${MAX_LENGTHS[key]} characters`,
           },
           { status: 400 }
@@ -206,7 +212,7 @@ export async function PATCH(request: Request) {
       updates.full_name === null
     ) {
       return NextResponse.json(
-        { error: "Full name cannot be empty" },
+        { success: false, error: "Full name cannot be empty" },
         { status: 400 }
       );
     }
@@ -214,12 +220,11 @@ export async function PATCH(request: Request) {
     if (
       updates.username !== undefined &&
       updates.username !== null &&
-      !/^[a-zA-Z0-9_]{3,30}$/.test(
-        updates.username
-      )
+      !/^[a-z0-9_]{3,30}$/.test(updates.username)
     ) {
       return NextResponse.json(
         {
+          success: false,
           error:
             "Username must be 3–30 letters, numbers, or underscores",
         },
@@ -234,7 +239,7 @@ export async function PATCH(request: Request) {
       )
     ) {
       return NextResponse.json(
-        { error: "Invalid profile visibility" },
+        { success: false, error: "Invalid profile visibility" },
         { status: 400 }
       );
     }
@@ -246,14 +251,12 @@ export async function PATCH(request: Request) {
         try {
           const url = new URL(value);
 
-          if (
-            !["https:", "http:"].includes(url.protocol)
-          ) {
+          if (!["https:", "http:"].includes(url.protocol)) {
             throw new Error("Invalid protocol");
           }
         } catch {
           return NextResponse.json(
-            { error: `Invalid ${key}` },
+            { success: false, error: `Invalid ${key}` },
             { status: 400 }
           );
         }
@@ -264,10 +267,7 @@ export async function PATCH(request: Request) {
     const values = Object.values(updates);
 
     const setClause = fields
-      .map(
-        (field, index) =>
-          `${field} = $${index + 2}`
-      )
+      .map((field, index) => `${field} = $${index + 2}`)
       .join(", ");
 
     const result = await db.query(
@@ -283,7 +283,7 @@ export async function PATCH(request: Request) {
 
     if (!result.rows[0]) {
       return NextResponse.json(
-        { error: "Profile not found" },
+        { success: false, error: "Profile not found" },
         { status: 404 }
       );
     }
@@ -291,6 +291,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({
       success: true,
       profile: result.rows[0],
+      message: "Personal profile updated successfully.",
     });
   } catch (error: unknown) {
     const dbError = error as {
@@ -300,10 +301,16 @@ export async function PATCH(request: Request) {
 
     if (
       dbError.code === "23505" &&
-      dbError.constraint === "personal_profiles_username_key"
+      (
+        dbError.constraint === "personal_profiles_username_key" ||
+        dbError.constraint === "personal_profiles_username_lower_unique"
+      )
     ) {
       return NextResponse.json(
-        { error: "Username is already taken" },
+        {
+          success: false,
+          error: "Username is already taken.",
+        },
         { status: 409 }
       );
     }
@@ -311,7 +318,7 @@ export async function PATCH(request: Request) {
     console.error("Update profile error:", error);
 
     return NextResponse.json(
-      { error: "Unable to update profile" },
+      { success: false, error: "Unable to update profile" },
       { status: 500 }
     );
   }
