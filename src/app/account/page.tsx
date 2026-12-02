@@ -1,0 +1,575 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Profile = {
+  user_id: number;
+  full_name: string | null;
+  username: string | null;
+  avatar_url: string | null;
+  headline: string | null;
+  bio: string | null;
+  phone: string | null;
+  country: string | null;
+  city: string | null;
+  website: string | null;
+  timezone: string | null;
+  visibility: "public" | "private" | "connections";
+};
+
+type ApiResponse = {
+  success?: boolean;
+  profile?: Profile;
+  error?: string;
+  message?: string;
+};
+
+const initialProfile: Profile = {
+  user_id: 0,
+  full_name: "",
+  username: "",
+  avatar_url: "",
+  headline: "",
+  bio: "",
+  phone: "",
+  country: "",
+  city: "",
+  website: "",
+  timezone: "",
+  visibility: "public",
+};
+
+const inputClass =
+  "w-full rounded-xl border border-white/10 bg-[#0b1728] px-4 py-3 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-blue-500";
+
+const labelClass = "mb-2 block text-sm font-medium text-gray-300";
+
+export default function PersonalAccountPage() {
+  const [profile, setProfile] = useState<Profile>(initialProfile);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProfile() {
+      try {
+        const response = await fetch("/api/profile", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+
+        const data: ApiResponse = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.error ||
+              (response.status === 401
+                ? "Please sign in to access your account."
+                : "Unable to load your profile.")
+          );
+        }
+
+        if (active && data.profile) {
+          setProfile({
+            ...initialProfile,
+            ...data.profile,
+          });
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Something went wrong."
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadProfile();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function updateField(
+    field: keyof Profile,
+    value: string
+  ) {
+    setProfile((current) => ({
+      ...current,
+      [field]: value,
+    }));
+
+    setMessage("");
+    setError("");
+  }
+
+  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    setSaving(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const response = await fetch("/api/profile", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          full_name: profile.full_name,
+          username: profile.username,
+          avatar_url: profile.avatar_url,
+          headline: profile.headline,
+          bio: profile.bio,
+          phone: profile.phone,
+          country: profile.country,
+          city: profile.city,
+          website: profile.website,
+          timezone: profile.timezone,
+          visibility: profile.visibility,
+        }),
+      });
+
+      const data: ApiResponse = await response.json();
+
+      if (!response.ok || !data.success || !data.profile) {
+        throw new Error(
+          data.error ||
+            data.message ||
+            "Failed to save profile."
+        );
+      }
+
+      setProfile({
+        ...initialProfile,
+        ...data.profile,
+      });
+
+      setMessage("Your personal account has been updated successfully.");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to save your profile."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const initials =
+    profile.full_name
+      ?.trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase() || "BL";
+
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-[#07111f] text-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="mx-auto mb-4 h-9 w-9 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
+          <p className="text-sm text-gray-400">
+            Loading your personal account...
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-[#07111f] text-white">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#07111f]/95 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
+          <a href="/" className="text-2xl font-black tracking-tight">
+            BLINK<span className="text-blue-400">.</span>
+          </a>
+
+          <nav className="flex items-center gap-4">
+            <a
+              href="/dashboard"
+              className="text-sm text-gray-400 transition hover:text-white"
+            >
+              Dashboard
+            </a>
+            <span className="rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-sm text-blue-300">
+              Personal Account
+            </span>
+          </nav>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-7xl px-5 py-10">
+        <div className="mb-9">
+          <p className="text-xs font-semibold tracking-[0.3em] text-blue-400">
+            ACCOUNT MANAGEMENT
+          </p>
+
+          <h1 className="mt-3 text-3xl font-bold md:text-4xl">
+            Personal Account
+          </h1>
+
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-400">
+            Manage your personal identity, profile information,
+            contact details, and visibility across the BLINK ecosystem.
+          </p>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+          <aside className="space-y-5">
+            <section className="rounded-2xl border border-white/10 bg-[#0c192a] p-6">
+              <div className="flex flex-col items-center text-center">
+                {profile.avatar_url ? (
+                  <img
+                    src={profile.avatar_url}
+                    alt="Profile avatar"
+                    className="h-24 w-24 rounded-full border-2 border-blue-500/40 object-cover"
+                  />
+                ) : (
+                  <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-blue-500/40 bg-blue-500/15 text-2xl font-bold text-blue-300">
+                    {initials}
+                  </div>
+                )}
+
+                <h2 className="mt-4 text-lg font-semibold">
+                  {profile.full_name || "Your Name"}
+                </h2>
+
+                <p className="mt-1 text-sm text-gray-500">
+                  {profile.username
+                    ? `@${profile.username}`
+                    : "Username not set"}
+                </p>
+
+                <p className="mt-3 text-sm text-gray-400">
+                  {profile.headline || "Your professional headline"}
+                </p>
+              </div>
+
+              <div className="my-6 border-t border-white/10" />
+
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between gap-3">
+                  <span className="text-gray-500">Account ID</span>
+                  <span className="text-gray-300">
+                    {profile.user_id}
+                  </span>
+                </div>
+
+                <div className="flex justify-between gap-3">
+                  <span className="text-gray-500">Visibility</span>
+                  <span className="capitalize text-blue-300">
+                    {profile.visibility}
+                  </span>
+                </div>
+
+                <div className="flex justify-between gap-3">
+                  <span className="text-gray-500">Location</span>
+                  <span className="text-right text-gray-300">
+                    {[profile.city, profile.country]
+                      .filter(Boolean)
+                      .join(", ") || "Not set"}
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-5">
+              <p className="text-sm font-semibold text-blue-300">
+                BLINK Identity
+              </p>
+              <p className="mt-2 text-xs leading-5 text-gray-400">
+                Your Personal Account is your individual identity
+                across the BLINK global business ecosystem.
+              </p>
+            </section>
+          </aside>
+
+          <form onSubmit={saveProfile} className="space-y-6">
+            <section className="rounded-2xl border border-white/10 bg-[#0c192a] p-5 md:p-7">
+              <div className="mb-6">
+                <h2 className="text-lg font-semibold">
+                  Personal Information
+                </h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  Your basic identity and professional profile.
+                </p>
+              </div>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                <div>
+                  <label className={labelClass}>Full Name</label>
+                  <input
+                    className={inputClass}
+                    value={profile.full_name || ""}
+                    onChange={(e) =>
+                      updateField("full_name", e.target.value)
+                    }
+                    maxLength={150}
+                    required
+                    placeholder="Your full name"
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>Username</label>
+                  <input
+                    className={inputClass}
+                    value={profile.username || ""}
+                    onChange={(e) =>
+                      updateField("username", e.target.value)
+                    }
+                    maxLength={30}
+                    minLength={3}
+                    pattern="[A-Za-z0-9_]+"
+                    placeholder="your_username"
+                  />
+                  <p className="mt-2 text-xs text-gray-500">
+                    3–30 characters. Letters, numbers, and underscores.
+                  </p>
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className={labelClass}>Profile Image URL</label>
+                  <input
+                    className={inputClass}
+                    type="url"
+                    value={profile.avatar_url || ""}
+                    onChange={(e) =>
+                      updateField("avatar_url", e.target.value)
+                    }
+                    maxLength={2000}
+                    placeholder="https://example.com/avatar.jpg"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className={labelClass}>Professional Headline</label>
+                  <input
+                    className={inputClass}
+                    value={profile.headline || ""}
+                    onChange={(e) =>
+                      updateField("headline", e.target.value)
+                    }
+                    maxLength={200}
+                    placeholder="What do you do?"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className={labelClass}>About / Bio</label>
+                  <textarea
+                    className={`${inputClass} min-h-32 resize-y`}
+                    value={profile.bio || ""}
+                    onChange={(e) =>
+                      updateField("bio", e.target.value)
+                    }
+                    placeholder="Tell the BLINK community about yourself..."
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-white/10 bg-[#0c192a] p-5 md:p-7">
+              <div className="mb-6">
+                <h2 className="text-lg font-semibold">
+                  Contact Information
+                </h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  Your contact and location details.
+                </p>
+              </div>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                <div>
+                  <label className={labelClass}>Phone Number</label>
+                  <input
+                    className={inputClass}
+                    type="tel"
+                    value={profile.phone || ""}
+                    onChange={(e) =>
+                      updateField("phone", e.target.value)
+                    }
+                    maxLength={30}
+                    placeholder="+62..."
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>Country</label>
+                  <input
+                    className={inputClass}
+                    value={profile.country || ""}
+                    onChange={(e) =>
+                      updateField("country", e.target.value)
+                    }
+                    maxLength={100}
+                    placeholder="Country"
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>City</label>
+                  <input
+                    className={inputClass}
+                    value={profile.city || ""}
+                    onChange={(e) =>
+                      updateField("city", e.target.value)
+                    }
+                    maxLength={100}
+                    placeholder="City"
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>Timezone</label>
+                  <input
+                    className={inputClass}
+                    value={profile.timezone || ""}
+                    onChange={(e) =>
+                      updateField("timezone", e.target.value)
+                    }
+                    maxLength={100}
+                    placeholder="Asia/Jakarta"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className={labelClass}>Personal Website</label>
+                  <input
+                    className={inputClass}
+                    type="url"
+                    value={profile.website || ""}
+                    onChange={(e) =>
+                      updateField("website", e.target.value)
+                    }
+                    maxLength={255}
+                    placeholder="https://yourwebsite.com"
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-white/10 bg-[#0c192a] p-5 md:p-7">
+              <div className="mb-6">
+                <h2 className="text-lg font-semibold">
+                  Profile Visibility
+                </h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  Choose who can see your personal profile.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {[
+                  {
+                    value: "public",
+                    title: "Public",
+                    description: "Your profile can be visible to everyone.",
+                  },
+                  {
+                    value: "connections",
+                    title: "Connections",
+                    description: "Your profile is visible to your connections.",
+                  },
+                  {
+                    value: "private",
+                    title: "Private",
+                    description: "Keep your profile private.",
+                  },
+                ].map((option) => (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                      profile.visibility === option.value
+                        ? "border-blue-500/50 bg-blue-500/10"
+                        : "border-white/10 bg-[#0b1728] hover:border-white/20"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="visibility"
+                      value={option.value}
+                      checked={profile.visibility === option.value}
+                      onChange={() =>
+                        updateField(
+                          "visibility",
+                          option.value
+                        )
+                      }
+                      className="mt-1 accent-blue-500"
+                    />
+
+                    <span>
+                      <span className="block text-sm font-medium">
+                        {option.title}
+                      </span>
+                      <span className="mt-1 block text-xs text-gray-500">
+                        {option.description}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </section>
+
+            {message && (
+              <div
+                role="status"
+                className="rounded-xl border border-green-500/20 bg-green-500/10 p-4 text-sm text-green-300"
+              >
+                {message}
+              </div>
+            )}
+
+            {error && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300"
+              >
+                {error}
+              </div>
+            )}
+
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                disabled={saving}
+                className="rounded-xl border border-white/10 px-6 py-3 text-sm font-medium text-gray-300 transition hover:bg-white/5 disabled:opacity-50"
+              >
+                Discard Changes
+              </button>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-xl bg-blue-600 px-8 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {saving ? "Saving Changes..." : "Save Changes"}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <footer className="mt-12 border-t border-white/10 pt-6 text-center text-xs text-gray-600">
+          BLINK — Global Business Ecosystem
+        </footer>
+      </div>
+    </main>
+  );
+}
