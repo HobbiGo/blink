@@ -2,7 +2,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { signIn } from "next-auth/react";
 import Link from "next/link";
 
 export default function RegisterPage() {
@@ -12,7 +11,6 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [githubLoading, setGithubLoading] = useState(false);
 
   async function handleRegister(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -31,8 +29,8 @@ export default function RegisterPage() {
       return;
     }
 
-    if (password.length < 8) {
-      setError("Password must contain at least 8 characters.");
+    if (password.length < 8 || password.length > 128) {
+      setError("Password must contain 8 to 128 characters.");
       return;
     }
 
@@ -51,7 +49,7 @@ export default function RegisterPage() {
         }),
       });
 
-      const data = await response.json().catch(() => ({}));
+      const data = await response.json();
 
       if (!response.ok) {
         setError(data.error || "Registration failed.");
@@ -59,67 +57,21 @@ export default function RegisterPage() {
         return;
       }
 
-      // Registration successful.
-      // Do not automatically sign in.
-      // Redirect user to the login page.
       window.location.assign("/login?registered=true");
-
     } catch {
-      setError("Unable to connect. Please try again.");
+      setError("Connection failed. Please try again.");
       setLoading(false);
     }
   }
 
-  async function handleGitHubSignIn() {
-    setError("");
-    setGithubLoading(true);
-
-    try {
-      await signIn("github", {
-        callbackUrl: "/",
-      });
-    } catch {
-      setError("Unable to connect to GitHub. Please try again.");
-      setGithubLoading(false);
-    }
-  }
-
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "#07111f",
-        color: "#ffffff",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "30px 18px",
-        fontFamily: "Arial, sans-serif",
-      }}
-    >
+    <main style={pageStyle}>
       <div style={{ width: "100%", maxWidth: "440px" }}>
-        <Link
-          href="/"
-          style={{
-            color: "#ffffff",
-            textDecoration: "none",
-            fontSize: "27px",
-            fontWeight: 800,
-            letterSpacing: "-1px",
-          }}
-        >
+        <Link href="/" style={brandStyle}>
           BLINK<span style={{ color: "#4f8cff" }}>.</span>
         </Link>
 
-        <div
-          style={{
-            marginTop: "35px",
-            padding: "32px 26px",
-            background: "#101e30",
-            border: "1px solid #263950",
-            borderRadius: "18px",
-          }}
-        >
+        <div style={cardStyle}>
           <h1 style={{ fontSize: "29px", margin: "0 0 10px" }}>
             Create your account
           </h1>
@@ -127,41 +79,6 @@ export default function RegisterPage() {
           <p style={{ color: "#9aacc2", marginBottom: "27px" }}>
             Join the global business ecosystem.
           </p>
-
-          <button
-            type="button"
-            onClick={handleGitHubSignIn}
-            disabled={githubLoading || loading}
-            style={{
-              width: "100%",
-              padding: "13px",
-              borderRadius: "9px",
-              border: "1px solid #40536b",
-              background: "#17283d",
-              color: "#ffffff",
-              fontSize: "14px",
-              fontWeight: 600,
-              cursor: "pointer",
-              opacity: githubLoading || loading ? 0.7 : 1,
-            }}
-          >
-            {githubLoading ? "Connecting to GitHub..." : "Continue with GitHub"}
-          </button>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              margin: "24px 0",
-              color: "#71849b",
-              fontSize: "12px",
-            }}
-          >
-            <div style={{ flex: 1, height: "1px", background: "#304258" }} />
-            OR REGISTER WITH EMAIL
-            <div style={{ flex: 1, height: "1px", background: "#304258" }} />
-          </div>
 
           <form onSubmit={handleRegister}>
             <label style={labelStyle}>Full name</label>
@@ -181,6 +98,7 @@ export default function RegisterPage() {
             <input
               required
               type="email"
+              maxLength={254}
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -232,7 +150,7 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              disabled={loading || githubLoading}
+              disabled={loading}
               style={{
                 width: "100%",
                 marginTop: "20px",
@@ -243,50 +161,56 @@ export default function RegisterPage() {
                 color: "#ffffff",
                 fontSize: "15px",
                 fontWeight: 700,
-                cursor: "pointer",
-                opacity: loading || githubLoading ? 0.7 : 1,
+                cursor: loading ? "wait" : "pointer",
+                opacity: loading ? 0.7 : 1,
               }}
             >
               {loading ? "Creating account..." : "Create Account"}
             </button>
           </form>
 
-          <p
-            style={{
-              textAlign: "center",
-              color: "#9aacc2",
-              fontSize: "14px",
-              marginTop: "25px",
-            }}
-          >
+          <p style={footerTextStyle}>
             Already have an account?{" "}
-            <Link
-              href="/login"
-              style={{
-                color: "#65a0ff",
-                textDecoration: "none",
-                fontWeight: 700,
-              }}
-            >
+            <Link href="/login" style={linkStyle}>
               Sign in
             </Link>
           </p>
         </div>
 
-        <p
-          style={{
-            textAlign: "center",
-            color: "#71849b",
-            fontSize: "12px",
-            marginTop: "22px",
-          }}
-        >
+        <p style={bottomTextStyle}>
           BLINK — Connect Beyond Boundaries.
         </p>
       </div>
     </main>
   );
 }
+
+const pageStyle = {
+  minHeight: "100vh",
+  background: "#07111f",
+  color: "#ffffff",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: "30px 18px",
+  fontFamily: "Arial, sans-serif",
+};
+
+const brandStyle = {
+  color: "#ffffff",
+  textDecoration: "none",
+  fontSize: "27px",
+  fontWeight: 800,
+  letterSpacing: "-1px",
+};
+
+const cardStyle = {
+  marginTop: "35px",
+  padding: "32px 26px",
+  background: "#101e30",
+  border: "1px solid #263950",
+  borderRadius: "18px",
+};
 
 const labelStyle = {
   display: "block",
@@ -309,3 +233,22 @@ const inputStyle = {
   outline: "none",
 };
 
+const footerTextStyle = {
+  textAlign: "center" as const,
+  color: "#9aacc2",
+  fontSize: "14px",
+  marginTop: "25px",
+};
+
+const linkStyle = {
+  color: "#65a0ff",
+  textDecoration: "none",
+  fontWeight: 700,
+};
+
+const bottomTextStyle = {
+  textAlign: "center" as const,
+  color: "#71849b",
+  fontSize: "12px",
+  marginTop: "22px",
+};
