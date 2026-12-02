@@ -6,7 +6,6 @@ import Link from "next/link";
 
 type Company = {
   id: string;
-  created_by: number;
   company_name: string;
   legal_name: string | null;
   slug: string;
@@ -29,11 +28,6 @@ type Company = {
   role: string;
   membership_status: string;
   is_active: boolean;
-};
-
-type CompaniesResponse = {
-  companies?: Company[];
-  error?: string;
 };
 
 type CompanyForm = {
@@ -132,7 +126,7 @@ export default function CompaniesPage() {
         cache: "no-store",
       });
 
-      const data: CompaniesResponse = await response.json();
+      const data = await response.json();
 
       if (!response.ok) {
         throw new Error(
@@ -182,18 +176,13 @@ export default function CompaniesPage() {
     setMessage("");
 
     try {
-      const payload: Record<string, string | number | null> = {
+      const payload = {
         ...form,
         company_name: form.company_name.trim(),
         founded_year: form.founded_year
           ? Number(form.founded_year)
           : null,
       };
-
-      delete payload.founded_year;
-      payload.founded_year = form.founded_year
-        ? Number(form.founded_year)
-        : null;
 
       const response = await fetch("/api/companies", {
         method: "POST",
@@ -334,7 +323,6 @@ export default function CompaniesPage() {
 
   return (
     <main className="min-h-screen bg-[#07111f] text-white">
-      {/* HEADER */}
       <header className="sticky top-0 z-20 border-b border-white/10 bg-[#07111f]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-4">
           <Link
@@ -367,7 +355,6 @@ export default function CompaniesPage() {
       </header>
 
       <div className="mx-auto max-w-7xl px-5 py-10">
-        {/* PAGE TITLE */}
         <div className="mb-9">
           <p className="text-xs font-semibold tracking-[0.3em] text-blue-400">
             ACCOUNT MANAGEMENT
@@ -436,11 +423,9 @@ export default function CompaniesPage() {
             <p className="text-xs font-semibold tracking-widest text-gray-500">
               TOTAL COMPANIES
             </p>
-
             <p className="mt-4 text-3xl font-bold">
               {companies.length}
             </p>
-
             <p className="mt-2 text-xs text-gray-500">
               Companies you can access.
             </p>
@@ -450,11 +435,9 @@ export default function CompaniesPage() {
             <p className="text-xs font-semibold tracking-widest text-gray-500">
               ACTIVE COMPANY
             </p>
-
             <p className="mt-4 truncate text-lg font-bold">
               {activeCompany?.company_name || "Not selected"}
             </p>
-
             <p className="mt-2 text-xs text-gray-500">
               Your currently selected company.
             </p>
@@ -464,13 +447,11 @@ export default function CompaniesPage() {
             <p className="text-xs font-semibold tracking-widest text-gray-500">
               MEMBERSHIPS
             </p>
-
             <p className="mt-4 text-3xl font-bold">
               {companies.filter(
                 (company) => company.membership_status === "active"
               ).length}
             </p>
-
             <p className="mt-2 text-xs text-gray-500">
               Active company memberships.
             </p>
@@ -479,7 +460,6 @@ export default function CompaniesPage() {
 
         {/* MAIN CONTENT */}
         <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-          {/* LEFT COLUMN */}
           <aside className="space-y-5">
             <section className="rounded-2xl border border-white/10 bg-[#0c192a] p-6">
               <div className="flex flex-col items-center text-center">
@@ -561,7 +541,6 @@ export default function CompaniesPage() {
             </section>
           </aside>
 
-          {/* RIGHT COLUMN */}
           <div className="space-y-6">
             {/* COMPANY LIST */}
             <section className="rounded-2xl border border-white/10 bg-[#0c192a] p-5 md:p-7">
@@ -570,7 +549,6 @@ export default function CompaniesPage() {
                   <h2 className="text-lg font-semibold">
                     My Companies
                   </h2>
-
                   <p className="mt-1 text-sm text-gray-500">
                     Companies you own or are a member of.
                   </p>
@@ -709,7 +687,7 @@ export default function CompaniesPage() {
                     </h2>
 
                     <p className="mt-1 text-sm text-gray-500">
-                      Enter your company's basic information.
+                      Enter your company&apos;s basic information.
                     </p>
                   </div>
 
@@ -811,7 +789,6 @@ export default function CompaniesPage() {
                     <h2 className="text-lg font-semibold">
                       Contact Information
                     </h2>
-
                     <p className="mt-1 text-sm text-gray-500">
                       Company contact and location details.
                     </p>
@@ -945,7 +922,6 @@ export default function CompaniesPage() {
               </form>
             )}
 
-            {/* MESSAGES */}
             {message && (
               <div
                 role="status"
@@ -976,12 +952,10 @@ export default function CompaniesPage() {
           </div>
         </div>
 
-        {/* FOOTER */}
         <footer className="mt-14 border-t border-white/10 py-7 text-center">
           <p className="text-xs text-gray-500">
             BLINK. — Connect Beyond Boundaries.
           </p>
-
           <p className="mt-2 text-[10px] tracking-widest text-gray-600">
             GLOBAL BUSINESS ECOSYSTEM
           </p>
