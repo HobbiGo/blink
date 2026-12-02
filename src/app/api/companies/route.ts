@@ -11,8 +11,7 @@ function textValue(value: unknown, max = 500): string | null {
 
   const cleaned = value.trim();
 
-  if (!cleaned) return null;
-  if (cleaned.length > max) return null;
+  if (!cleaned || cleaned.length > max) return null;
 
   return cleaned;
 }
@@ -46,8 +45,7 @@ export async function GET() {
          c.*,
          cm.role,
          cm.membership_status,
-         uas.active_company_id =
-           c.id AS is_active
+         uas.active_company_id = c.id AS is_active
        FROM company_members cm
        JOIN companies c ON c.id = cm.company_id
        LEFT JOIN user_account_settings uas
@@ -86,11 +84,17 @@ export async function POST(request: Request) {
   let body: Record<string, unknown>;
 
   try {
-    body = await request.json();
+    const parsed = await request.json();
 
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed)
+    ) {
       throw new Error("Invalid body");
     }
+
+    body = parsed as Record<string, unknown>;
   } catch {
     return NextResponse.json(
       { error: "Invalid JSON body" },
@@ -102,7 +106,10 @@ export async function POST(request: Request) {
 
   if (!companyName) {
     return NextResponse.json(
-      { error: "Company name is required (maximum 200 characters)" },
+      {
+        error:
+          "Company name is required (maximum 200 characters)",
+      },
       { status: 400 }
     );
   }
@@ -131,14 +138,17 @@ export async function POST(request: Request) {
       continue;
     }
 
-    const value = textValue(body[field], field === "description" ? 5000 : 500);
-
     if (body[field] !== null && typeof body[field] !== "string") {
       return NextResponse.json(
         { error: `Invalid ${field}` },
         { status: 400 }
       );
     }
+
+    const value = textValue(
+      body[field],
+      field === "description" ? 5000 : 500
+    );
 
     if (typeof body[field] === "string" && !value) {
       return NextResponse.json(
@@ -167,7 +177,10 @@ export async function POST(request: Request) {
     }
   }
 
-  if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+  if (
+    data.email &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)
+  ) {
     return NextResponse.json(
       { error: "Invalid company email" },
       { status: 400 }
@@ -179,7 +192,9 @@ export async function POST(request: Request) {
     !/^https?:\/\/[^\s]+$/i.test(data.website)
   ) {
     return NextResponse.json(
-      { error: "Website must use a valid HTTP or HTTPS URL" },
+      {
+        error: "Website must use a valid HTTP or HTTPS URL",
+      },
       { status: 400 }
     );
   }
@@ -252,10 +267,19 @@ export async function POST(request: Request) {
     );
 
     await client.query(
-      `INSERT INTO user_account_settings (user_id)
-       VALUES ($1)
-       ON CONFLICT (user_id) DO NOTHING`,
-      [userId]
+      `INSERT INTO user_account_settings (
+        user_id,
+        active_account_type,
+        active_company_id,
+        updated_at
+      )
+      VALUES ($1, 'company', $2, NOW())
+      ON CONFLICT (user_id)
+      DO UPDATE SET
+        active_account_type = 'company',
+        active_company_id = EXCLUDED.active_company_id,
+        updated_at = NOW()`,
+      [userId, company.id]
     );
 
     await client.query("COMMIT");
