@@ -2,6 +2,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
 
 type Profile = {
   user_id: number;
@@ -100,10 +102,7 @@ export default function PersonalAccountPage() {
     };
   }, []);
 
-  function updateField(
-    field: keyof Profile,
-    value: string
-  ) {
+  function updateField(field: keyof Profile, value: string) {
     setProfile((current) => ({
       ...current,
       [field]: value,
@@ -113,7 +112,9 @@ export default function PersonalAccountPage() {
     setError("");
   }
 
-  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
+  async function saveProfile(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
 
     setSaving(true);
@@ -157,7 +158,9 @@ export default function PersonalAccountPage() {
         ...data.profile,
       });
 
-      setMessage("Your personal account has been updated successfully.");
+      setMessage(
+        "Your personal account has been updated successfully."
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -195,17 +198,21 @@ export default function PersonalAccountPage() {
     <main className="min-h-screen bg-[#07111f] text-white">
       <header className="sticky top-0 z-20 border-b border-white/10 bg-[#07111f]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-          <a href="/" className="text-2xl font-black tracking-tight">
+          <Link
+            href="/"
+            className="text-2xl font-black tracking-tight"
+          >
             BLINK<span className="text-blue-400">.</span>
-          </a>
+          </Link>
 
           <nav className="flex items-center gap-4">
-            <a
+            <Link
               href="/dashboard"
               className="text-sm text-gray-400 transition hover:text-white"
             >
               Dashboard
-            </a>
+            </Link>
+
             <span className="rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-sm text-blue-300">
               Personal Account
             </span>
@@ -234,9 +241,12 @@ export default function PersonalAccountPage() {
             <section className="rounded-2xl border border-white/10 bg-[#0c192a] p-6">
               <div className="flex flex-col items-center text-center">
                 {profile.avatar_url ? (
-                  <img
+                  <Image
                     src={profile.avatar_url}
                     alt="Profile avatar"
+                    width={96}
+                    height={96}
+                    unoptimized
                     className="h-24 w-24 rounded-full border-2 border-blue-500/40 object-cover"
                   />
                 ) : (
@@ -292,6 +302,7 @@ export default function PersonalAccountPage() {
               <p className="text-sm font-semibold text-blue-300">
                 BLINK Identity
               </p>
+
               <p className="mt-2 text-xs leading-5 text-gray-400">
                 Your Personal Account is your individual identity
                 across the BLINK global business ecosystem.
@@ -305,6 +316,7 @@ export default function PersonalAccountPage() {
                 <h2 className="text-lg font-semibold">
                   Personal Information
                 </h2>
+
                 <p className="mt-1 text-sm text-gray-500">
                   Your basic identity and professional profile.
                 </p>
@@ -313,6 +325,7 @@ export default function PersonalAccountPage() {
               <div className="grid gap-5 md:grid-cols-2">
                 <div>
                   <label className={labelClass}>Full Name</label>
+
                   <input
                     className={inputClass}
                     value={profile.full_name || ""}
@@ -327,6 +340,7 @@ export default function PersonalAccountPage() {
 
                 <div>
                   <label className={labelClass}>Username</label>
+
                   <input
                     className={inputClass}
                     value={profile.username || ""}
@@ -338,13 +352,17 @@ export default function PersonalAccountPage() {
                     pattern="[A-Za-z0-9_]+"
                     placeholder="your_username"
                   />
+
                   <p className="mt-2 text-xs text-gray-500">
                     3–30 characters. Letters, numbers, and underscores.
                   </p>
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className={labelClass}>Profile Image URL</label>
+                  <label className={labelClass}>
+                    Profile Image URL
+                  </label>
+
                   <input
                     className={inputClass}
                     type="url"
@@ -358,7 +376,10 @@ export default function PersonalAccountPage() {
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className={labelClass}>Professional Headline</label>
+                  <label className={labelClass}>
+                    Professional Headline
+                  </label>
+
                   <input
                     className={inputClass}
                     value={profile.headline || ""}
@@ -372,6 +393,7 @@ export default function PersonalAccountPage() {
 
                 <div className="md:col-span-2">
                   <label className={labelClass}>About / Bio</label>
+
                   <textarea
                     className={`${inputClass} min-h-32 resize-y`}
                     value={profile.bio || ""}
@@ -389,6 +411,7 @@ export default function PersonalAccountPage() {
                 <h2 className="text-lg font-semibold">
                   Contact Information
                 </h2>
+
                 <p className="mt-1 text-sm text-gray-500">
                   Your contact and location details.
                 </p>
@@ -397,6 +420,7 @@ export default function PersonalAccountPage() {
               <div className="grid gap-5 md:grid-cols-2">
                 <div>
                   <label className={labelClass}>Phone Number</label>
+
                   <input
                     className={inputClass}
                     type="tel"
@@ -411,6 +435,7 @@ export default function PersonalAccountPage() {
 
                 <div>
                   <label className={labelClass}>Country</label>
+
                   <input
                     className={inputClass}
                     value={profile.country || ""}
@@ -424,6 +449,7 @@ export default function PersonalAccountPage() {
 
                 <div>
                   <label className={labelClass}>City</label>
+
                   <input
                     className={inputClass}
                     value={profile.city || ""}
@@ -437,6 +463,7 @@ export default function PersonalAccountPage() {
 
                 <div>
                   <label className={labelClass}>Timezone</label>
+
                   <input
                     className={inputClass}
                     value={profile.timezone || ""}
@@ -449,7 +476,10 @@ export default function PersonalAccountPage() {
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className={labelClass}>Personal Website</label>
+                  <label className={labelClass}>
+                    Personal Website
+                  </label>
+
                   <input
                     className={inputClass}
                     type="url"
@@ -469,6 +499,7 @@ export default function PersonalAccountPage() {
                 <h2 className="text-lg font-semibold">
                   Profile Visibility
                 </h2>
+
                 <p className="mt-1 text-sm text-gray-500">
                   Choose who can see your personal profile.
                 </p>
@@ -479,17 +510,20 @@ export default function PersonalAccountPage() {
                   {
                     value: "public",
                     title: "Public",
-                    description: "Your profile can be visible to everyone.",
+                    description:
+                      "Your profile can be visible to everyone.",
                   },
                   {
                     value: "connections",
                     title: "Connections",
-                    description: "Your profile is visible to your connections.",
+                    description:
+                      "Your profile is visible to your connections.",
                   },
                   {
                     value: "private",
                     title: "Private",
-                    description: "Keep your profile private.",
+                    description:
+                      "Keep your profile private.",
                   },
                 ].map((option) => (
                   <label
@@ -506,10 +540,7 @@ export default function PersonalAccountPage() {
                       value={option.value}
                       checked={profile.visibility === option.value}
                       onChange={() =>
-                        updateField(
-                          "visibility",
-                          option.value
-                        )
+                        updateField("visibility", option.value)
                       }
                       className="mt-1 accent-blue-500"
                     />
@@ -518,6 +549,7 @@ export default function PersonalAccountPage() {
                       <span className="block text-sm font-medium">
                         {option.title}
                       </span>
+
                       <span className="mt-1 block text-xs text-gray-500">
                         {option.description}
                       </span>
