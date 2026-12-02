@@ -2,6 +2,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
 
 type Invitation = {
   invitation_id: string;
@@ -88,7 +90,9 @@ export default function InvitationsPage() {
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Unable to process invitation.");
+        throw new Error(
+          data.message || "Unable to process invitation."
+        );
       }
 
       setMessage(
@@ -112,13 +116,15 @@ export default function InvitationsPage() {
   return (
     <main className="min-h-screen bg-[#07111f] px-4 py-10 text-white sm:px-6">
       <div className="mx-auto max-w-4xl">
+
+        {/* Header */}
         <div className="mb-8">
-          <a
+          <Link
             href="/"
-            className="text-sm text-blue-400 hover:text-blue-300"
+            className="text-sm text-blue-400 transition hover:text-blue-300"
           >
             ← Back to BLINK
-          </a>
+          </Link>
 
           <p className="mt-7 text-xs font-semibold uppercase tracking-[0.25em] text-cyan-400">
             BLINK ACCOUNT
@@ -134,62 +140,99 @@ export default function InvitationsPage() {
           </p>
         </div>
 
+        {/* Feedback */}
         {message && (
-          <div className="mb-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300">
+          <div
+            role="status"
+            className="mb-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300"
+          >
             {message}
           </div>
         )}
 
         {error && (
-          <div className="mb-5 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
+          <div
+            role="alert"
+            className="mb-5 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300"
+          >
             {error}
           </div>
         )}
 
+        {/* Invitation heading */}
         <div className="mb-5 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">
-            Received Invitations
-          </h2>
+          <div>
+            <h2 className="text-lg font-semibold">
+              Received Invitations
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Invitations sent to your BLINK account
+            </p>
+          </div>
 
           <button
+            type="button"
             onClick={loadInvitations}
             disabled={loading}
             className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-300 transition hover:bg-white/5 disabled:opacity-50"
           >
-            Refresh
+            {loading ? "Loading..." : "Refresh"}
           </button>
         </div>
 
+        {/* Loading */}
         {loading ? (
-          <div className="rounded-2xl border border-white/10 bg-[#0c1929] p-8 text-center text-slate-400">
-            Loading invitations...
+          <div className="rounded-2xl border border-white/10 bg-[#0c1929] p-10 text-center">
+            <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-slate-600 border-t-cyan-400" />
+            <p className="mt-4 text-sm text-slate-400">
+              Loading invitations...
+            </p>
           </div>
         ) : invitations.length === 0 ? (
+
+          /* Empty state */
           <div className="rounded-2xl border border-white/10 bg-[#0c1929] p-10 text-center">
             <div className="text-4xl">✉</div>
+
             <h3 className="mt-4 text-lg font-semibold">
               No pending invitations
             </h3>
-            <p className="mt-2 text-sm text-slate-400">
-              Company invitations sent to your BLINK account
-              will appear here.
+
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">
+              You currently have no pending company invitations.
+              New invitations will appear here.
             </p>
+
+            <Link
+              href="/companies"
+              className="mt-6 inline-flex rounded-lg border border-white/10 px-5 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/5"
+            >
+              View My Companies
+            </Link>
           </div>
+
         ) : (
+
+          /* Invitation list */
           <div className="space-y-4">
             {invitations.map((invitation) => (
               <article
                 key={invitation.invitation_id}
-                className="rounded-2xl border border-white/10 bg-[#0c1929] p-5 sm:p-6"
+                className="rounded-2xl border border-white/10 bg-[#0c1929] p-5 transition hover:border-cyan-500/30 sm:p-6"
               >
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+
+                  {/* Company information */}
                   <div className="flex min-w-0 items-start gap-4">
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#14243a] text-xl font-bold text-cyan-400">
+                    <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#14243a] text-xl font-bold text-cyan-400">
                       {invitation.logo_url ? (
-                        <img
+                        <Image
                           src={invitation.logo_url}
                           alt={`${invitation.company_name} logo`}
-                          className="h-full w-full object-cover"
+                          fill
+                          sizes="56px"
+                          className="object-cover"
+                          unoptimized
                         />
                       ) : (
                         invitation.company_name
@@ -205,7 +248,8 @@ export default function InvitationsPage() {
 
                       <p className="mt-1 text-sm text-slate-400">
                         Invited by{" "}
-                        {invitation.invited_by_name || "Company representative"}
+                        {invitation.invited_by_name ||
+                          "Company representative"}
                       </p>
 
                       <div className="mt-3 flex flex-wrap gap-2 text-xs">
@@ -230,18 +274,22 @@ export default function InvitationsPage() {
 
                       <p className="mt-2 text-xs text-slate-500">
                         Received:{" "}
-                        {new Date(invitation.invited_at).toLocaleDateString()}
+                        {new Date(
+                          invitation.invited_at
+                        ).toLocaleDateString()}
                       </p>
                     </div>
                   </div>
 
+                  {/* Actions */}
                   <div className="flex shrink-0 gap-2 sm:flex-col">
                     <button
+                      type="button"
                       onClick={() =>
                         respond(invitation.invitation_id, "accept")
                       }
                       disabled={processingId !== null}
-                      className="flex-1 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:opacity-50 sm:flex-none"
+                      className="flex-1 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                     >
                       {processingId === invitation.invitation_id
                         ? "Processing..."
@@ -249,11 +297,12 @@ export default function InvitationsPage() {
                     </button>
 
                     <button
+                      type="button"
                       onClick={() =>
                         respond(invitation.invitation_id, "reject")
                       }
                       disabled={processingId !== null}
-                      className="flex-1 rounded-lg border border-white/10 px-5 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-white/5 disabled:opacity-50 sm:flex-none"
+                      className="flex-1 rounded-lg border border-white/10 px-5 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                     >
                       Decline
                     </button>
@@ -263,6 +312,13 @@ export default function InvitationsPage() {
             ))}
           </div>
         )}
+
+        {/* Footer */}
+        <div className="mt-8 border-t border-white/10 pt-5">
+          <p className="text-xs leading-5 text-slate-500">
+            BLINK Company Membership · Invitations and account access
+          </p>
+        </div>
       </div>
     </main>
   );
