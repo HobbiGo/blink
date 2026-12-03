@@ -44,7 +44,7 @@ export async function GET(req:NextRequest){
   if(hubId){
    const m=await member(hubId,user);
    if(!m)return NextResponse.json({error:"Hub access denied."},{status:403});
-   const [projects,members]=await Promise.all([
+   const [projects,members,outgoingInvitations]=await Promise.all([
     db.query(
      `SELECT p.*, (SELECT COUNT(*)::int FROM blink_hub_tasks t WHERE t.project_id=p.id) AS task_count
       FROM blink_hub_projects p WHERE p.hub_id=$1 ORDER BY p.updated_at DESC`,
@@ -57,9 +57,21 @@ export async function GET(req:NextRequest){
       LEFT JOIN personal_profiles pp ON pp.user_id=hm.user_id
       WHERE hm.hub_id=$1 ORDER BY CASE hm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,hm.created_at ASC`,
      [hubId]
-    )
+    ),
+    ["owner","admin"].includes(m.role)
+     ? db.query(
+        `SELECT i.id,i.invitee_id,COALESCE(pp.full_name,u.name,'BLINK Member') AS invitee_name,
+                pp.username,i.created_at
+         FROM blink_hub_invitations i
+         JOIN users u ON u.id=i.invitee_id
+         LEFT JOIN personal_profiles pp ON pp.user_id=i.invitee_id
+         WHERE i.hub_id=$1 AND i.status='pending'
+         ORDER BY i.created_at DESC`,
+        [hubId]
+       )
+     : Promise.resolve({rows:[]})
    ]);
-   return NextResponse.json({projects:projects.rows,members:members.rows,role:m.role});
+   return NextResponse.json({projects:projects.rows,members:members.rows,outgoingInvitations:outgoingInvitations.rows,role:m.role});
   }
   const r=await db.query(`SELECT h.*,m.role,(SELECT COUNT(*)::int FROM blink_hub_members x WHERE x.hub_id=h.id) AS member_count FROM blink_hubs h JOIN blink_hub_members m ON m.hub_id=h.id WHERE m.user_id=$1 ORDER BY h.updated_at DESC`,[user]);return NextResponse.json({hubs:r.rows});
  }catch(e){console.error("GET hub",e);return NextResponse.json({error:"Unable to load Hub. Apply the Circle/Hub/Market migration first."},{status:500});}
@@ -139,6 +151,36 @@ export async function PATCH(req:NextRequest){
  const user=await uid();
  if(!user)return NextResponse.json({error:"Authentication required."},{status:401});
  const b=await req.json().catch(()=>null);
+
+ if(b?.action==="cancelInvitation"){
+  const invitationId=str(b.invitationId,36);
+  if(!/^[0-9a-f-]{36}$/i.test(invitationId))return NextResponse.json({error:"Invalid invitation ID."},{status:400});
+  const result=await db.query(
+   `UPDATE blink_hub_invitations i
+    SET status='cancelled',responded_at=NOW()
+    FROM blink_hub_members m
+    WHERE i.id=$1 AND m.hub_id=i.hub_id AND m.user_id=$2
+      AND m.role IN ('owner','admin') AND i.status='pending'
+    RETURNING i.id`,
+   [invitationId,user]
+  );
+  if(!result.rows[0])return NextResponse.json({error:"Pending invitation not found or access denied."},{status:404});
+  return NextResponse.json({success:true});
+ }
+
+ if(b?.action==="removeMember"){
+  const hubId=str(b.hubId,36),targetUserId=Number(b.userId);
+  if(!/^[0-9a-f-]{36}$/i.test(hubId)||!Number.isSafeInteger(targetUserId)||targetUserId<=0||targetUserId===user){
+   return NextResponse.json({error:"Invalid Hub member."},{status:400});
+  }
+  const role=await member(hubId,user);
+  if(!role||!["owner","admin"].includes(role.role))return NextResponse.json({error:"Only a Hub owner/admin can remove members."},{status:403});
+  const targetRole=await member(hubId,targetUserId);
+  if(!targetRole||targetRole.role==="owner")return NextResponse.json({error:"Member not found or the workspace owner cannot be removed."},{status:404});
+  await db.query("DELETE FROM blink_hub_members WHERE hub_id=$1 AND user_id=$2",[hubId,targetUserId]);
+  await db.query("UPDATE blink_hub_invitations SET status='cancelled',responded_at=NOW() WHERE hub_id=$1 AND invitee_id=$2 AND status='pending'",[hubId,targetUserId]);
+  return NextResponse.json({success:true});
+ }
 
  if(b?.action==="respondInvitation"){
   const invitationId=str(b.invitationId,36),decision=str(b.decision,12);
