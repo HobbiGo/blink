@@ -25,6 +25,14 @@ type HubMember = {
   username: string | null;
 };
 
+type OutgoingInvitation = {
+  id: string;
+  invitee_id: number;
+  invitee_name: string;
+  username: string | null;
+  created_at: string;
+};
+
 type Project = {
   id: string;
   name: string;
@@ -57,6 +65,7 @@ export default function HubPage() {
   const [selectedHub, setSelectedHub] = useState("");
   const [projects, setProjects] = useState<Project[]>([]);
   const [members, setMembers] = useState<HubMember[]>([]);
+  const [outgoingInvitations, setOutgoingInvitations] = useState<OutgoingInvitation[]>([]);
   const [selectedProject, setSelectedProject] = useState("");
   const [tasks, setTasks] = useState<Task[]>([]);
   const [hubName, setHubName] = useState("");
@@ -106,6 +115,7 @@ export default function HubPage() {
     if (!selectedHub) {
       setProjects([]);
       setMembers([]);
+      setOutgoingInvitations([]);
       setSelectedProject("");
       setTasks([]);
       return;
@@ -114,6 +124,7 @@ export default function HubPage() {
     const rows: Project[] = Array.isArray(data.projects) ? data.projects : [];
     setProjects(rows);
     setMembers(Array.isArray(data.members) ? data.members : []);
+    setOutgoingInvitations(Array.isArray(data.outgoingInvitations) ? data.outgoingInvitations : []);
     if (selectedProject && !rows.some((project) => project.id === selectedProject)) {
       setSelectedProject("");
       setTasks([]);
@@ -201,6 +212,45 @@ export default function HubPage() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeMember(userId: number) {
+    if (!selectedHub) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await request("/api/hub", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "removeMember", hubId: selectedHub, userId }),
+      });
+      setMessage("Member removed from this workspace.");
+      await loadProjects();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to remove member.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelInvitation(invitationId: string) {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await request("/api/hub", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancelInvitation", invitationId }),
+      });
+      setMessage("Hub invitation cancelled.");
+      await loadProjects();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to cancel invitation.");
     } finally {
       setBusy(false);
     }
@@ -364,7 +414,12 @@ export default function HubPage() {
                   <strong>{member.display_name}</strong>
                   {member.username && <small>@{member.username}</small>}
                 </div>
-                <span className="module-chip">{member.role}</span>
+                <div className="module-toolbar">
+                  <span className="module-chip">{member.role}</span>
+                  {["owner", "admin"].includes(selectedHubRole) && member.role !== "owner" && member.user_id !== hubs.find((hub) => hub.id === selectedHub)?.id && (
+                    <button type="button" className="module-chip" disabled={busy} onClick={() => void removeMember(member.user_id)}>Remove</button>
+                  )}
+                </div>
               </article>
             ))}
           </div>
@@ -380,6 +435,20 @@ export default function HubPage() {
                 <button disabled={busy}>Send invitation</button>
               </div>
             </form>
+          )}
+          {["owner", "admin"].includes(selectedHubRole) && outgoingInvitations.length > 0 && (
+            <div className="mt-4">
+              <h4>Pending invitations</h4>
+              {outgoingInvitations.map((invitation) => (
+                <article className="module-list-item" key={invitation.id}>
+                  <div>
+                    <strong>{invitation.invitee_name}</strong>
+                    {invitation.username && <small>@{invitation.username}</small>}
+                  </div>
+                  <button type="button" className="module-chip" disabled={busy} onClick={() => void cancelInvitation(invitation.id)}>Cancel invite</button>
+                </article>
+              ))}
+            </div>
           )}
 
           <h3>Create project</h3>
