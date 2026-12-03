@@ -11,7 +11,8 @@ export async function GET(req:NextRequest){
  try{
   if(projectId){
    const r=await db.query(
-    `SELECT t.*, COALESCE(u.name, pp.full_name, 'BLINK Member') AS assignee_name
+    `SELECT t.*, COALESCE(u.name, pp.full_name, 'BLINK Member') AS assignee_name,
+            (m.role IN ('owner','admin') OR t.assignee_id = $2 OR t.created_by = $2) AS can_update
      FROM blink_hub_tasks t
      JOIN blink_hub_projects p ON p.id=t.project_id
      JOIN blink_hub_members m ON m.hub_id=p.hub_id AND m.user_id=$2
@@ -62,6 +63,7 @@ export async function POST(req:NextRequest){
    if(!membership)return NextResponse.json({error:"Hub access denied."},{status:403});
    const assigneeId=b.assigneeId===null||b.assigneeId===undefined||b.assigneeId===""?null:Number(b.assigneeId);
    if(assigneeId!==null){
+    if(!["owner","admin"].includes(membership.role))return NextResponse.json({error:"Only a Hub owner/admin can assign tasks."},{status:403});
     if(!Number.isSafeInteger(assigneeId)||assigneeId<=0)return NextResponse.json({error:"Invalid task assignee."},{status:400});
     const assignee=await member(p.rows[0].hub_id,assigneeId);
     if(!assignee)return NextResponse.json({error:"Tasks can only be assigned to a member of this Hub."},{status:400});
