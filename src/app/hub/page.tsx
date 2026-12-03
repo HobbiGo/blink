@@ -33,6 +33,7 @@ type Task = {
   due_at: string | null;
   assignee_id: number | null;
   assignee_name?: string;
+  can_update: boolean;
 };
 
 const statusLabel: Record<Task["status"], string> = {
@@ -203,6 +204,7 @@ export default function HubPage() {
   }
 
   const selectedHubName = hubs.find((hub) => hub.id === selectedHub)?.name;
+  const selectedHubRole = hubs.find((hub) => hub.id === selectedHub)?.role || "member";
   const selectedProjectName = projects.find((project) => project.id === selectedProject)?.name;
 
   return (
@@ -396,12 +398,14 @@ export default function HubPage() {
               maxLength={2000}
             />
             <div className="module-inline-fields">
-              <select aria-label="Assign task to a Hub member" value={taskAssigneeId} onChange={(event) => setTaskAssigneeId(event.target.value)}>
-                <option value="">Unassigned</option>
-                {members.map((member) => (
-                  <option key={member.user_id} value={member.user_id}>{member.display_name} · {member.role}</option>
-                ))}
-              </select>
+              {["owner", "admin"].includes(selectedHubRole) && (
+                <select aria-label="Assign task to a Hub member" value={taskAssigneeId} onChange={(event) => setTaskAssigneeId(event.target.value)}>
+                  <option value="">Unassigned</option>
+                  {members.map((member) => (
+                    <option key={member.user_id} value={member.user_id}>{member.display_name} · {member.role}</option>
+                  ))}
+                </select>
+              )}
               <input aria-label="Task due date" type="datetime-local" value={taskDueAt} onChange={(event) => setTaskDueAt(event.target.value)} />
             </div>
             <button disabled={busy}>Add task</button>
@@ -424,7 +428,7 @@ export default function HubPage() {
                   <select
                     aria-label={"Status for " + task.title}
                     value={task.status}
-                    disabled={busy}
+                    disabled={busy || !task.can_update}
                     onChange={(event) => void changeTaskStatus(task.id, event.target.value as Task["status"])}
                   >
                     {Object.entries(statusLabel).map(([value, label]) => (
