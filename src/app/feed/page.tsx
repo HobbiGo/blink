@@ -40,6 +40,15 @@ type FeedMedia = {
   sizeBytes: number;
 };
 
+type FeedComment = {
+  id: string;
+  parent_id: string | null;
+  content: string;
+  created_at: string;
+  author_id: number | null;
+  author_name: string;
+};
+
 type FeedPost = {
   id: string | number;
   author_id: number;
@@ -55,6 +64,10 @@ type FeedPost = {
   publisher_company_name: string | null;
   destinations: Destination[];
   media: FeedMedia[];
+  like_count: number;
+  comment_count: number;
+  share_count: number;
+  viewer_liked: boolean;
 };
 
 type FeedResponse = {
@@ -111,6 +124,13 @@ export default function FeedPage() {
   const router = useRouter();
 
   const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [commentsByPost, setCommentsByPost] = useState<Record<string, FeedComment[]>>({});
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [openComments, setOpenComments] = useState<Record<string, boolean>>({});
+  const [loadingComments, setLoadingComments] = useState<Record<string, boolean>>({});
+  const [reportTarget, setReportTarget] = useState<string | null>(null);
+  const [reportReasons, setReportReasons] = useState<Record<string, string>>({});
+  const [reportDetails, setReportDetails] = useState<Record<string, string>>({});
   const [companies, setCompanies] = useState<Company[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
 
@@ -483,15 +503,102 @@ export default function FeedPage() {
     }
   }
 
-  async function sharePost(post: FeedPost) {
-    const url =
-      `${window.location.origin}/feed#post-${post.id}`;
+  async function loadComments(postId: string) {
+    setLoadingComments((current) => ({ ...current, [postId]: true }));
+    try {
+      const response = await fetch(`/api/feed/engagement?postId=${encodeURIComponent(postId)}`, {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load comments.");
+      setCommentsByPost((current) => ({ ...current, [postId]: Array.isArray(data.comments) ? data.comments : [] }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load comments.");
+    } finally {
+      setLoadingComments((current) => ({ ...current, [postId]: false }));
+    }
+  }
 
+  async function toggleComments(postId: string) {
+    const nextOpen = !openComments[postId];
+    setOpenComments((current) => ({ ...current, [postId]: nextOpen }));
+    if (nextOpen && !commentsByPost[postId]) await loadComments(postId);
+  }
+
+  async function toggleLike(post: FeedPost) {
+    try {
+      const response = await fetch("/api/feed/engagement", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: post.viewer_liked ? "unlike" : "like", postId: post.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to update like.");
+      await loadFeed();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update like.");
+    }
+  }
+
+  async function submitComment(postId: string) {
+    const draft = (commentDrafts[postId] || "").trim();
+    if (!draft) return;
+    try {
+      const response = await fetch("/api/feed/engagement", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "comment", postId, content: draft }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to publish comment.");
+      setCommentDrafts((current) => ({ ...current, [postId]: "" }));
+      await Promise.all([loadComments(postId), loadFeed()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to publish comment.");
+    }
+  }
+
+  async function submitReport(postId: string) {
+    try {
+      const response = await fetch("/api/feed/engagement", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "report",
+          postId,
+          reason: reportReasons[postId] || "other",
+          details: reportDetails[postId] || "",
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to submit report.");
+      setMessage(data.alreadyReported ? "You have already reported this post." : "Report submitted for review.");
+      setReportTarget(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to submit report.");
+    }
+  }
+
+  async function sharePost(post: FeedPost) {
+    const url = `${window.location.origin}/feed#post-${post.id}`;
     try {
       await navigator.clipboard.writeText(url);
+      const response = await fetch("/api/feed/engagement", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "share", postId: post.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to record share.");
       setMessage("Post link copied.");
-    } catch {
-      setError("Unable to copy the post link.");
+      await loadFeed();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to share the post.");
     }
   }
 
@@ -1061,15 +1168,81 @@ export default function FeedPage() {
                     </div>
 
                     {/* POST ACTIONS */}
-                    <div className="flex items-center justify-end border-t border-white/[0.07] px-4 py-3 sm:px-5">
-                      <button
-                        type="button"
-                        onClick={() => sharePost(post)}
-                        className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-white/5 hover:text-blue-300"
-                      >
-                        ↗ Share
-                      </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] px-4 py-3 sm:px-5">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <button type="button" onClick={() => void toggleLike(post)}
+                          className={`rounded-lg px-3 py-2 text-xs font-semibold transition hover:bg-white/5 ${post.viewer_liked ? "text-blue-300" : "text-slate-400"}`}>
+                          {post.viewer_liked ? "♥ Liked" : "♡ Like"} · {post.like_count || 0}
+                        </button>
+                        <button type="button" onClick={() => void toggleComments(String(post.id))}
+                          className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-white/5 hover:text-cyan-300">
+                          ◌ Comment · {post.comment_count || 0}
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button type="button" onClick={() => void sharePost(post)}
+                          className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-white/5 hover:text-blue-300">
+                          ↗ Share · {post.share_count || 0}
+                        </button>
+                        <button type="button" onClick={() => setReportTarget(reportTarget === String(post.id) ? null : String(post.id))}
+                          className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 transition hover:bg-white/5 hover:text-rose-300">
+                          Report
+                        </button>
+                      </div>
                     </div>
+
+                    {openComments[String(post.id)] && (
+                      <div className="border-t border-white/[0.07] bg-[#091321] px-4 py-4 sm:px-5">
+                        <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">Discussion</h4>
+                        {loadingComments[String(post.id)] ? <p className="text-xs text-slate-500">Loading comments…</p> : (
+                          <div className="mb-4 space-y-3">
+                            {(commentsByPost[String(post.id)] || []).length === 0 ? (
+                              <p className="text-xs text-slate-500">No comments yet. Start the conversation.</p>
+                            ) : (commentsByPost[String(post.id)] || []).map((comment) => (
+                              <div key={comment.id} className={`rounded-xl bg-white/[0.035] p-3 ${comment.parent_id ? "ml-5 border-l border-blue-400/30" : ""}`}>
+                                <p className="text-xs font-semibold text-slate-200">{comment.author_name || "BLINK Member"}</p>
+                                <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-slate-300">{comment.content}</p>
+                                <p className="mt-1 text-[10px] text-slate-600">{formatDate(comment.created_at)}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        <form onSubmit={(event) => { event.preventDefault(); void submitComment(String(post.id)); }} className="flex flex-col gap-2 sm:flex-row">
+                          <input
+                            value={commentDrafts[String(post.id)] || ""}
+                            onChange={(event) => setCommentDrafts((current) => ({ ...current, [String(post.id)]: event.target.value }))}
+                            placeholder="Write a comment…"
+                            maxLength={2000}
+                            className={inputClass}
+                            aria-label="Write a comment"
+                          />
+                          <button type="submit" disabled={!(commentDrafts[String(post.id)] || "").trim()}
+                            className="rounded-xl bg-blue-600 px-4 py-3 text-xs font-bold text-white disabled:opacity-40">Comment</button>
+                        </form>
+                      </div>
+                    )}
+
+                    {reportTarget === String(post.id) && (
+                      <div className="border-t border-rose-400/10 bg-rose-500/[0.035] px-4 py-4 sm:px-5">
+                        <h4 className="mb-2 text-xs font-bold text-rose-200">Report this post</h4>
+                        <select aria-label="Report reason" value={reportReasons[String(post.id)] || "spam"}
+                          onChange={(event) => setReportReasons((current) => ({ ...current, [String(post.id)]: event.target.value }))}
+                          className={inputClass}>
+                          <option value="spam">Spam or misleading</option>
+                          <option value="harassment">Harassment or hate</option>
+                          <option value="illegal">Illegal or dangerous content</option>
+                          <option value="misinformation">Misinformation</option>
+                          <option value="other">Other</option>
+                        </select>
+                        <textarea aria-label="Report details" value={reportDetails[String(post.id)] || ""}
+                          onChange={(event) => setReportDetails((current) => ({ ...current, [String(post.id)]: event.target.value }))}
+                          placeholder="Additional details (optional)" maxLength={1000} className={`${inputClass} mt-2`} />
+                        <div className="mt-2 flex justify-end gap-2">
+                          <button type="button" onClick={() => setReportTarget(null)} className="rounded-lg px-3 py-2 text-xs text-slate-400">Cancel</button>
+                          <button type="button" onClick={() => void submitReport(String(post.id))} className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white">Submit report</button>
+                        </div>
+                      </div>
+                    )}
                   </article>
                 );
               })}
