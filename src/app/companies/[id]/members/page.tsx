@@ -167,20 +167,19 @@ export default function CompanyMembersPage() {
     <main className="min-h-screen bg-[#07111f] px-4 py-8 text-white sm:px-6">
       <div className="mx-auto max-w-6xl">
 
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
+          <Link href="/dashboard" className="text-xl font-black tracking-tight text-white">BLINK<span className="text-blue-400">.</span></Link>
+          <nav className="flex flex-wrap items-center gap-3 text-xs sm:gap-4 sm:text-sm" aria-label="Workspace navigation">
+            <Link href="/dashboard" className="text-slate-400 transition hover:text-white">Dashboard</Link>
+            <Link href="/feed" className="text-slate-400 transition hover:text-white">Feed</Link>
+            <Link href="/account" className="text-slate-400 transition hover:text-white">Personal</Link>
+            <Link href="/companies" className="text-slate-300 transition hover:text-white">Companies</Link>
+            <Link href="/invitations" className="text-slate-400 transition hover:text-white">Invitations</Link>
+          </nav>
+        </div>
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href={`/companies/${companyId}`}
-            className="text-sm text-blue-400 transition hover:text-blue-300"
-          >
-            ← Back to Company Profile
-          </Link>
-
-          <Link
-            href="/companies"
-            className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-300 transition hover:bg-white/5"
-          >
-            My Companies
-          </Link>
+          <Link href={`/companies/${companyId}`} className="text-sm text-blue-400 transition hover:text-blue-300">← Back to Company Profile</Link>
+          <Link href="/companies" className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-300 transition hover:bg-white/5">My Companies</Link>
         </div>
 
         <div className="mb-8">
