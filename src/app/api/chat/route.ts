@@ -1,0 +1,570 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+async function currentUserId() {
+  const session = await auth();
+  const id = Number(session?.user?.id);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function clean(value: unknown, max = 2000) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function validUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+async function isMember(conversationId: string, userId: number) {
+  const result = await db.query(
+    "SELECT role,last_read_at FROM blink_conversation_members WHERE conversation_id=$1 AND user_id=$2",
+    [conversationId, userId],
+  );
+  return result.rows[0] || null;
+}
+
+async function isBlocked(userA: number, userB: number) {
+  const result = await db.query(
+    `SELECT 1 FROM blink_conversation_blocks
+     WHERE (blocker_user_id=$1 AND blocked_user_id=$2)
+        OR (blocker_user_id=$2 AND blocked_user_id=$1)
+     LIMIT 1`,
+    [userA, userB],
+  );
+  return Boolean(result.rows[0]);
+}
+
+async function notifyMembers(conversationId: string, senderId: number, messageId: string, content: string) {
+  try {
+    const recipients = await db.query(
+      `SELECT m.user_id,c.title,co.company_name
+       FROM blink_conversation_members m
+       JOIN blink_conversations c ON c.id=m.conversation_id
+       LEFT JOIN companies co ON co.id=c.company_id
+       WHERE m.conversation_id=$1 AND m.user_id<>$2 AND m.muted_at IS NULL`,
+      [conversationId, senderId],
+    );
+    await Promise.all(recipients.rows.map(async (recipient: any) => {
+      try {
+        await createNotification({
+          recipientId: recipient.user_id,
+          actorId: senderId,
+          eventType: "chat.message_received",
+          title: "New BLINK Chat message",
+          body: content.slice(0, 120),
+          actionUrl: "/chat?conversationId=" + conversationId,
+          entityType: "chat_message",
+          entityId: messageId,
+          idempotencyKey: "chat-message:" + messageId + ":" + recipient.user_id,
+        });
+      } catch (error) {
+        console.error("Chat notification:", error);
+      }
+    }));
+  } catch (error) {
+    console.error("Chat notification lookup:", error);
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const userId = await currentUserId();
+  if (!userId) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+
+  const conversationId = clean(request.nextUrl.searchParams.get("conversationId"), 36);
+
+  try {
+    if (conversationId) {
+      if (!validUuid(conversationId)) {
+        return NextResponse.json({ error: "Invalid conversation ID." }, { status: 400 });
+      }
+      const membership = await isMember(conversationId, userId);
+      if (!membership) return NextResponse.json({ error: "Conversation not found or access denied." }, { status: 404 });
+
+      const [conversation, messages, members] = await Promise.all([
+        db.query(
+          `SELECT c.id,c.conversation_type,
+                  COALESCE(c.title,co.company_name,(
+                    SELECT COALESCE(pp.full_name,u.name,'BLINK Member')
+                    FROM blink_conversation_members other
+                    JOIN users u ON u.id=other.user_id
+                    LEFT JOIN personal_profiles pp ON pp.user_id=other.user_id
+                    WHERE other.conversation_id=c.id AND other.user_id<>$2
+                    LIMIT 1
+                  ),'Group conversation') AS title,
+                  c.company_id,c.created_at,c.last_message_at
+           FROM blink_conversations c
+           LEFT JOIN companies co ON co.id=c.company_id
+           WHERE c.id=$1`,
+          [conversationId, userId],
+        ),
+        db.query(
+          `SELECT * FROM (
+             SELECT m.id,m.sender_id,m.content,m.created_at,m.edited_at,m.deleted_at,
+                    COALESCE(u.name,pp.full_name,'BLINK Member') AS sender_name,
+                    COALESCE((
+                      SELECT json_agg(json_build_object('reaction',r.reaction,'count',r.count,'viewer_reacted',r.viewer_reacted))
+                      FROM (
+                        SELECT mr.reaction,COUNT(*)::int AS count,
+                               BOOL_OR(mr.user_id=$2) AS viewer_reacted
+                        FROM blink_message_reactions mr
+                        WHERE mr.message_id=m.id
+                        GROUP BY mr.reaction
+                      ) r
+                    ),'[]'::json) AS reactions
+             FROM blink_messages m
+             JOIN users u ON u.id=m.sender_id
+             LEFT JOIN personal_profiles pp ON pp.user_id=m.sender_id
+             WHERE m.conversation_id=$1
+             ORDER BY m.created_at DESC,m.id DESC
+             LIMIT 100
+           ) recent
+           ORDER BY created_at ASC,id ASC`,
+          [conversationId, userId],
+        ),
+        db.query(
+          `SELECT m.user_id,m.role,m.last_read_at,
+                  COALESCE(pp.full_name,u.name,'BLINK Member') AS display_name,
+                  pp.username
+           FROM blink_conversation_members m
+           JOIN users u ON u.id=m.user_id
+           LEFT JOIN personal_profiles pp ON pp.user_id=m.user_id
+           WHERE m.conversation_id=$1
+           ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,m.joined_at ASC`,
+          [conversationId],
+        ),
+      ]);
+
+      await db.query(
+        "UPDATE blink_conversation_members SET last_read_at=NOW() WHERE conversation_id=$1 AND user_id=$2",
+        [conversationId, userId],
+      );
+
+      return NextResponse.json({
+        conversation: conversation.rows[0],
+        messages: messages.rows.map((message: any) => ({
+          ...message,
+          content: message.deleted_at ? "This message was removed." : message.content,
+          canEdit: Number(message.sender_id) === userId && !message.deleted_at,
+        })),
+        members: members.rows,
+        role: membership.role,
+      });
+    }
+
+    const conversations = await db.query(
+      `SELECT
+         c.id,c.conversation_type,
+         COALESCE(c.title,co.company_name,(
+           SELECT COALESCE(pp.full_name,u.name,'BLINK Member')
+           FROM blink_conversation_members other
+           JOIN users u ON u.id=other.user_id
+           LEFT JOIN personal_profiles pp ON pp.user_id=other.user_id
+           WHERE other.conversation_id=c.id AND other.user_id<>$1
+           LIMIT 1
+         ),'Group conversation') AS title,
+         c.last_message_at,
+         COALESCE(last_message.content,'') AS last_message,
+         COALESCE(unread.unread_count,0)::int AS unread_count,
+         (SELECT COUNT(*)::int FROM blink_conversation_members all_members WHERE all_members.conversation_id=c.id) AS member_count,
+         EXISTS (
+           SELECT 1
+           FROM blink_conversations dc
+           JOIN blink_conversation_members other ON other.conversation_id=dc.id AND other.user_id<>$1
+           JOIN blink_conversation_blocks b
+             ON (b.blocker_user_id=$1 AND b.blocked_user_id=other.user_id)
+             OR (b.blocker_user_id=other.user_id AND b.blocked_user_id=$1)
+           WHERE dc.id=c.id AND dc.conversation_type='direct'
+         ) AS blocked
+       FROM blink_conversation_members mine
+       JOIN blink_conversations c ON c.id=mine.conversation_id
+       LEFT JOIN companies co ON co.id=c.company_id
+       LEFT JOIN LATERAL (
+         SELECT content FROM blink_messages
+         WHERE conversation_id=c.id
+         ORDER BY created_at DESC,id DESC LIMIT 1
+       ) last_message ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT COUNT(*)::int AS unread_count
+         FROM blink_messages msg
+         WHERE msg.conversation_id=c.id
+           AND msg.sender_id<>$1
+           AND msg.deleted_at IS NULL
+           AND (mine.last_read_at IS NULL OR msg.created_at>mine.last_read_at)
+       ) unread ON TRUE
+       WHERE mine.user_id=$1
+       ORDER BY COALESCE(c.last_message_at,c.updated_at) DESC
+       LIMIT 60`,
+      [userId],
+    );
+
+    return NextResponse.json({ conversations: conversations.rows });
+  } catch (error) {
+    console.error("GET /api/chat:", error);
+    return NextResponse.json({ error: "Unable to load Chat." }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const userId = await currentUserId();
+  if (!userId) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  const action = clean(body.action, 24);
+
+  try {
+    if (action === "createDirect") {
+      const username = clean(body.username, 30).toLowerCase();
+      if (!/^[a-z0-9_]{3,30}$/.test(username)) {
+        return NextResponse.json({ error: "Enter a valid BLINK username." }, { status: 400 });
+      }
+
+      const target = await db.query(
+        `SELECT p.user_id,p.visibility
+         FROM personal_profiles p
+         WHERE LOWER(p.username)=$1 LIMIT 1`,
+        [username],
+      );
+      const targetId = Number(target.rows[0]?.user_id);
+      if (!targetId) return NextResponse.json({ error: "BLINK username not found." }, { status: 404 });
+      if (targetId === userId) return NextResponse.json({ error: "You cannot start a conversation with yourself." }, { status: 400 });
+
+      const visible = target.rows[0].visibility === "public" ||
+        (target.rows[0].visibility === "connections" && await db.query(
+          `SELECT 1 FROM user_connections
+           WHERE status='accepted'
+             AND ((requester_id=$1 AND recipient_id=$2) OR (recipient_id=$1 AND requester_id=$2))
+           LIMIT 1`,
+          [userId,targetId],
+        ).then((r) => Boolean(r.rows[0])));
+      if (!visible) return NextResponse.json({ error: "This profile does not accept new direct conversations." }, { status: 403 });
+      if (await isBlocked(userId,targetId)) return NextResponse.json({ error: "A conversation cannot be started because one account has blocked the other." }, { status: 403 });
+
+      const directKey = [userId,targetId].sort((a,b) => a-b).join(":");
+      const client = await db.connect();
+      let id = "";
+      try {
+        await client.query("BEGIN");
+        const created = await client.query(
+          `INSERT INTO blink_conversations(conversation_type,direct_key,created_by)
+           VALUES('direct',$1,$2)
+           ON CONFLICT(direct_key) WHERE conversation_type='direct' DO NOTHING
+           RETURNING id`,
+          [directKey,userId],
+        );
+        id = created.rows[0]?.id;
+        if (!id) {
+          const existing = await client.query("SELECT id FROM blink_conversations WHERE direct_key=$1 AND conversation_type='direct'",[directKey]);
+          id = existing.rows[0]?.id;
+        }
+        await client.query(
+          "INSERT INTO blink_conversation_members(conversation_id,user_id,role) VALUES($1,$2,'owner'),($1,$3,'member') ON CONFLICT DO NOTHING",
+          [id,userId,targetId],
+        );
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+      return NextResponse.json({ conversationId:id },{status:201});
+    }
+
+    if (action === "createGroup") {
+      const title = clean(body.title,160);
+      const usernames = Array.isArray(body.usernames)
+        ? [...new Set(body.usernames.map((item: unknown) => clean(item,30).toLowerCase()).filter((item: string) => /^[a-z0-9_]{3,30}$/.test(item)))]
+        : [];
+      if (title.length < 2 || usernames.length < 1 || usernames.length > 20) {
+        return NextResponse.json({ error: "Enter a group name and between 1 and 20 valid BLINK usernames." },{status:400});
+      }
+
+      const targets = await db.query(
+        `SELECT p.user_id,p.username,p.visibility
+         FROM personal_profiles p
+         WHERE LOWER(p.username)=ANY($1::text[])`,
+        [usernames],
+      );
+      if (targets.rows.length !== usernames.length) {
+        return NextResponse.json({ error: "One or more BLINK usernames could not be found." },{status:404});
+      }
+      const targetIds = targets.rows.map((row: any) => Number(row.user_id));
+      if (targetIds.includes(userId)) return NextResponse.json({ error: "Do not include your own username in the member list." },{status:400});
+
+      for (const row of targets.rows) {
+        if (row.visibility === "private") {
+          return NextResponse.json({ error: "A private profile cannot be added to a group without their permission." },{status:403});
+        }
+        if (row.visibility === "connections" && !(await db.query(
+          `SELECT 1 FROM user_connections
+           WHERE status='accepted'
+             AND ((requester_id=$1 AND recipient_id=$2) OR (recipient_id=$1 AND requester_id=$2))
+           LIMIT 1`,
+          [userId,row.user_id],
+        )).rows[0]) {
+          return NextResponse.json({ error: "Group members must be public profiles or accepted connections." },{status:403});
+        }
+        if (await isBlocked(userId,Number(row.user_id))) {
+          return NextResponse.json({ error: "A blocked account cannot be added to this group." },{status:403});
+        }
+      }
+
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const created = await client.query(
+          "INSERT INTO blink_conversations(conversation_type,title,created_by) VALUES('group',$1,$2) RETURNING id",
+          [title,userId],
+        );
+        const conversationId = created.rows[0].id;
+        const allIds = [userId,...targetIds];
+        for (const memberId of allIds) {
+          await client.query(
+            "INSERT INTO blink_conversation_members(conversation_id,user_id,role) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
+            [conversationId,memberId,memberId===userId?"owner":"member"],
+          );
+        }
+        await client.query("COMMIT");
+        return NextResponse.json({ conversationId },{status:201});
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+
+    if (action === "createCompany") {
+      const company = await db.query(
+        `SELECT c.id,c.company_name,cm.role
+         FROM user_account_settings s
+         JOIN companies c ON c.id=s.active_company_id
+         JOIN company_members cm ON cm.company_id=c.id AND cm.user_id=s.user_id AND cm.membership_status='active'
+         WHERE s.user_id=$1 AND s.active_account_type='company' AND c.status='active'
+         LIMIT 1`,
+        [userId],
+      );
+      const companyRow = company.rows[0];
+      if (!companyRow || !["owner","admin"].includes(companyRow.role)) {
+        return NextResponse.json({ error: "Switch to a Company Account and use an Owner/Admin role to create a company conversation." },{status:403});
+      }
+
+      const members = await db.query(
+        "SELECT user_id,role FROM company_members WHERE company_id=$1 AND membership_status='active'",
+        [companyRow.id],
+      );
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const created = await client.query(
+          "INSERT INTO blink_conversations(conversation_type,title,company_id,created_by) VALUES('company',$1,$2,$3) RETURNING id",
+          [companyRow.company_name,companyRow.id,userId],
+        );
+        const conversationId = created.rows[0].id;
+        for (const member of members.rows) {
+          await client.query(
+            "INSERT INTO blink_conversation_members(conversation_id,user_id,role) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
+            [conversationId,member.user_id,member.role==="owner"?"owner":member.role==="admin"?"admin":"member"],
+          );
+        }
+        await client.query("COMMIT");
+        return NextResponse.json({ conversationId },{status:201});
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+
+    if (action === "message") {
+      const conversationId = clean(body.conversationId,36);
+      const content = clean(body.content,5000);
+      if (!validUuid(conversationId) || !content) {
+        return NextResponse.json({ error: "Choose a conversation and enter a message." },{status:400});
+      }
+      if (!(await isMember(conversationId,userId))) {
+        return NextResponse.json({ error: "Conversation access denied." },{status:403});
+      }
+
+      const conversation = await db.query(
+        "SELECT conversation_type FROM blink_conversations WHERE id=$1",
+        [conversationId],
+      );
+      if (conversation.rows[0]?.conversation_type === "direct") {
+        const other = await db.query(
+          "SELECT user_id FROM blink_conversation_members WHERE conversation_id=$1 AND user_id<>$2 LIMIT 1",
+          [conversationId,userId],
+        );
+        if (other.rows[0] && await isBlocked(userId,Number(other.rows[0].user_id))) {
+          return NextResponse.json({ error: "Messaging is unavailable because one account has blocked the other." },{status:403});
+        }
+      }
+
+      const result = await db.query(
+        "INSERT INTO blink_messages(conversation_id,sender_id,content) VALUES($1,$2,$3) RETURNING id,created_at",
+        [conversationId,userId,content],
+      );
+      await db.query(
+        "UPDATE blink_conversations SET last_message_at=NOW(),updated_at=NOW() WHERE id=$1",
+        [conversationId],
+      );
+      await notifyMembers(conversationId,userId,result.rows[0].id,content);
+      return NextResponse.json({ message:result.rows[0] },{status:201});
+    }
+
+    if (action === "react") {
+      const messageId = clean(body.messageId,36);
+      const reaction = clean(body.reaction,16);
+      if (!validUuid(messageId) || !["like","love","laugh","wow","sad","celebrate"].includes(reaction)) {
+        return NextResponse.json({ error: "Invalid message reaction." },{status:400});
+      }
+      const result = await db.query(
+        `INSERT INTO blink_message_reactions(message_id,user_id,reaction)
+         SELECT m.id,$2,$3 FROM blink_messages m
+         JOIN blink_conversation_members cm ON cm.conversation_id=m.conversation_id AND cm.user_id=$2
+         WHERE m.id=$1 AND m.deleted_at IS NULL
+         ON CONFLICT(message_id,user_id) DO UPDATE SET reaction=EXCLUDED.reaction,created_at=NOW()
+         RETURNING message_id,reaction`,
+        [messageId,userId,reaction],
+      );
+      if (!result.rows[0]) return NextResponse.json({ error: "Message not found or access denied." },{status:404});
+      return NextResponse.json({ success:true,reaction });
+    }
+
+    if (action === "blockUser") {
+      const targetUserId = Number(body.userId);
+      if (!Number.isSafeInteger(targetUserId) || targetUserId <= 0 || targetUserId === userId) {
+        return NextResponse.json({ error: "Invalid user to block." },{status:400});
+      }
+      await db.query(
+        "INSERT INTO blink_conversation_blocks(blocker_user_id,blocked_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
+        [userId,targetUserId],
+      );
+      return NextResponse.json({ success:true });
+    }
+
+    if (action === "unblockUser") {
+      const targetUserId = Number(body.userId);
+      if (!Number.isSafeInteger(targetUserId) || targetUserId <= 0) {
+        return NextResponse.json({ error: "Invalid user to unblock." },{status:400});
+      }
+      await db.query(
+        "DELETE FROM blink_conversation_blocks WHERE blocker_user_id=$1 AND blocked_user_id=$2",
+        [userId,targetUserId],
+      );
+      return NextResponse.json({ success:true });
+    }
+
+    if (action === "reportMessage") {
+      const messageId = clean(body.messageId,36);
+      const reason = clean(body.reason,32);
+      const details = clean(body.details,1000);
+      if (!validUuid(messageId) || !["spam","harassment","illegal","other"].includes(reason)) {
+        return NextResponse.json({ error: "Invalid message report." },{status:400});
+      }
+      const result = await db.query(
+        `INSERT INTO blink_message_reports(message_id,reporter_user_id,reason,details)
+         SELECT m.id,$2,$3,$4 FROM blink_messages m
+         JOIN blink_conversation_members cm ON cm.conversation_id=m.conversation_id AND cm.user_id=$2
+         WHERE m.id=$1
+         ON CONFLICT(message_id,reporter_user_id) DO NOTHING
+         RETURNING id`,
+        [messageId,userId,reason,details||null],
+      );
+      return NextResponse.json({ success:true, alreadyReported:!result.rows[0] },{status:result.rows[0]?201:200});
+    }
+
+    return NextResponse.json({ error: "Unknown Chat action." },{status:400});
+  } catch (error) {
+    console.error("POST /api/chat:", error);
+    return NextResponse.json({ error: "Unable to complete Chat action." },{status:500});
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  const userId = await currentUserId();
+  if (!userId) return NextResponse.json({ error: "Authentication required." },{status:401});
+
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." },{status:400});
+  }
+
+  const action = clean(body.action,24);
+
+  try {
+    if (action === "read") {
+      const conversationId = clean(body.conversationId,36);
+      if (!validUuid(conversationId) || !(await isMember(conversationId,userId))) {
+        return NextResponse.json({ error: "Conversation not found or access denied." },{status:404});
+      }
+      await db.query(
+        "UPDATE blink_conversation_members SET last_read_at=NOW() WHERE conversation_id=$1 AND user_id=$2",
+        [conversationId,userId],
+      );
+      return NextResponse.json({ success:true });
+    }
+
+    if (action === "editMessage") {
+      const messageId = clean(body.messageId,36);
+      const content = clean(body.content,5000);
+      if (!validUuid(messageId) || !content) {
+        return NextResponse.json({ error: "Enter a valid message and non-empty text." },{status:400});
+      }
+      const result = await db.query(
+        `UPDATE blink_messages m
+         SET content=$3,edited_at=NOW()
+         WHERE m.id=$1 AND m.sender_id=$2 AND m.deleted_at IS NULL
+           AND EXISTS (
+             SELECT 1 FROM blink_conversation_members cm
+             WHERE cm.conversation_id=m.conversation_id AND cm.user_id=$2
+           )
+         RETURNING m.id,m.content,m.edited_at`,
+        [messageId,userId,content],
+      );
+      if (!result.rows[0]) return NextResponse.json({ error: "Message not found or cannot be edited." },{status:404});
+      return NextResponse.json({ message:result.rows[0] });
+    }
+
+    return NextResponse.json({ error: "Unknown Chat update." },{status:400});
+  } catch (error) {
+    console.error("PATCH /api/chat:",error);
+    return NextResponse.json({ error: "Unable to update Chat." },{status:500});
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const userId = await currentUserId();
+  if (!userId) return NextResponse.json({ error: "Authentication required." },{status:401});
+  const messageId = clean(request.nextUrl.searchParams.get("messageId"),36);
+  if (!validUuid(messageId)) return NextResponse.json({ error: "Invalid message ID." },{status:400});
+
+  try {
+    const result = await db.query(
+      `UPDATE blink_messages m
+       SET deleted_at=NOW()
+       WHERE m.id=$1 AND m.sender_id=$2 AND m.deleted_at IS NULL
+         AND EXISTS (
+           SELECT 1 FROM blink_conversation_members cm
+           WHERE cm.conversation_id=m.conversation_id AND cm.user_id=$2
+         )
+       RETURNING m.id`,
+      [messageId,userId],
+    );
+    if (!result.rows[0]) return NextResponse.json({ error: "Message not found or cannot be removed." },{status:404});
+    return NextResponse.json({ success:true });
+  } catch (error) {
+    console.error("DELETE /api/chat:",error);
+    return NextResponse.json({ error: "Unable to remove message." },{status:500});
+  }
+}
