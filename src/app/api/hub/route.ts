@@ -177,9 +177,27 @@ export async function PATCH(req:NextRequest){
   if(!role||!["owner","admin"].includes(role.role))return NextResponse.json({error:"Only a Hub owner/admin can remove members."},{status:403});
   const targetRole=await member(hubId,targetUserId);
   if(!targetRole||targetRole.role==="owner")return NextResponse.json({error:"Member not found or the workspace owner cannot be removed."},{status:404});
-  await db.query("DELETE FROM blink_hub_members WHERE hub_id=$1 AND user_id=$2",[hubId,targetUserId]);
-  await db.query("UPDATE blink_hub_invitations SET status='cancelled',responded_at=NOW() WHERE hub_id=$1 AND invitee_id=$2 AND status='pending'",[hubId,targetUserId]);
-  return NextResponse.json({success:true});
+  const client=await db.connect();
+  try{
+   await client.query("BEGIN");
+   await client.query(
+    `UPDATE blink_hub_tasks
+     SET assignee_id=NULL,updated_at=NOW()
+     WHERE assignee_id=$2
+       AND project_id IN (SELECT id FROM blink_hub_projects WHERE hub_id=$1)`,
+    [hubId,targetUserId]
+   );
+   await client.query("DELETE FROM blink_hub_members WHERE hub_id=$1 AND user_id=$2",[hubId,targetUserId]);
+   await client.query(
+    "UPDATE blink_hub_invitations SET status='cancelled',responded_at=NOW() WHERE hub_id=$1 AND invitee_id=$2 AND status='pending'",
+    [hubId,targetUserId]
+   );
+   await client.query("COMMIT");
+   return NextResponse.json({success:true});
+  }catch(error){
+   await client.query("ROLLBACK");
+   throw error;
+  }finally{client.release();}
  }
 
  if(b?.action==="respondInvitation"){
