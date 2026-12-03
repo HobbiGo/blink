@@ -135,6 +135,7 @@ export async function POST(request:NextRequest) {
                 r.buyer_company_id,r.product_id,r.title,r.requirements,r.status AS rfq_status
          FROM blink_quotations q
          JOIN blink_rfqs r ON r.id=q.rfq_id
+         JOIN companies supplier ON supplier.id=q.supplier_company_id AND supplier.status='active'
          WHERE q.id=$1 AND r.buyer_company_id=$2
          FOR UPDATE OF q,r`,
         [quoteId,company!.id],
