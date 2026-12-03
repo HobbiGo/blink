@@ -21,6 +21,7 @@ type Company = {
 };
 
 type Profile = {
+  user_id: number;
   full_name: string | null;
   username: string | null;
   avatar_url: string | null;
