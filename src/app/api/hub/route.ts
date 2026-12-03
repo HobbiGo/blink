@@ -1,5 +1,7 @@
 import { NextRequest,NextResponse } from "next/server";
-import { auth } from "@/lib/auth";import { db } from "@/lib/db";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
 export const runtime="nodejs";
 async function uid(){const s=await auth();const n=Number(s?.user?.id);return Number.isSafeInteger(n)&&n>0?n:null;}
 const str=(v:unknown,n=2000)=>typeof v==="string"?v.trim().slice(0,n):"";
@@ -8,7 +10,22 @@ export async function GET(req:NextRequest){
  const user=await uid();if(!user)return NextResponse.json({error:"Authentication required."},{status:401});
  const hubId=req.nextUrl.searchParams.get("hubId");
  const projectId=req.nextUrl.searchParams.get("projectId");
+ const view=req.nextUrl.searchParams.get("view");
  try{
+  if(view==="invitations"){
+   const r=await db.query(
+    `SELECT i.id,i.hub_id,i.status,i.created_at,h.name AS hub_name,
+            COALESCE(pp.full_name,u.name,'BLINK Member') AS inviter_name
+     FROM blink_hub_invitations i
+     JOIN blink_hubs h ON h.id=i.hub_id
+     JOIN users u ON u.id=i.inviter_id
+     LEFT JOIN personal_profiles pp ON pp.user_id=i.inviter_id
+     WHERE i.invitee_id=$1 AND i.status='pending'
+     ORDER BY i.created_at DESC LIMIT 50`,
+    [user]
+   );
+   return NextResponse.json({invitations:r.rows});
+  }
   if(projectId){
    const r=await db.query(
     `SELECT t.*, COALESCE(u.name, pp.full_name, 'BLINK Member') AS assignee_name,
@@ -52,6 +69,45 @@ export async function POST(req:NextRequest){
  const b=await req.json().catch(()=>null);if(!b)return NextResponse.json({error:"Invalid request."},{status:400});
  const action=str(b.action,24);
  try{
+  if(action==="inviteMember"){
+   const hubId=str(b.hubId,64),username=str(b.username,30).toLowerCase();
+   if(!/^[0-9a-f-]{36}$/i.test(hubId)||! /^[a-z0-9_]{3,30}$/.test(username)){
+    return NextResponse.json({error:"Enter a valid Hub and BLINK username."},{status:400});
+   }
+   const inviterMembership=await member(hubId,user);
+   if(!inviterMembership||!["owner","admin"].includes(inviterMembership.role)){
+    return NextResponse.json({error:"Only a Hub owner/admin can invite members."},{status:403});
+   }
+   const target=await db.query("SELECT user_id FROM personal_profiles WHERE LOWER(username)=$1 LIMIT 1",[username]);
+   const inviteeId=target.rows[0]?.user_id;
+   if(!inviteeId)return NextResponse.json({error:"BLINK username not found."},{status:404});
+   if(inviteeId===user)return NextResponse.json({error:"You are already a member of this Hub."},{status:400});
+   if(await member(hubId,inviteeId))return NextResponse.json({error:"This user is already a Hub member."},{status:409});
+
+   const invitation=await db.query(
+    `INSERT INTO blink_hub_invitations(hub_id,inviter_id,invitee_id,status)
+     VALUES($1,$2,$3,'pending')
+     ON CONFLICT(hub_id,invitee_id)
+     DO UPDATE SET inviter_id=EXCLUDED.inviter_id,status='pending',
+                   created_at=NOW(),responded_at=NULL
+     WHERE blink_hub_invitations.status IN ('declined','cancelled')
+     RETURNING id`,
+    [hubId,user,inviteeId]
+   );
+   if(!invitation.rows[0])return NextResponse.json({error:"An invitation is already pending or this user was already invited."},{status:409});
+
+   try{
+    const hub=await db.query("SELECT name FROM blink_hubs WHERE id=$1",[hubId]);
+    await createNotification({
+     recipientId:inviteeId,actorId:user,eventType:"hub.invitation_received",
+     title:"Hub workspace invitation",
+     body:"You have been invited to join "+(hub.rows[0]?.name||"a BLINK Hub")+".",
+     actionUrl:"/hub?view=invitations",entityType:"hub_invitation",
+     entityId:invitation.rows[0].id,idempotencyKey:"hub-invite:"+invitation.rows[0].id
+    });
+   }catch(notificationError){console.error("Hub invitation notification:",notificationError);}
+   return NextResponse.json({success:true,invitationId:invitation.rows[0].id},{status:201});
+  }
   if(action==="createHub"){const name=str(b.name,120);if(name.length<3)return NextResponse.json({error:"Hub name is required."},{status:400});const c=await db.connect();try{await c.query("BEGIN");const r=await c.query("INSERT INTO blink_hubs(name,description,owner_id) VALUES($1,$2,$3) RETURNING *",[name,str(b.description),user]);await c.query("INSERT INTO blink_hub_members(hub_id,user_id,role) VALUES($1,$2,'owner')",[r.rows[0].id,user]);await c.query("COMMIT");return NextResponse.json({hub:r.rows[0]},{status:201});}catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}}
   if(action==="createProject"){const hubId=str(b.hubId,64),name=str(b.name,160);if(!name)return NextResponse.json({error:"Project name is required."},{status:400});if(!await member(hubId,user))return NextResponse.json({error:"Hub access denied."},{status:403});const r=await db.query("INSERT INTO blink_hub_projects(hub_id,name,description,created_by,due_at) VALUES($1,$2,$3,$4,$5) RETURNING *",[hubId,name,str(b.description),user,b.dueAt||null]);return NextResponse.json({project:r.rows[0]},{status:201});}
   if(action==="createTask"){
@@ -83,6 +139,57 @@ export async function PATCH(req:NextRequest){
  const user=await uid();
  if(!user)return NextResponse.json({error:"Authentication required."},{status:401});
  const b=await req.json().catch(()=>null);
+
+ if(b?.action==="respondInvitation"){
+  const invitationId=str(b.invitationId,36),decision=str(b.decision,12);
+  if(!/^[0-9a-f-]{36}$/i.test(invitationId)||!["accept","decline"].includes(decision)){
+   return NextResponse.json({error:"Invalid Hub invitation response."},{status:400});
+  }
+  const client=await db.connect();
+  try{
+   await client.query("BEGIN");
+   const invitation=await client.query(
+    `SELECT i.id,i.hub_id,i.inviter_id,i.status,h.name
+     FROM blink_hub_invitations i
+     JOIN blink_hubs h ON h.id=i.hub_id
+     WHERE i.id=$1 AND i.invitee_id=$2
+     FOR UPDATE OF i`,
+    [invitationId,user]
+   );
+   const row=invitation.rows[0];
+   if(!row||row.status!=="pending"){
+    await client.query("ROLLBACK");
+    return NextResponse.json({error:"Pending Hub invitation not found."},{status:404});
+   }
+   if(decision==="accept"){
+    await client.query(
+     "INSERT INTO blink_hub_members(hub_id,user_id,role) VALUES($1,$2,'member') ON CONFLICT(hub_id,user_id) DO NOTHING",
+     [row.hub_id,user]
+    );
+   }
+   await client.query(
+    "UPDATE blink_hub_invitations SET status=$2,responded_at=NOW() WHERE id=$1",
+    [invitationId,decision==="accept"?"accepted":"declined"]
+   );
+   await client.query("COMMIT");
+   try{
+    await createNotification({
+     recipientId:row.inviter_id,actorId:user,
+     eventType:decision==="accept"?"hub.invitation_accepted":"hub.invitation_declined",
+     title:decision==="accept"?"Hub invitation accepted":"Hub invitation declined",
+     body:decision==="accept"?"Your Hub invitation was accepted.":"Your Hub invitation was declined.",
+     actionUrl:"/hub",entityType:"hub_invitation",entityId:invitationId,
+     idempotencyKey:"hub-invite-response:"+invitationId+":"+decision
+    });
+   }catch(notificationError){console.error("Hub invitation response notification:",notificationError);}
+   return NextResponse.json({success:true,status:decision==="accept"?"accepted":"declined"});
+  }catch(error){
+   await client.query("ROLLBACK");
+   console.error("Hub invitation response:",error);
+   return NextResponse.json({error:"Unable to respond to Hub invitation."},{status:500});
+  }finally{client.release();}
+ }
+
  const taskId=str(b?.taskId,64),status=str(b?.status,20);
  if(!taskId||!["todo","in_progress","done"].includes(status))return NextResponse.json({error:"Invalid task update."},{status:400});
  try{
