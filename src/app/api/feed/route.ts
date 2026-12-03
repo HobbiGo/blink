@@ -73,6 +73,15 @@ export async function GET() {
           SELECT 1 FROM feed_likes l
           WHERE l.post_id = p.id AND l.user_id = $1
         ) AS viewer_liked,
+        EXISTS (
+          SELECT 1 FROM feed_follows f
+          WHERE f.follower_user_id = $1
+            AND (
+              (p.publisher_type = 'personal' AND f.target_type = 'personal' AND f.target_user_id = p.author_id)
+              OR
+              (p.publisher_type = 'company' AND f.target_type = 'company' AND f.target_company_id = p.company_id)
+            )
+        ) AS viewer_follows,
 
         COALESCE(
           (
