@@ -98,6 +98,20 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ products: result.rows });
     }
 
+    if (view === "my-products") {
+      if (!company) return NextResponse.json({ products: [] });
+      const result = await db.query(
+        `SELECT id, name, description, category, price, currency, moq,
+                stock_quantity, status, listing_expires_at, created_at
+         FROM blink_products
+         WHERE company_id = $1
+         ORDER BY created_at DESC
+         LIMIT 100`,
+        [company.id],
+      );
+      return NextResponse.json({ products: result.rows });
+    }
+
     if (view === "rfqs") {
       const result = await db.query(
         `SELECT r.id, r.buyer_company_id, r.product_id, r.title, r.requirements,
