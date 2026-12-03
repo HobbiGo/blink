@@ -3,8 +3,8 @@ CREATE TABLE IF NOT EXISTS user_connections (
   id BIGSERIAL PRIMARY KEY,
   user_low_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   user_high_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  requester_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  recipient_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  requester_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  recipient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   status VARCHAR(16) NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending', 'accepted', 'declined')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
