@@ -200,6 +200,10 @@ export async function POST(request: NextRequest) {
         client.release();
       }
 
+      if (!meeting) {
+        return NextResponse.json({ error: "Meeting not found." }, { status: 404 });
+      }
+
       return NextResponse.json({
         meeting: { id: meeting.id, title: meeting.title, hostId: Number(meeting.host_id) },
         participant: { userId },
