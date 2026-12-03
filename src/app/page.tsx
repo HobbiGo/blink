@@ -59,11 +59,11 @@ const modules = [
   {
     name: "BLINK Meet",
     category: "MEET",
-    description: "Experience real-time video meetings with up to 10 participants.",
+    description: "Host and join secure browser-based video meetings for up to 10 participants.",
     icon: "◉",
     color: "blue",
     number: "07",
-    href: null,
+    href: "/meet",
   },
   {
     name: "BLINK Ads",

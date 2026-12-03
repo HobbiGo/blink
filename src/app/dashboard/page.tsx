@@ -42,12 +42,21 @@ const destinations = [
     accent: "amber",
   },
   {
+    title: "BLINK Meet",
+    eyebrow: "VIDEO CONFERENCING",
+    description: "Host or join real-time video meetings with up to 10 participants.",
+    icon: "◉",
+    href: "/meet",
+    number: "05",
+    accent: "blue",
+  },
+  {
     title: "BLINK Connect",
     eyebrow: "NETWORK",
     description: "Discover professionals and manage your connection requests.",
     icon: "⌘",
     href: "/connect",
-    number: "05",
+    number: "06",
     accent: "cyan",
   },
   {
@@ -56,7 +65,7 @@ const destinations = [
     description: "Manage your personal profile, public details, and account visibility.",
     icon: "◎",
     href: "/account",
-    number: "06",
+    number: "07",
     accent: "violet",
   },
   {
@@ -65,7 +74,7 @@ const destinations = [
     description: "Manage company profiles, switch workspaces, and access memberships.",
     icon: "▦",
     href: "/companies",
-    number: "07",
+    number: "08",
     accent: "amber",
   },
   {
@@ -74,7 +83,7 @@ const destinations = [
     description: "Review company invitations and manage requests sent to your account.",
     icon: "✉",
     href: "/invitations",
-    number: "08",
+    number: "09",
     accent: "blue",
   },
   {
@@ -83,7 +92,7 @@ const destinations = [
     description: "Keep up with connection requests and important workspace activity.",
     icon: "◉",
     href: "/notifications",
-    number: "09",
+    number: "10",
     accent: "cyan",
   },
 ];
