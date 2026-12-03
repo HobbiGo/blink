@@ -172,6 +172,17 @@ export default function MeetPage() {
           `/api/meet?id=${encodeURIComponent(roomId)}&after=${after.current}`,
           { cache: "no-store", credentials: "same-origin" },
         );
+        if (response.status === 410) {
+          if (active) {
+            setNotice("This meeting has ended or your access is no longer active.");
+            setRoom(null);
+            setPeople([]);
+            setMe(0);
+            after.current = 0;
+            stopLocalMedia();
+          }
+          return;
+        }
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Meet connection interrupted.");
         if (!active) return;
@@ -235,7 +246,7 @@ export default function MeetPage() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [room, me, makePeer, signal]);
+  }, [room, me, makePeer, signal, stopLocalMedia]);
 
   useEffect(() => {
     return () => {
