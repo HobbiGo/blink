@@ -1795,3 +1795,116 @@ section {
 .module-inline-fields{display:flex;gap:10px}
 .module-page [role=status]{max-width:1100px;margin:16px auto;color:#7fe0c6}
 @media(max-width:640px){.module-page{padding:20px 14px 64px}.module-panel{padding:17px;border-radius:15px}.module-panel form{grid-template-columns:1fr}.module-panel form textarea{grid-column:auto}.module-toolbar{align-items:stretch}.module-toolbar input{max-width:none}.module-list-item{align-items:flex-start;flex-direction:column}.module-inline-fields{flex-direction:column}}
+
+
+/* BLINK premium module workspace refinement */
+.module-page {
+  width: min(100%, 1500px);
+  margin: 0 auto;
+  padding: 34px clamp(16px, 4vw, 64px) 76px;
+  background:
+    radial-gradient(ellipse at 85% 0%, rgba(59,130,246,.17), transparent 34%),
+    radial-gradient(ellipse at 8% 42%, rgba(34,211,238,.06), transparent 30%),
+    #070c15;
+}
+.module-page-header {
+  position: relative;
+  overflow: hidden;
+  max-width: none;
+  margin: 0 auto 28px;
+  padding: 25px clamp(18px, 4vw, 42px) 30px;
+  border: 1px solid rgba(148,174,210,.18);
+  border-radius: 24px;
+  background: linear-gradient(125deg, rgba(20,43,72,.96), rgba(11,23,39,.96) 70%);
+  box-shadow: 0 24px 70px rgba(0,0,0,.22);
+}
+.module-page-header::after {
+  content: "";
+  position: absolute;
+  width: 270px;
+  height: 270px;
+  top: -170px;
+  right: 7%;
+  border-radius: 50%;
+  background: rgba(63,139,255,.2);
+  filter: blur(55px);
+  pointer-events: none;
+}
+.module-page-header > a {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  padding: 8px 12px;
+  border: 1px solid rgba(150,190,245,.18);
+  border-radius: 9px;
+  background: rgba(255,255,255,.04);
+  color: #b7d5ff;
+}
+.module-page-header > span { position: relative; z-index: 1; margin-top: 25px; color: #75dce4; }
+.module-page-header h1 { position: relative; z-index: 1; margin: 8px 0 10px; font-size: clamp(38px,6vw,64px); line-height: 1; }
+.module-page-header p { position: relative; z-index: 1; color: #a8b9cf; line-height: 1.8; }
+.module-panel {
+  max-width: none;
+  margin: 16px 0;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid rgba(148,174,210,.15);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(15,30,49,.96), rgba(9,18,31,.98));
+  box-shadow: 0 18px 55px rgba(0,0,0,.16);
+}
+.module-panel h2 { color: #f2f7ff; font-size: 19px; letter-spacing: -.3px; }
+.module-panel form { gap: 13px; }
+.module-panel input,.module-panel textarea,.module-panel select {
+  min-height: 46px;
+  border-color: rgba(148,174,210,.19);
+  border-radius: 11px;
+  background: #081525;
+  color: #eef5ff;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.module-panel input:focus,.module-panel textarea:focus,.module-panel select:focus {
+  border-color: rgba(85,155,255,.75);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59,130,246,.12);
+}
+.module-panel form button,.module-list-item button {
+  min-height: 43px;
+  border: 1px solid rgba(125,177,255,.25);
+  border-radius: 11px;
+  background: linear-gradient(110deg,#397ff0,#2862ca);
+  box-shadow: 0 8px 22px rgba(45,111,231,.16);
+  transition: transform .2s ease, filter .2s ease;
+}
+.module-panel form button:hover,.module-list-item button:hover { transform: translateY(-1px); filter: brightness(1.12); }
+.module-toolbar { gap: 16px; }
+.module-toolbar h2 { font-size: 20px; }
+.module-toolbar input { border-radius: 11px; }
+.module-list-item {
+  margin-top: 10px;
+  padding: 17px;
+  border: 1px solid rgba(148,174,210,.12);
+  border-radius: 15px;
+  background: rgba(5,14,25,.55);
+  transition: border-color .2s ease, background .2s ease;
+}
+.module-list-item:hover { border-color: rgba(88,157,255,.3); background: rgba(17,37,61,.72); }
+.module-list-item h3 { color: #edf4ff; }
+.module-list-item p { color: #a4b4c9; line-height: 1.7; }
+.module-list-item small { color: #7890ac; }
+.module-chip {
+  margin: 3px;
+  padding: 9px 14px;
+  border-color: rgba(120,166,220,.2);
+  border-radius: 10px;
+  background: rgba(67,140,255,.1);
+  color: #bcd8ff;
+  font-size: 11px;
+  font-weight: 750;
+}
+.module-chip:hover { border-color: rgba(120,166,255,.45); background: rgba(67,140,255,.18); }
+.module-page [role=status] { padding: 12px 15px; border: 1px solid rgba(81,221,189,.2); border-radius: 12px; background: rgba(81,221,189,.06); }
+@media(max-width:640px) {
+  .module-page { padding: 18px 13px 58px; }
+  .module-page-header { padding: 19px 17px 23px; border-radius: 18px; }
+  .module-panel { margin: 12px 0; padding: 16px; border-radius: 16px; }
+}
