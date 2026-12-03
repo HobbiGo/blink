@@ -62,6 +62,8 @@ export default function ChatPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [reportMessageId, setReportMessageId] = useState("");
+  const [editingMessageId, setEditingMessageId] = useState("");
+  const [editingDraft, setEditingDraft] = useState("");
 
   const selected = conversations.find((item) => item.id === selectedId) || null;
 
@@ -224,6 +226,20 @@ export default function ChatPage() {
     }
   }
 
+  async function saveEdit(event: FormEvent<HTMLFormElement>, messageId: string) {
+    event.preventDefault();
+    const content = editingDraft.trim();
+    if (!content) return;
+    try {
+      await postAction({ action: "editMessage", messageId, content }, "PATCH");
+      setEditingMessageId("");
+      setEditingDraft("");
+      if (selectedId) await loadMessages(selectedId, false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to edit message.");
+    }
+  }
+
   async function removeMessage(messageId: string) {
     try {
       const response = await fetch("/api/chat?messageId=" + encodeURIComponent(messageId), {
@@ -356,7 +372,17 @@ export default function ChatPage() {
                       <strong className="text-xs">{message.sender_id === viewerId ? "You" : message.sender_name}</strong>
                       <time className="text-[10px] text-slate-500">{timeLabel(message.created_at)}</time>
                     </div>
-                    <p className="whitespace-pre-wrap break-words text-sm leading-6">{message.content}</p>
+                    {editingMessageId === message.id ? (
+                      <form onSubmit={(event) => void saveEdit(event, message.id)} className="mt-2 space-y-2">
+                        <textarea aria-label="Edit message" value={editingDraft} onChange={(event) => setEditingDraft(event.target.value)} maxLength={5000} rows={3} className="w-full" />
+                        <div className="flex justify-end gap-2">
+                          <button type="button" className="module-chip" onClick={() => setEditingMessageId("")}>Cancel</button>
+                          <button type="submit" disabled={!editingDraft.trim()}>Save edit</button>
+                        </div>
+                      </form>
+                    ) : (
+                      <p className="whitespace-pre-wrap break-words text-sm leading-6">{message.content}</p>
+                    )}
                     {message.edited_at && <small className="text-[10px] text-slate-500">Edited</small>}
                     {message.reactions?.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
@@ -371,7 +397,12 @@ export default function ChatPage() {
                       <div className="mt-2 flex flex-wrap gap-2">
                         <button type="button" className="text-[10px] text-slate-400 hover:text-blue-300" onClick={() => void reactToMessage(message.id, "like")}>Like</button>
                         <button type="button" className="text-[10px] text-slate-400 hover:text-pink-300" onClick={() => void reactToMessage(message.id, "love")}>Love</button>
-                        {message.canEdit && <button type="button" className="text-[10px] text-slate-400 hover:text-rose-300" onClick={() => void removeMessage(message.id)}>Remove</button>}
+                        {message.canEdit && (
+                          <>
+                            <button type="button" className="text-[10px] text-slate-400 hover:text-blue-300" onClick={() => { setEditingMessageId(message.id); setEditingDraft(message.content); }}>Edit</button>
+                            <button type="button" className="text-[10px] text-slate-400 hover:text-rose-300" onClick={() => void removeMessage(message.id)}>Remove</button>
+                          </>
+                        )}
                         <button type="button" className="text-[10px] text-slate-500 hover:text-rose-300" onClick={() => setReportMessageId(reportMessageId === message.id ? "" : message.id)}>Report</button>
                         {reportMessageId === message.id && <button type="button" className="text-[10px] text-rose-300" onClick={() => void reportMessage(message.id)}>Confirm report</button>}
                       </div>
