@@ -11,6 +11,8 @@ type Conversation = {
   unread_count: number;
   member_count: number;
   blocked: boolean;
+  viewer_blocked: boolean;
+  blocked_by_other: boolean;
 };
 
 type ChatMember = {
@@ -246,17 +248,20 @@ export default function ChatPage() {
     }
   }
 
-  async function blockOtherMember() {
+  async function toggleBlockOtherMember() {
     const other = members.find((member) => member.user_id !== viewerId);
-    if (!other) return;
+    if (!other || !selected) return;
     setBusy(true);
     setError("");
     try {
-      await postAction({ action: "blockUser", userId: other.user_id });
+      await postAction({
+        action: selected.viewer_blocked ? "unblockUser" : "blockUser",
+        userId: other.user_id,
+      });
       await Promise.all([loadConversations(), loadMessages(selectedId, false)]);
-      setNotice("This account is blocked. Direct messages are disabled.");
+      setNotice(selected.viewer_blocked ? "Account unblocked." : "This account is blocked. Direct messages are disabled.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to block account.");
+      setError(err instanceof Error ? err.message : "Unable to update block status.");
     } finally {
       setBusy(false);
     }
@@ -338,8 +343,8 @@ export default function ChatPage() {
                   <p className="text-xs text-slate-500">{members.length} members</p>
                 </div>
                 {selected.conversation_type === "direct" && (
-                  <button type="button" className="module-chip" disabled={busy || selected.blocked} onClick={() => void blockOtherMember()}>
-                    {selected.blocked ? "Blocked" : "Block"}
+                  <button type="button" className="module-chip" disabled={busy || selected.blocked && !selected.viewer_blocked} onClick={() => void toggleBlockOtherMember()}>
+                    {selected.viewer_blocked ? "Unblock" : selected.blocked_by_other ? "Blocked by other account" : "Block"}
                   </button>
                 )}
               </div>
