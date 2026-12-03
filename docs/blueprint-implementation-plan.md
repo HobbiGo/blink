@@ -45,8 +45,8 @@ This tracker records implementation evidence and outstanding acceptance gates. I
 | Logistics | Supplier-entered carrier/tracking references, manual shipment event history and buyer delivery confirmation linked to purchase orders | Manual tracking workspace is implemented; carrier API verification, label purchasing, partial shipments and automatic carrier webhooks remain |
 | Finance | Purchase-order invoice drafts/issue/void, due dates, outstanding receivables/payables and verified-ledger foundation | Invoice manager is implemented; payment collection, provider webhooks, reconciliation and ledger posting remain. No manual paid state or simulated wallet balance |
 | AI Assistant | Authenticated BLINK AI API through Neon AI Gateway, GPT model catalog check, per-user daily request limit and token accounting | Preview-only environment variables and scoped credential configured; actual GPT inference still awaits a fresh Preview deployment and live model/credit check |
-| Translation | No shared translation service verified | Not implemented |
-| Global search | No permission-aware cross-module search verified | Not implemented |
+| Translation | Authenticated Neon AI translation API and separate Translate workspace; source text is retained and not overwritten | Implemented on the working branch; live GPT translation awaits the latest Preview deployment and enabled-model/credit verification |
+| Global search | Authenticated cross-module search for people, companies, products, Feed, Circle and Hub projects with visibility/membership filters and trigram indexes | Implemented on the working branch; cross-account permission tests and deployed smoke tests remain |
 | Audit, analytics and workflows | Not yet verified across modules | Needs architecture and implementation |
 
 ## Delivery sequence and acceptance gates
@@ -127,10 +127,11 @@ Multi-currency, localization, document translation, international payment/carrie
 - Ads: campaign drafts, R2 creative upload category, fixed durations and scheduled windows are implemented. Campaigns remain pending review/unpaid and cannot be delivered automatically.
 - Logistics: supplier-entered shipment references, manual tracking events and buyer delivery confirmation are implemented. No carrier provider is connected.
 - Finance: invoice drafts, issue/void, due dates, outstanding receivables/payables and ledger foundation are implemented. No payment provider is connected and no payment can be marked paid manually.
-- BLINK AI uses a Preview-only Neon credential scoped to `ai_gateway:invoke`, stored in Vercel encrypted/sensitive environment variables for `feature/r2-media-upload`. The credential expires 2027-03-03. Production AI credentials/environment variables were not changed.
+- BLINK AI and Translate use a Preview-only Neon credential scoped to `ai_gateway:invoke`, stored in Vercel encrypted/sensitive environment variables for `feature/r2-media-upload`. The credential expires 2027-03-03. Production AI credentials/environment variables were not changed.
+- Global Search API/UI and trigram indexes were added; the search index migration was applied only to Neon Preview. Search SQL plans were checked against Neon Preview.
 - The Chat, Ads, Market orders/samples, Logistics and Finance migrations were applied only to Neon Preview. No Production schema was changed.
 - R2 environment review found Production credentials but no `R2_PUBLIC_URL`; Preview has no R2 credentials or public URL. Do not copy Production secrets to Preview without an isolated bucket or explicit approval.
-- Latest branch commit `22bbc5a` passed TypeScript, ESLint and production build in GitHub Actions.
+- Latest integrated branch commit `194301f` passed TypeScript, ESLint and production build in GitHub Actions.
 - Vercel Preview `dpl_GiC3CHDqdiNXJoKbgqNyi7Tf4XtM` for commit `c5f76af` is Ready. The homepage and Market, Chat, Ads, Logistics, Finance and AI pages returned HTTP 200; unauthenticated API requests returned the expected 401 responses.
 - The Chat polling dependency fix in `22bbc5a` is not in that deployment. A new deployment was blocked by Vercel's Free API deployment quota (more than 100 deployments in 24 hours; retry after 24 hours). No Vercel CLI is installed for a local fallback.
 - Production has not been deployed or modified.
