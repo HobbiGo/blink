@@ -345,19 +345,10 @@ export default function CompaniesPage() {
           </Link>
 
           <nav className="flex items-center gap-2 sm:gap-4">
-            <Link
-              href="/dashboard"
-              className="text-sm text-gray-400 transition hover:text-white"
-            >
-              Dashboard
-            </Link>
-
-            <Link
-              href="/account"
-              className="hidden text-sm text-gray-400 transition hover:text-white sm:block"
-            >
-              Personal Account
-            </Link>
+            <Link href="/dashboard" className="text-sm text-gray-400 transition hover:text-white">Dashboard</Link>
+            <Link href="/feed" className="hidden text-sm text-gray-400 transition hover:text-white sm:block">Feed</Link>
+            <Link href="/account" className="hidden text-sm text-gray-400 transition hover:text-white sm:block">Personal Account</Link>
+            <Link href="/invitations" className="hidden text-sm text-gray-400 transition hover:text-white sm:block">Invitations</Link>
 
             <span className="rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-xs font-semibold text-blue-300 sm:text-sm">
               Company Accounts
