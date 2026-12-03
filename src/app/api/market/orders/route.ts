@@ -131,7 +131,7 @@ export async function POST(request:NextRequest) {
     try {
       await client.query("BEGIN");
       const quote=await client.query(
-        `SELECT q.id,q.rfq_id,q.supplier_company_id,q.unit_price,q.currency,q.quantity,q.lead_time_days,
+        `SELECT q.id,q.rfq_id,q.status,q.supplier_company_id,q.unit_price,q.currency,q.quantity,q.lead_time_days,
                 r.buyer_company_id,r.product_id,r.title,r.requirements,r.status AS rfq_status
          FROM blink_quotations q
          JOIN blink_rfqs r ON r.id=q.rfq_id
@@ -161,18 +161,17 @@ export async function POST(request:NextRequest) {
       const order=await client.query(
         `INSERT INTO blink_purchase_orders
           (rfq_id,quotation_id,buyer_company_id,supplier_company_id,created_by,status,currency,total_amount,expected_delivery_at,terms)
-         VALUES($1,$2,$3,$4,$5,'pending_supplier_confirmation',$6,$7,
-                CASE WHEN $8::int IS NULL THEN NULL ELSE NOW()+($8::int*INTERVAL '1 day') END,$9)
+         VALUES($1,$2,$3,$4,$5,'pending_supplier_confirmation',$6,($7::numeric*$8::int),
+                CASE WHEN $9::int IS NULL THEN NULL ELSE NOW()+($9::int*INTERVAL '1 day') END,$10)
          RETURNING id,status,total_amount,currency,expected_delivery_at`,
         [row.rfq_id,quoteId,company!.id,row.supplier_company_id,userId,row.currency,
-         Number(row.unit_price)*Number(row.quantity),row.lead_time_days,terms],
+         row.unit_price,row.quantity,row.lead_time_days,terms],
       );
       orderId=order.rows[0].id;
       await client.query(
         `INSERT INTO blink_purchase_order_items(order_id,product_id,description,quantity,unit_price,currency,line_total)
-         VALUES($1,$2,$3,$4,$5,$6,$7)`,
-        [orderId,row.product_id,row.title+" — "+row.requirements,row.quantity,row.unit_price,row.currency,
-         Number(row.unit_price)*Number(row.quantity)],
+         VALUES($1,$2,$3,$4,$5,$6,($5::numeric*$4::int))`,
+        [orderId,row.product_id,row.title+" — "+row.requirements,row.quantity,row.unit_price,row.currency],
       );
       await client.query(
         "INSERT INTO blink_order_status_history(order_id,changed_by,from_status,to_status,note) VALUES($1,$2,NULL,'pending_supplier_confirmation','Purchase order created from accepted quotation.')",
