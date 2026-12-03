@@ -1,17 +1,448 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
-type Person={user_id:number;display_name:string;is_host:boolean};
-type Signal={id:number;from_user_id:number;signal_type:"offer"|"answer"|"ice";payload:RTCSessionDescriptionInit|RTCIceCandidateInit};
-type Room={id:string;title:string;joinCode?:string;hostId:number};
-export default function MeetPage(){
- const [name,setName]=useState(""),[title,setTitle]=useState("BLINK Meeting"),[code,setCode]=useState(""),[room,setRoom]=useState<Room|null>(null),[people,setPeople]=useState<Person[]>([]),[me,setMe]=useState(0),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
- const video=useRef<HTMLVideoElement>(null),stream=useRef<MediaStream|null>(null),pcs=useRef(new Map<number,RTCPeerConnection>()),els=useRef(new Map<number,HTMLVideoElement>()),remoteStreams=useRef(new Map<number,MediaStream>()),pendingIce=useRef(new Map<number,RTCIceCandidateInit[]>()),after=useRef(0),polling=useRef(false);
- async function api(body:Record<string,unknown>){const r=await fetch("/api/meet",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||"Meet request failed");return j;}
- async function signal(to:number,type:string,payload:unknown){if(room)await api({action:"signal",meetingId:room.id,toUserId:to,signalType:type,payload});}
- function makePeer(id:number){let pc=pcs.current.get(id);if(pc||!stream.current)return pc||null;pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});stream.current.getTracks().forEach(t=>pc!.addTrack(t,stream.current!));pc.onicecandidate=e=>{if(e.candidate)void signal(id,"ice",e.candidate.toJSON()).catch(()=>{});};pc.ontrack=e=>{const remote=e.streams[0]||new MediaStream([e.track]);remoteStreams.current.set(id,remote);const el=els.current.get(id);if(el)el.srcObject=remote;};pcs.current.set(id,pc);return pc;}
- async function enter(mode:"create"|"join"){setBusy(true);try{stream.current=await navigator.mediaDevices.getUserMedia({audio:true,video:true});if(video.current)video.current.srcObject=stream.current;const j=await api(mode==="create"?{action:"create",title,displayName:name}:{action:"join",joinCode:code,displayName:name});setRoom(j.meeting);setMe(mode==="create"?Number(j.meeting.hostId):Number(j.participant.userId));setNotice("You joined the meeting.");}catch(e){stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;setNotice(e instanceof Error?e.message:"Unable to start Meet. Check camera and microphone permissions.");}finally{setBusy(false);}}
- useEffect(()=>{if(!room)return;const roomId=room.id;let active=true;async function poll(){if(polling.current)return;polling.current=true;try{const r=await fetch("/api/meet?id="+roomId+"&after="+after.current,{cache:"no-store"}),j=await r.json();if(!r.ok)throw Error(j.error);if(!active)return;setPeople(j.participants);after.current=j.nextAfter||after.current;for(const s of j.signals as Signal[]){const pc=makePeer(Number(s.from_user_id));if(!pc)continue;if(s.signal_type==="offer"){await pc.setRemoteDescription(s.payload as RTCSessionDescriptionInit);const queued=pendingIce.current.get(Number(s.from_user_id))||[];for(const candidate of queued)await pc.addIceCandidate(candidate).catch(()=>{});pendingIce.current.delete(Number(s.from_user_id));const a=await pc.createAnswer();await pc.setLocalDescription(a);await signal(Number(s.from_user_id),"answer",a);}else if(s.signal_type==="answer"&&pc.signalingState==="have-local-offer"){await pc.setRemoteDescription(s.payload as RTCSessionDescriptionInit);const queued=pendingIce.current.get(Number(s.from_user_id))||[];for(const candidate of queued)await pc.addIceCandidate(candidate).catch(()=>{});pendingIce.current.delete(Number(s.from_user_id));}else if(s.signal_type==="ice"){const candidate=s.payload as RTCIceCandidateInit;if(pc.remoteDescription)await pc.addIceCandidate(candidate).catch(()=>{});else pendingIce.current.set(Number(s.from_user_id),[...(pendingIce.current.get(Number(s.from_user_id))||[]),candidate]);}}for(const p of j.participants as Person[]){const id=Number(p.user_id);if(id===me||pcs.current.has(id))continue;const pc=makePeer(id);if(pc&&me>0&&me<id){const offer=await pc.createOffer();await pc.setLocalDescription(offer);await signal(id,"offer",offer);}}}catch(e){if(active)setNotice(e instanceof Error?e.message:"Meet connection interrupted.");}finally{polling.current=false;}}const t=window.setInterval(()=>void poll(),1000);void poll();return()=>{active=false;window.clearInterval(t);};},[room,me]);
- useEffect(()=>()=>{pcs.current.forEach(p=>p.close());stream.current?.getTracks().forEach(t=>t.stop());},[]);
- async function exit(end:boolean){if(room)try{await api({action:end?"end":"leave",meetingId:room.id});}catch(e){setNotice(e instanceof Error?e.message:"Unable to leave meeting.");}pcs.current.forEach(p=>p.close());pcs.current.clear();stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;setRoom(null);setPeople([]);setMe(0);after.current=0;}
- return <main className="module-page"><header className="module-page-header"><a href="/dashboard">← Workspace</a><span>REAL-TIME VIDEO MEETINGS</span><h1>BLINK Meet<span>.</span></h1><p>Browser-based video meetings, with a maximum of 10 participants including the host.</p></header>{!room?<section className="module-panel"><h2>Create meeting</h2><form onSubmit={e=>{e.preventDefault();void enter("create");}}><input required placeholder="Your display name" value={name} onChange={e=>setName(e.target.value)}/><input placeholder="Meeting title" value={title} onChange={e=>setTitle(e.target.value)}/><button disabled={busy}>Create & join</button></form><h2 style={{marginTop:28}}>Join a meeting</h2><form onSubmit={e=>{e.preventDefault();void enter("join");}}><input required placeholder="Your display name" value={name} onChange={e=>setName(e.target.value)}/><input required placeholder="Meeting code" value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/><button disabled={busy}>Join meeting</button></form></section>:<section className="module-panel"><div className="module-toolbar"><div><h2>{room.title}</h2><p>{people.length}/10 participants · Meeting code: <b>{room.joinCode||"Ask the host for the code"}</b></p><button className="module-chip" onClick={()=>{if(room.joinCode)void navigator.clipboard.writeText(room.joinCode).then(()=>setNotice("Meeting code copied."));}}>Copy code</button></div><button onClick={()=>void exit(me===room.hostId)}>Leave meeting</button></div><div className="meet-grid"><div className="meet-tile"><video ref={video} autoPlay muted playsInline/><span>You</span></div>{people.filter(p=>Number(p.user_id)!==me).map(p=><div className="meet-tile" key={p.user_id}><video autoPlay playsInline ref={el=>{if(el){els.current.set(Number(p.user_id),el);const remote=remoteStreams.current.get(Number(p.user_id));if(remote)el.srcObject=remote;}else els.current.delete(Number(p.user_id));}}/><span>{p.display_name}{p.is_host?" · Host":""}</span></div>)}</div>{people.map(p=><p key={p.user_id}>{p.display_name}{p.is_host?" · Host":""}</p>)}</section>}{notice&&<p role="status">{notice}</p>}<style jsx>{".meet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:20px}.meet-tile{position:relative;aspect-ratio:16/9;background:#020812;border-radius:14px;overflow:hidden}.meet-tile video{width:100%;height:100%;object-fit:cover}.meet-tile span{position:absolute;bottom:8px;left:8px;padding:5px 8px;background:#07111f;color:white;border-radius:6px;font-size:12px}"}</style></main>;
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+type Person = {
+  user_id: number;
+  display_name: string;
+  is_host: boolean;
+};
+
+type Signal = {
+  id: number;
+  from_user_id: number;
+  signal_type: "offer" | "answer" | "ice";
+  payload: RTCSessionDescriptionInit | RTCIceCandidateInit;
+};
+
+type Room = {
+  id: string;
+  title: string;
+  joinCode?: string;
+  hostId: number;
+};
+
+export default function MeetPage() {
+  const [name, setName] = useState("");
+  const [title, setTitle] = useState("BLINK Meeting");
+  const [code, setCode] = useState("");
+  const [room, setRoom] = useState<Room | null>(null);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [me, setMe] = useState(0);
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [micOn, setMicOn] = useState(true);
+  const [cameraOn, setCameraOn] = useState(true);
+  const [sharing, setSharing] = useState(false);
+
+  const video = useRef<HTMLVideoElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const screenStream = useRef<MediaStream | null>(null);
+  const pcs = useRef(new Map<number, RTCPeerConnection>());
+  const els = useRef(new Map<number, HTMLVideoElement>());
+  const remoteStreams = useRef(new Map<number, MediaStream>());
+  const pendingIce = useRef(new Map<number, RTCIceCandidateInit[]>());
+  const after = useRef(0);
+  const polling = useRef(false);
+
+  async function api(body: Record<string, unknown>) {
+    const response = await fetch("/api/meet", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Meet request failed.");
+    return data;
+  }
+
+  async function signal(to: number, type: string, payload: unknown) {
+    if (room) {
+      await api({
+        action: "signal",
+        meetingId: room.id,
+        toUserId: to,
+        signalType: type,
+        payload,
+      });
+    }
+  }
+
+  function makePeer(id: number) {
+    const existing = pcs.current.get(id);
+    if (existing || !stream.current) return existing || null;
+
+    const pc = new RTCPeerConnection({
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+    });
+
+    stream.current.getTracks().forEach((track) => {
+      pc.addTrack(track, stream.current as MediaStream);
+    });
+
+    pc.onicecandidate = (event) => {
+      if (event.candidate) {
+        void signal(id, "ice", event.candidate.toJSON()).catch(() => undefined);
+      }
+    };
+
+    pc.ontrack = (event) => {
+      const remote = event.streams[0] || new MediaStream([event.track]);
+      remoteStreams.current.set(id, remote);
+      const element = els.current.get(id);
+      if (element) element.srcObject = remote;
+    };
+
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "failed") {
+        setNotice("A participant connection failed. Check network permissions and try rejoining.");
+      }
+    };
+
+    pcs.current.set(id, pc);
+    return pc;
+  }
+
+  const stopLocalMedia = useCallback(() => {
+    screenStream.current?.getTracks().forEach((track) => track.stop());
+    screenStream.current = null;
+    stream.current?.getTracks().forEach((track) => track.stop());
+    stream.current = null;
+    pcs.current.forEach((pc) => pc.close());
+    pcs.current.clear();
+    remoteStreams.current.clear();
+    pendingIce.current.clear();
+    els.current.clear();
+    if (video.current) video.current.srcObject = null;
+    setSharing(false);
+    setMicOn(true);
+    setCameraOn(true);
+  }, []);
+
+  async function enter(mode: "create" | "join") {
+    if (!name.trim()) {
+      setNotice("Enter your display name first.");
+      return;
+    }
+
+    setBusy(true);
+    setNotice("");
+
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("Camera and microphone access requires a secure HTTPS connection and a supported browser.");
+      }
+
+      const local = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: { facingMode: "user" },
+      });
+      stream.current = local;
+      if (video.current) video.current.srcObject = local;
+
+      const data =
+        mode === "create"
+          ? await api({ action: "create", title, displayName: name.trim() })
+          : await api({ action: "join", joinCode: code.trim().toUpperCase(), displayName: name.trim() });
+
+      setRoom(data.meeting);
+      setMe(mode === "create" ? Number(data.meeting.hostId) : Number(data.participant.userId));
+      setNotice("You joined the meeting. Share the meeting code with invited participants.");
+    } catch (error) {
+      stopLocalMedia();
+      setNotice(error instanceof Error ? error.message : "Unable to start BLINK Meet.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!room) return;
+
+    const roomId = room.id;
+    let active = true;
+
+    async function poll() {
+      if (polling.current) return;
+      polling.current = true;
+
+      try {
+        const response = await fetch(
+          `/api/meet?id=${encodeURIComponent(roomId)}&after=${after.current}`,
+          { cache: "no-store", credentials: "same-origin" },
+        );
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Meet connection interrupted.");
+        if (!active) return;
+
+        const participants = (data.participants || []) as Person[];
+        setPeople(participants);
+        after.current = data.nextAfter || after.current;
+
+        for (const item of (data.signals || []) as Signal[]) {
+          const senderId = Number(item.from_user_id);
+          const pc = makePeer(senderId);
+          if (!pc) continue;
+
+          if (item.signal_type === "offer") {
+            await pc.setRemoteDescription(item.payload as RTCSessionDescriptionInit);
+            const queued = pendingIce.current.get(senderId) || [];
+            for (const candidate of queued) await pc.addIceCandidate(candidate).catch(() => undefined);
+            pendingIce.current.delete(senderId);
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await signal(senderId, "answer", answer);
+          } else if (item.signal_type === "answer" && pc.signalingState === "have-local-offer") {
+            await pc.setRemoteDescription(item.payload as RTCSessionDescriptionInit);
+            const queued = pendingIce.current.get(senderId) || [];
+            for (const candidate of queued) await pc.addIceCandidate(candidate).catch(() => undefined);
+            pendingIce.current.delete(senderId);
+          } else if (item.signal_type === "ice") {
+            const candidate = item.payload as RTCIceCandidateInit;
+            if (pc.remoteDescription) {
+              await pc.addIceCandidate(candidate).catch(() => undefined);
+            } else {
+              pendingIce.current.set(senderId, [
+                ...(pendingIce.current.get(senderId) || []),
+                candidate,
+              ]);
+            }
+          }
+        }
+
+        for (const person of participants) {
+          const participantId = Number(person.user_id);
+          if (participantId === me || pcs.current.has(participantId)) continue;
+          const pc = makePeer(participantId);
+          if (pc && me > 0 && me < participantId) {
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            await signal(participantId, "offer", offer);
+          }
+        }
+      } catch (error) {
+        if (active) setNotice(error instanceof Error ? error.message : "Meet connection interrupted.");
+      } finally {
+        polling.current = false;
+      }
+    }
+
+    const timer = window.setInterval(() => void poll(), 1000);
+    void poll();
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [room, me]);
+
+  useEffect(() => {
+    return () => {
+      const currentRoom = room;
+      if (currentRoom) {
+        void fetch("/api/meet", {
+          method: "POST",
+          keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "leave", meetingId: currentRoom.id }),
+        }).catch(() => undefined);
+      }
+      stopLocalMedia();
+    };
+  }, [room, stopLocalMedia]);
+
+  function toggleMic() {
+    const next = !micOn;
+    stream.current?.getAudioTracks().forEach((track) => (track.enabled = next));
+    setMicOn(next);
+  }
+
+  function toggleCamera() {
+    const next = !cameraOn;
+    stream.current?.getVideoTracks().forEach((track) => (track.enabled = next));
+    setCameraOn(next);
+  }
+
+  async function toggleScreenShare() {
+    if (sharing) {
+      const cameraTrack = stream.current?.getVideoTracks()[0];
+      if (cameraTrack) {
+        for (const pc of pcs.current.values()) {
+          const sender = pc.getSenders().find((item) => item.track?.kind === "video");
+          if (sender) await sender.replaceTrack(cameraTrack);
+        }
+        if (video.current) video.current.srcObject = stream.current;
+      }
+      screenStream.current?.getTracks().forEach((track) => track.stop());
+      screenStream.current = null;
+      setSharing(false);
+      return;
+    }
+
+    try {
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        throw new Error("Screen sharing is not supported by this browser.");
+      }
+      const display = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      const track = display.getVideoTracks()[0];
+      if (!track) throw new Error("No screen was selected.");
+      screenStream.current = display;
+      if (video.current) video.current.srcObject = display;
+
+      for (const pc of pcs.current.values()) {
+        const sender = pc.getSenders().find((item) => item.track?.kind === "video");
+        if (sender) await sender.replaceTrack(track);
+      }
+
+      track.onended = () => {
+        void toggleScreenShare();
+      };
+      setSharing(true);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to share your screen.");
+    }
+  }
+
+  async function exit(end: boolean) {
+    const currentRoom = room;
+    if (currentRoom) {
+      try {
+        await api({ action: end ? "end" : "leave", meetingId: currentRoom.id });
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "Unable to leave meeting.");
+      }
+    }
+    stopLocalMedia();
+    setRoom(null);
+    setPeople([]);
+    setMe(0);
+    after.current = 0;
+  }
+
+  async function copyCode() {
+    if (!room?.joinCode) {
+      setNotice("Only the host can currently see the meeting code. Ask the host to share it.");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(room.joinCode);
+      setNotice("Meeting code copied.");
+    } catch {
+      setNotice("Clipboard access is unavailable. Copy the code manually.");
+    }
+  }
+
+  return (
+    <main className="module-page">
+      <header className="module-page-header">
+        <a href="/dashboard">← Workspace</a>
+        <span>REAL-TIME VIDEO MEETINGS</span>
+        <h1>BLINK Meet<span>.</span></h1>
+        <p>Private browser-based meetings for up to 10 participants, including the host.</p>
+      </header>
+
+      {!room ? (
+        <section className="module-panel meet-entry">
+          <h2>Create a meeting</h2>
+          <p>Start a room and invite participants with its meeting code.</p>
+          <form onSubmit={(event) => { event.preventDefault(); void enter("create"); }}>
+            <input required maxLength={80} placeholder="Your display name" value={name} onChange={(event) => setName(event.target.value)} />
+            <input maxLength={120} placeholder="Meeting title" value={title} onChange={(event) => setTitle(event.target.value)} />
+            <button disabled={busy}>{busy ? "Connecting…" : "Create & join"}</button>
+          </form>
+
+          <div className="meet-divider"><span>OR JOIN AN EXISTING ROOM</span></div>
+          <form onSubmit={(event) => { event.preventDefault(); void enter("join"); }}>
+            <input required maxLength={80} placeholder="Your display name" value={name} onChange={(event) => setName(event.target.value)} />
+            <input required maxLength={10} placeholder="10-character meeting code" value={code} onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
+            <button disabled={busy}>{busy ? "Connecting…" : "Join meeting"}</button>
+          </form>
+          <p className="meet-privacy-note">Your browser will ask for camera and microphone permission before you enter.</p>
+        </section>
+      ) : (
+        <section className="module-panel meet-room">
+          <div className="meet-toolbar">
+            <div>
+              <p className="meet-live-label"><span /> LIVE ROOM</p>
+              <h2>{room.title}</h2>
+              <p>{people.length}/10 participants</p>
+            </div>
+            <div className="meet-code">
+              <span>MEETING CODE</span>
+              <strong>{room.joinCode || "HOST INVITE CODE"}</strong>
+              <button type="button" onClick={() => void copyCode()}>Copy code</button>
+            </div>
+          </div>
+
+          <div className="meet-grid">
+            <div className="meet-tile">
+              <video ref={video} autoPlay muted playsInline />
+              <span>You{sharing ? " · Sharing screen" : ""}</span>
+            </div>
+            {people.filter((person) => Number(person.user_id) !== me).map((person) => (
+              <div className="meet-tile" key={person.user_id}>
+                <video
+                  autoPlay
+                  playsInline
+                  ref={(element) => {
+                    if (element) {
+                      els.current.set(Number(person.user_id), element);
+                      const remote = remoteStreams.current.get(Number(person.user_id));
+                      if (remote) element.srcObject = remote;
+                    } else {
+                      els.current.delete(Number(person.user_id));
+                    }
+                  }}
+                />
+                <span>{person.display_name}{person.is_host ? " · Host" : ""}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="meet-controls">
+            <button type="button" className={!micOn ? "is-off" : ""} onClick={toggleMic}>{micOn ? "Microphone on" : "Microphone off"}</button>
+            <button type="button" className={!cameraOn ? "is-off" : ""} onClick={toggleCamera}>{cameraOn ? "Camera on" : "Camera off"}</button>
+            <button type="button" className={sharing ? "is-active" : ""} onClick={() => void toggleScreenShare()}>{sharing ? "Stop sharing" : "Share screen"}</button>
+            <button type="button" className="meet-leave" onClick={() => void exit(me === room.hostId)}>{me === room.hostId ? "End meeting" : "Leave meeting"}</button>
+          </div>
+        </section>
+      )}
+
+      {notice && <p className="meet-notice" role="status">{notice}</p>}
+
+      <style jsx>{`
+        .meet-entry { max-width: 620px; margin: 0 auto; }
+        .meet-entry > p { color: #8fa0b7; font-size: 13px; margin: 8px 0 18px; }
+        .meet-entry form { display: grid; gap: 12px; }
+        .meet-entry input { width: 100%; min-width: 0; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; background: #091525; color: white; padding: 13px 14px; outline: none; }
+        .meet-entry input:focus { border-color: #4f8cff; }
+        .meet-entry form button, .meet-controls button, .meet-code button { border: 1px solid rgba(79,140,255,.3); border-radius: 12px; background: rgba(79,140,255,.13); color: #dceaff; padding: 12px 15px; font-size: 13px; font-weight: 700; }
+        .meet-entry form button:disabled { opacity: .55; }
+        .meet-divider { display: flex; align-items: center; gap: 12px; margin: 24px 0; color: #71829a; font-size: 10px; letter-spacing: .16em; }
+        .meet-divider:before, .meet-divider:after { content: ""; height: 1px; flex: 1; background: rgba(255,255,255,.1); }
+        .meet-privacy-note { margin-top: 16px !important; font-size: 11px !important; }
+        .meet-toolbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+        .meet-toolbar h2 { margin: 5px 0; font-size: 22px; font-weight: 800; color: white; }
+        .meet-toolbar p { color: #91a1b8; font-size: 12px; }
+        .meet-live-label { display: flex; align-items: center; gap: 7px; color: #7daeff !important; font-size: 10px !important; letter-spacing: .15em; font-weight: 800; }
+        .meet-live-label span { width: 7px; height: 7px; border-radius: 50%; background: #20d6ad; box-shadow: 0 0 12px #20d6ad; }
+        .meet-code { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 10px 12px; }
+        .meet-code span { color: #73849d; font-size: 9px; letter-spacing: .12em; }
+        .meet-code strong { color: white; font-size: 14px; letter-spacing: .12em; }
+        .meet-code button { padding: 7px 10px; font-size: 11px; }
+        .meet-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 12px; margin-top: 22px; }
+        .meet-tile { position: relative; aspect-ratio: 16/9; min-width: 0; overflow: hidden; border: 1px solid rgba(255,255,255,.1); border-radius: 15px; background: #020812; }
+        .meet-tile video { width: 100%; height: 100%; object-fit: cover; }
+        .meet-tile > span { position: absolute; bottom: 9px; left: 9px; max-width: calc(100% - 18px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid rgba(255,255,255,.12); border-radius: 7px; background: rgba(7,17,31,.88); color: white; padding: 5px 8px; font-size: 11px; }
+        .meet-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 20px; }
+        .meet-controls button { min-height: 42px; }
+        .meet-controls .is-off { border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.12); color: #fecaca; }
+        .meet-controls .is-active { border-color: rgba(32,214,173,.35); background: rgba(32,214,173,.12); color: #9ff3df; }
+        .meet-controls .meet-leave { border-color: rgba(248,113,113,.4); background: #7f1d1d; color: white; }
+        .meet-notice { max-width: 900px; margin: 16px auto 0; border: 1px solid rgba(79,140,255,.2); border-radius: 12px; background: rgba(79,140,255,.08); padding: 12px 14px; color: #bfd5ff; font-size: 13px; }
+        @media(max-width:640px) { .meet-code { width: 100%; } .meet-code strong { flex: 1; } .meet-controls { display: grid; grid-template-columns: 1fr 1fr; } .meet-controls button { padding: 11px 8px; font-size: 11px; } }
+      `}</style>
+    </main>
+  );
 }
