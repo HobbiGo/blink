@@ -54,10 +54,23 @@ export async function GET(request: NextRequest) {
           )
         : { rows: [] };
 
+      const members = circle.role === "owner"
+        ? await db.query(
+            `SELECT m.user_id, m.role, m.status, m.joined_at, u.name AS display_name
+             FROM blink_circle_members m
+             JOIN users u ON u.id = m.user_id
+             WHERE m.circle_id = $1
+             ORDER BY CASE m.status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END,
+                      m.created_at ASC`,
+            [circleId],
+          )
+        : { rows: [] };
+
       return NextResponse.json({
         circle,
         posts: posts.rows,
         canReadPosts,
+        members: members.rows,
       });
     }
 
