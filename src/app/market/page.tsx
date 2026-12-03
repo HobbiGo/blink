@@ -29,6 +29,7 @@ type Quotation = {
   status: string;
   rfq_title?: string;
   rfq_status?: string;
+  purchase_order_id?: string | null;
 };
 
 type PurchaseOrder = {
@@ -526,8 +527,11 @@ export default function MarketPage() {
                         <button className="module-chip" disabled={busy} onClick={() => void postAction({ action: "respondQuote", quoteId: quote.id, decision: "reject" }, "PATCH")}>Reject</button>
                       </div>
                     )}
-                    {rfq.status === "closed" && quote.status === "accepted" && (
+                    {rfq.status === "closed" && quote.status === "accepted" && !quote.purchase_order_id && (
                       <button type="button" disabled={busy} onClick={() => void orderAction({ quotationId: quote.id }, "POST")}>Create purchase order</button>
+                    )}
+                    {rfq.status === "closed" && quote.status === "accepted" && quote.purchase_order_id && (
+                      <button type="button" className="module-chip" disabled={busy} onClick={() => { setView("orders"); void openOrderById(quote.purchase_order_id as string); }}>Open purchase order</button>
                     )}
                   </div>
                 ))}
