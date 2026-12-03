@@ -41,7 +41,7 @@ This plan translates the Master Blueprint into implementation work and acceptanc
 | Logistics | No dedicated Logistics route/API found | Not implemented |
 | Finance | No dedicated Finance route/API found | Not implemented |
 | Shared translation | No translation service/route found in inspected app tree | Not implemented |
-| Notifications | No notification center/service found in inspected app tree | Not implemented |
+| Notifications | `notifications` schema, authenticated list/read API, notification center, Connect and company-invitation event hooks | Initial implementation added; migration and end-to-end delivery tests pending |
 | Global search | No permission-aware global search found in inspected app tree | Not implemented |
 | Audit / analytics / workflows | Not yet verified in the repository | Needs implementation and inspection |
 
