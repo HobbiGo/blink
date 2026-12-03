@@ -68,6 +68,7 @@ type FeedPost = {
   comment_count: number;
   share_count: number;
   viewer_liked: boolean;
+  viewer_follows: boolean;
 };
 
 type FeedResponse = {
@@ -524,6 +525,29 @@ export default function FeedPage() {
     const nextOpen = !openComments[postId];
     setOpenComments((current) => ({ ...current, [postId]: nextOpen }));
     if (nextOpen && !commentsByPost[postId]) await loadComments(postId);
+  }
+
+  async function toggleFollow(post: FeedPost) {
+    const isCompany = post.publisher_type === "company";
+    const targetType = isCompany ? "company" : "personal";
+    if (!isCompany && post.author_id === profile?.user_id) return;
+    try {
+      const response = await fetch("/api/feed/engagement", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: post.viewer_follows ? "unfollow" : "follow",
+          targetType,
+          ...(isCompany ? { companyId: post.company_id } : { targetUserId: post.author_id }),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to update follow.");
+      await loadFeed();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update follow.");
+    }
   }
 
   async function toggleLike(post: FeedPost) {
@@ -1111,9 +1135,12 @@ export default function FeedPage() {
                           </p>
                         </div>
 
-                        <span className="text-lg text-slate-500">
-                          ···
-                        </span>
+                        {(post.publisher_type === "company" || post.author_id !== profile?.user_id) && (
+                          <button type="button" onClick={() => void toggleFollow(post)}
+                            className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-semibold text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-200">
+                            {post.viewer_follows ? "Following" : "Follow"}
+                          </button>
+                        )}
                       </div>
 
                       {/* POST CONTENT */}
@@ -1305,10 +1332,10 @@ export default function FeedPage() {
                     Text
                   </span>
                   <span className="rounded-lg bg-white/5 px-2.5 py-1.5 text-[10px] text-slate-400">
-                    Images · Coming next
+                    Images supported
                   </span>
                   <span className="rounded-lg bg-white/5 px-2.5 py-1.5 text-[10px] text-slate-400">
-                    Video · Coming next
+                    Short video · Up to 30 sec
                   </span>
                 </div>
               </div>
