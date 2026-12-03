@@ -219,6 +219,84 @@ export default function MarketPage() {
     }
   }
 
+  async function orderAction(body: Record<string, unknown>, method: "POST" | "PATCH" = "PATCH") {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/market/orders", {
+        method,
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Purchase order action failed.");
+      setMessage("Purchase order updated.");
+      await load();
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update purchase order.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sampleAction(body: Record<string, unknown>, method: "POST" | "PATCH" = "PATCH") {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/market/samples", {
+        method,
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Sample request action failed.");
+      setMessage("Sample request updated.");
+      await load();
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update sample request.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openOrder(order: PurchaseOrder) {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/market/orders?orderId=" + encodeURIComponent(order.id), {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load order details.");
+      setSelectedOrder(data.order);
+      setOrderItems(Array.isArray(data.items) ? data.items : []);
+      setOrderHistory(Array.isArray(data.history) ? data.history : []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load order details.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createSampleRequest(event: FormEvent<HTMLFormElement>, productId: string) {
+    event.preventDefault();
+    const ok = await sampleAction({ productId, quantity: sampleQuantity, message: sampleMessage }, "POST");
+    if (ok) {
+      setSampleFor("");
+      setSampleQuantity("1");
+      setSampleMessage("");
+    }
+  }
+
   async function createProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const ok = await postAction({
