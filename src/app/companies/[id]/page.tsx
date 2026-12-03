@@ -429,7 +429,7 @@ export default function CompanyProfilePage() {
             BLINK<span className="text-blue-400">.</span>
           </Link>
 
-          <nav className="flex items-center gap-3 text-sm">
+          <nav className="flex flex-wrap items-center justify-end gap-2 text-xs sm:gap-3 sm:text-sm">
             <Link href="/dashboard" className="text-gray-400 transition hover:text-white">Dashboard</Link>
             <Link href="/feed" className="hidden text-gray-400 transition hover:text-white sm:block">Feed</Link>
             <Link href="/account" className="hidden text-gray-400 transition hover:text-white sm:block">Personal Account</Link>
