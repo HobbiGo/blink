@@ -176,7 +176,6 @@ export default function FinancePage() {
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"Unable to update invoice.");
       setNotice(action==="issueInvoice"?"Invoice issued to the buyer.":"Invoice voided.");
-      setSelectedInvoice(data.invoice);
       await load();
     } catch(err) {
       setError(err instanceof Error?err.message:"Unable to update invoice.");
