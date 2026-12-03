@@ -68,7 +68,15 @@ export async function GET(request:NextRequest) {
     if(!company)return NextResponse.json({error:"Switch to an active Company Account to use Finance."},{status:403});
 
     await db.query(
-      "UPDATE blink_invoices SET status='overdue',updated_at=NOW() WHERE status='issued' AND due_at<NOW()",
+      `WITH changed AS (
+         UPDATE blink_invoices
+         SET status='overdue',updated_at=NOW()
+         WHERE status='issued' AND due_at<NOW()
+         RETURNING id
+       )
+       INSERT INTO blink_invoice_events(invoice_id,changed_by,from_status,to_status,note)
+       SELECT id,NULL,'issued','overdue','Invoice due date passed.'
+       FROM changed`,
     );
 
     const invoiceId=clean(request.nextUrl.searchParams.get("invoiceId"),36);
