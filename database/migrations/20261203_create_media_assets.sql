@@ -3,7 +3,7 @@
 
 CREATE TABLE IF NOT EXISTS media_assets (
   id UUID PRIMARY KEY,
-  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   category VARCHAR(24) NOT NULL
     CHECK (category IN ('feed', 'product', 'company', 'avatar')),
   object_key TEXT NOT NULL UNIQUE,
