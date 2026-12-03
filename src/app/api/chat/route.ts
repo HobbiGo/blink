@@ -169,7 +169,7 @@ export async function GET(request: NextRequest) {
            LIMIT 1
          ),'Group conversation') AS title,
          c.last_message_at,
-         COALESCE(last_message.content,'') AS last_message,
+         COALESCE(CASE WHEN last_message.deleted_at IS NOT NULL THEN 'This message was removed.' ELSE last_message.content END,'') AS last_message,
          COALESCE(unread.unread_count,0)::int AS unread_count,
          (SELECT COUNT(*)::int FROM blink_conversation_members all_members WHERE all_members.conversation_id=c.id) AS member_count,
          EXISTS (
@@ -180,7 +180,17 @@ export async function GET(request: NextRequest) {
              ON (b.blocker_user_id=$1 AND b.blocked_user_id=other.user_id)
              OR (b.blocker_user_id=other.user_id AND b.blocked_user_id=$1)
            WHERE dc.id=c.id AND dc.conversation_type='direct'
-         ) AS blocked
+         ) AS blocked,
+         EXISTS (
+           SELECT 1 FROM blink_conversation_members other
+           JOIN blink_conversation_blocks b ON b.blocker_user_id=$1 AND b.blocked_user_id=other.user_id
+           WHERE other.conversation_id=c.id AND other.user_id<>$1 AND c.conversation_type='direct'
+         ) AS viewer_blocked,
+         EXISTS (
+           SELECT 1 FROM blink_conversation_members other
+           JOIN blink_conversation_blocks b ON b.blocker_user_id=other.user_id AND b.blocked_user_id=$1
+           WHERE other.conversation_id=c.id AND other.user_id<>$1 AND c.conversation_type='direct'
+         ) AS blocked_by_other
        FROM blink_conversation_members mine
        JOIN blink_conversations c ON c.id=mine.conversation_id
        LEFT JOIN companies co ON co.id=c.company_id
