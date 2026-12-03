@@ -52,7 +52,7 @@ type FeedComment = {
 
 type FeedPost = {
   id: string | number;
-  author_id: number;
+  author_id: number | null;
   publisher_type: AccountType;
   company_id: string | null;
   title: string | null;
@@ -531,7 +531,7 @@ export default function FeedPage() {
   async function toggleFollow(post: FeedPost) {
     const isCompany = post.publisher_type === "company";
     const targetType = isCompany ? "company" : "personal";
-    if (!isCompany && post.author_id === profile?.user_id) return;
+    if (!isCompany && (!post.author_id || post.author_id === profile?.user_id)) return;
     try {
       const response = await fetch("/api/feed/engagement", {
         method: "POST",
@@ -1136,7 +1136,7 @@ export default function FeedPage() {
                           </p>
                         </div>
 
-                        {(post.publisher_type === "company" || post.author_id !== profile?.user_id) && (
+                        {(post.publisher_type === "company" || (post.author_id !== null && post.author_id !== profile?.user_id)) && (
                           <button type="button" onClick={() => void toggleFollow(post)}
                             className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-semibold text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-200">
                             {post.viewer_follows ? "Following" : "Follow"}
@@ -1362,7 +1362,7 @@ export default function FeedPage() {
           </Link>
 
           <Link
-            href="/dashboard"
+            href="/circle"
             className="flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] text-slate-400"
           >
             <span className="text-lg">◎</span>
@@ -1388,11 +1388,11 @@ export default function FeedPage() {
           </button>
 
           <Link
-            href="/dashboard"
+            href="/connect"
             className="flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] text-slate-400"
           >
-            <span className="text-lg">◌</span>
-            Chat
+            <span className="text-lg">⌘</span>
+            Connect
           </Link>
 
           <Link
