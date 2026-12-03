@@ -138,7 +138,7 @@ export default async function DashboardPage() {
                   <p>YOUR BLINK ACCESS</p>
                   <h2>Workspace shortcuts</h2>
                 </div>
-                <span>10 FIRST-CLASS MODULES · 10 AVAILABLE</span>
+                <span>10 MODULE WORKSPACES · ALL ACCESSIBLE</span>
               </div>
 
               <div className="workspace-destination-grid">
