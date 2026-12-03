@@ -34,7 +34,15 @@ Example shape (replace the origins with the exact BLINK origins):
 
 ## Database
 
-Before enabling uploads, apply the media and related schema migrations to the BLINK Neon database in this exact order:\n\n1. `database/migrations/20261203_create_media_assets.sql`\n2. `database/migrations/20261203_create_feed_post_media.sql`\n3. `database/migrations/20261203_add_company_logo_url.sql`\n4. `database/migrations/20261203_create_user_connections.sql`
+Apply the schema migrations to the BLINK Neon database in this dependency order before enabling the related features:
+
+1. `database/migrations/20261203_create_media_assets.sql`
+2. `database/migrations/20261203_create_feed_post_media.sql`
+3. `database/migrations/20261203_add_company_logo_url.sql`
+4. `database/migrations/20261203_create_user_connections.sql`
+5. `database/migrations/20261203_create_notifications.sql`
+
+Run each migration once and record the applied filename and timestamp in your deployment checklist. Do not run production migrations until a backup and a clean test-database migration check are complete.
 
 ## Upload flow
 
