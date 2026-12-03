@@ -374,7 +374,7 @@ export default function HubPage() {
               void submit({ action: "inviteMember", hubId: selectedHub, username: inviteUsername });
             }}>
               <h3>Invite a BLINK member</h3>
-              <p>Enter the member's exact BLINK username. They can accept or decline from their Hub page.</p>
+              <p>Enter the member&apos;s exact BLINK username. They can accept or decline from their Hub page.</p>
               <div className="module-inline-fields">
                 <input aria-label="BLINK username" placeholder="Member username" value={inviteUsername} onChange={(event) => setInviteUsername(event.target.value)} minLength={3} maxLength={30} required />
                 <button disabled={busy}>Send invitation</button>
