@@ -14,7 +14,7 @@ const destinations = [
   { title: "BLINK Meet", eyebrow: "VIDEO CONFERENCING", description: "Host or join real-time video meetings with up to 10 participants.", icon: "◉", href: "/meet", number: "07", accent: "blue", status: "available" },
   { title: "BLINK Ads", eyebrow: "GROWTH & PROMOTION", description: "Create scheduled ad drafts and product promotions with fixed durations.", icon: "✦", href: "/ads", number: "08", accent: "violet", status: "available" },
   { title: "BLINK Logistics", eyebrow: "SHIPPING & TRACKING", description: "Record shipment references, manual tracking events, and delivery confirmation.", icon: "⇢", href: "/logistics", number: "09", accent: "cyan", status: "available" },
-  { title: "BLINK Finance", eyebrow: "PAYMENTS & LEDGER", description: "Manage invoices, verified payments, and financial records.", icon: "◫", href: null, number: "10", accent: "amber", status: "in development" },
+  { title: "BLINK Finance", eyebrow: "INVOICES & LEDGER", description: "Create and issue purchase-order invoices, review outstanding balances, and view verified ledger records.", icon: "◫", href: "/finance", number: "10", accent: "amber", status: "available" },
 ];
 
 export default async function DashboardPage() {
@@ -50,6 +50,7 @@ export default async function DashboardPage() {
             <Link href="/chat" className="workspace-nav-link"><span>✉</span> Chat</Link>
             <Link href="/ads" className="workspace-nav-link"><span>✦</span> Ads</Link>
             <Link href="/logistics" className="workspace-nav-link"><span>⇢</span> Logistics</Link>
+            <Link href="/finance" className="workspace-nav-link"><span>◫</span> Finance</Link>
             <Link href="/connect" className="workspace-nav-link">
               <span>⌘</span> BLINK Connect
             </Link>
@@ -132,7 +133,7 @@ export default async function DashboardPage() {
                   <p>YOUR BLINK ACCESS</p>
                   <h2>Workspace shortcuts</h2>
                 </div>
-                <span>10 FIRST-CLASS MODULES · 9 AVAILABLE</span>
+                <span>10 FIRST-CLASS MODULES · 10 AVAILABLE</span>
               </div>
 
               <div className="workspace-destination-grid">
