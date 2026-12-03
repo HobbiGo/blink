@@ -28,23 +28,24 @@ This tracker records implementation evidence and outstanding acceptance gates. I
 
 | Area | Verified implementation evidence | Status / remaining work |
 |---|---|---|
-| Homepage and dashboard | Responsive homepage/dashboard and module navigation exist | Partial: dashboard destinations still do not expose all ten first-class modules; final information architecture and mobile review remain |
+| Homepage and dashboard | Responsive homepage/dashboard exposes all ten first-class modules and navigation to their workspaces | Partial: authenticated mobile/desktop visual review and final content polish remain |
 | Authentication | NextAuth Credentials and GitHub provider, login/register and session-aware dashboard | Partial: verify email recovery, verification, OAuth callbacks, rate limits and session lifecycle |
 | Personal profile | Personal account/profile route and profile schema exist | Partial: inspect field completeness, privacy and edit/save journeys |
 | Company identity | Company profiles, active account switching, memberships and invitations | Partial: verify every role and invitation state end-to-end |
-| Media / R2 | Authenticated upload and completion APIs, media metadata, Feed attachments and company logo upload foundation | Foundation: real R2 upload, CORS, public/private access and mobile file tests still required |
+| Media / R2 | Authenticated R2 upload and completion APIs, media metadata and Feed/Ads creative categories | Partial: Production credentials exist but `R2_PUBLIC_URL` is missing; Preview has no R2 credentials/public URL. Real upload/read is not verified |
 | Feed | Authenticated feed reads, immediate text/media publishing, public/company destinations, up to five R2 media attachments; likes, comments, shares, follow controls and post reports added to the working branch | Partial: latest engagement changes await CI; verify real R2 upload, video constraints, moderation reminders and Live |
 | Connect | Directory, incoming/outgoing requests, accept/decline, cancel, accepted-connection views; profile visibility now checks accepted connection state | Partial: block/report, introductions, privacy edge cases, notifications and cross-account testing remain |
 | Notifications | Notification schema/API, center and initial Connect/company invitation hooks | Partial: verify all event hooks, unread/read state, deduplication and delivery |
 | Circle | Public/private Circle creation, join requests, active-member posting, owner approval/block/remove and private-post access checks | Initial workflow implemented in branch; role moderation, files/events and full authorization tests remain |
 | Hub | Workspace/project/task creation, member directory, username-based invitations, invitee accept/decline, notifications, task assignment and assignee/creator/admin status permissions, member removal and pending-invite cancellation | Partial: core collaboration workflow is implemented on the working branch; richer project lifecycle and full role tests remain |
-| Market | Product catalog/listing, listing expiry/renewal, RFQ creation/closure, supplier quotation, buyer accept/reject and supplier withdrawal APIs/UI | In progress: latest Market changes are on the working branch; CI production build and deployed smoke tests are pending. Product variants, tiered pricing, samples, purchase orders, disputes and media remain |
+| Market | Product listings, expiry/renewal, RFQs, quotations, accepted-quote purchase orders, supplier confirmation/rejection, fulfillment progression, sample requests and status history | Core product/RFQ/quotation/PO/sample workflows are implemented on the working branch and Neon Preview; product variants, tiered pricing, disputes and complete transaction tests remain |
 | Meet | Room lifecycle, authenticated signaling, participant presence, host controls and browser WebRTC UI | Partial: cross-network reliability, TURN/SFU, reconnect, mobile/browser tests and hard 10-person enforcement need verification |
 | Chat | Direct, group and company conversations; messages, edit/remove, reactions, reports, block/unblock, unread counts and notifications; active company membership enforced; polling refresh | Initial text messaging workflow implemented on the working branch and CI-passing; attachments, group administration, push-based realtime, read receipts polish and full cross-account tests remain |
 | Ads | Campaign drafts and product promotions, R2 image/video creatives, fixed 1/3/7/14/30/90-day durations, scheduled start/end, separate listing expiry, review/billing lifecycle fields | Draft manager implemented on the working branch and CI-passing; review tooling, verified payments, ad serving, metrics and delivery integration remain. Drafts are not delivered or marked paid |
-| Logistics | No carrier adapter or verified shipping lifecycle | Not implemented |
-| Finance | No auditable ledger/payment-provider lifecycle verified | Not implemented |
-| AI Assistant | Authenticated BLINK AI API through Neon AI Gateway, GPT model catalog check, per-user daily request limit and token accounting | Preview-only environment variables and scoped credential configured; actual GPT inference still awaits a new Preview deployment and live model/credit check |\n| Translation | No shared translation service verified | Not implemented |
+| Logistics | Supplier-entered carrier/tracking references, manual shipment event history and buyer delivery confirmation linked to purchase orders | Manual tracking workspace is implemented; carrier API verification, label purchasing, partial shipments and automatic carrier webhooks remain |
+| Finance | Purchase-order invoice drafts/issue/void, due dates, outstanding receivables/payables and verified-ledger foundation | Invoice manager is implemented; payment collection, provider webhooks, reconciliation and ledger posting remain. No manual paid state or simulated wallet balance |
+| AI Assistant | Authenticated BLINK AI API through Neon AI Gateway, GPT model catalog check, per-user daily request limit and token accounting | Preview-only environment variables and scoped credential configured; actual GPT inference still awaits a fresh Preview deployment and live model/credit check |
+| Translation | No shared translation service verified | Not implemented |
 | Global search | No permission-aware cross-module search verified | Not implemented |
 | Audit, analytics and workflows | Not yet verified across modules | Needs architecture and implementation |
 
@@ -119,8 +120,17 @@ Multi-currency, localization, document translation, international payment/carrie
 
 ## Progress log
 
-- Circle: server-side private membership and posting access checks added; Circle UI and owner membership controls added to the working branch.
-- Market: API and UI expanded for products, RFQs, supplier quotations, buyer decisions, withdrawal, listing expiry and renewal.
-- Market database queries were syntax-checked against Neon Preview using read-only EXPLAIN statements.
-- Latest Market TypeScript and ESLint CI steps completed; production build was still running at last check.
-- Latest successful Vercel Preview deployment predates the newest Market changes. Vercel's Free daily deployment limit has been reached, so the latest Market changes are not yet deployed.
+- Circle: private membership and posting access checks, join requests, owner approval/block/remove and owner management UI are implemented on the working branch.
+- Hub: workspace/project/task APIs, invitation accept/decline, task assignment and member-management foundations are implemented.
+- Chat: direct, group and company conversations, text messages, edit/remove, reactions, reports, block/unblock, unread counts and notifications are implemented; refresh uses polling rather than push realtime.
+- Market: product/RFQ/quotation workflows now include purchase orders from accepted quotes, supplier confirmation/rejection, fulfillment transitions, sample requests and status history. The Market order/sample migrations are applied only to Neon Preview.
+- Ads: campaign drafts, R2 creative upload category, fixed durations and scheduled windows are implemented. Campaigns remain pending review/unpaid and cannot be delivered automatically.
+- Logistics: supplier-entered shipment references, manual tracking events and buyer delivery confirmation are implemented. No carrier provider is connected.
+- Finance: invoice drafts, issue/void, due dates, outstanding receivables/payables and ledger foundation are implemented. No payment provider is connected and no payment can be marked paid manually.
+- BLINK AI uses a Preview-only Neon credential scoped to `ai_gateway:invoke`, stored in Vercel encrypted/sensitive environment variables for `feature/r2-media-upload`. The credential expires 2027-03-03. Production AI credentials/environment variables were not changed.
+- The Chat, Ads, Market orders/samples, Logistics and Finance migrations were applied only to Neon Preview. No Production schema was changed.
+- R2 environment review found Production credentials but no `R2_PUBLIC_URL`; Preview has no R2 credentials or public URL. Do not copy Production secrets to Preview without an isolated bucket or explicit approval.
+- Latest branch commit `22bbc5a` passed TypeScript, ESLint and production build in GitHub Actions.
+- Vercel Preview `dpl_GiC3CHDqdiNXJoKbgqNyi7Tf4XtM` for commit `c5f76af` is Ready. The homepage and Market, Chat, Ads, Logistics, Finance and AI pages returned HTTP 200; unauthenticated API requests returned the expected 401 responses.
+- The Chat polling dependency fix in `22bbc5a` is not in that deployment. A new deployment was blocked by Vercel's Free API deployment quota (more than 100 deployments in 24 hours; retry after 24 hours). No Vercel CLI is installed for a local fallback.
+- Production has not been deployed or modified.
