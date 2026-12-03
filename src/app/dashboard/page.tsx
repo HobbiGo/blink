@@ -51,6 +51,7 @@ export default async function DashboardPage() {
             <Link href="/ads" className="workspace-nav-link"><span>✦</span> Ads</Link>
             <Link href="/logistics" className="workspace-nav-link"><span>⇢</span> Logistics</Link>
             <Link href="/finance" className="workspace-nav-link"><span>◫</span> Finance</Link>
+            <Link href="/search" className="workspace-nav-link"><span>⌕</span> Search</Link>
             <Link href="/connect" className="workspace-nav-link">
               <span>⌘</span> BLINK Connect
             </Link>
