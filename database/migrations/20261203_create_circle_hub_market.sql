@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS blink_circles (
 );
 CREATE TABLE IF NOT EXISTS blink_circle_members (
   circle_id UUID NOT NULL REFERENCES blink_circles(id) ON DELETE CASCADE,
-  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   role VARCHAR(16) NOT NULL DEFAULT 'member' CHECK (role IN ('owner','moderator','member')),
   status VARCHAR(16) NOT NULL DEFAULT 'active' CHECK (status IN ('pending','active','banned')),
   joined_at TIMESTAMPTZ,
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS blink_circle_members (
 CREATE TABLE IF NOT EXISTS blink_circle_posts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   circle_id UUID NOT NULL REFERENCES blink_circles(id) ON DELETE CASCADE,
-  author_id BIGINT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   content TEXT NOT NULL CHECK (length(content) BETWEEN 1 AND 5000),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS blink_hubs (
 );
 CREATE TABLE IF NOT EXISTS blink_hub_members (
   hub_id UUID NOT NULL REFERENCES blink_hubs(id) ON DELETE CASCADE,
-  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   role VARCHAR(16) NOT NULL DEFAULT 'member' CHECK (role IN ('owner','admin','member')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (hub_id,user_id)
