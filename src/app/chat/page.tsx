@@ -117,7 +117,7 @@ export default function ChatPage() {
     let active = true;
     const refresh = async (markRead = false) => {
       try {
-        await loadMessages(selectedId, markRead);
+        await Promise.all([loadMessages(selectedId, markRead), loadConversations()]);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Unable to refresh messages.");
       }
@@ -338,7 +338,7 @@ export default function ChatPage() {
                   <p className="text-xs text-slate-500">{members.length} members</p>
                 </div>
                 {selected.conversation_type === "direct" && (
-                  <button type="button" className="module-chip" disabled={busy} onClick={() => void blockOtherMember()}>
+                  <button type="button" className="module-chip" disabled={busy || selected.blocked} onClick={() => void blockOtherMember()}>
                     {selected.blocked ? "Blocked" : "Block"}
                   </button>
                 )}
