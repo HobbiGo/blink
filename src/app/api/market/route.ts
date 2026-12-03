@@ -146,7 +146,8 @@ export async function GET(request: NextRequest) {
                     'supplier_company', sc.company_name, 'unit_price', q.unit_price,
                     'currency', q.currency, 'quantity', q.quantity,
                     'lead_time_days', q.lead_time_days, 'notes', q.notes,
-                    'status', q.status, 'created_at', q.created_at
+                    'status', q.status, 'created_at', q.created_at,
+                    'purchase_order_id', (SELECT po.id FROM blink_purchase_orders po WHERE po.quotation_id=q.id LIMIT 1)
                   ) ORDER BY q.created_at DESC)
                   FROM blink_quotations q
                   JOIN companies sc ON sc.id = q.supplier_company_id
