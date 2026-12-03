@@ -144,7 +144,10 @@ export default async function PublicProfilePage({ params }: PageProps) {
           <div className="px-6 pb-9 sm:px-10">
             <div className="-mt-14 mb-6 flex flex-col gap-5 sm:-mt-16 sm:flex-row sm:items-end">
               {profile.avatar_url ? (
-                <img src={profile.avatar_url} alt={`${displayName}'s profile`} className="h-28 w-28 rounded-full border-4 border-[#0d1b2d] bg-[#14243a] object-cover sm:h-32 sm:w-32" />
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={profile.avatar_url} alt={`${displayName}'s profile`} className="h-28 w-28 rounded-full border-4 border-[#0d1b2d] bg-[#14243a] object-cover sm:h-32 sm:w-32" />
+                </>
               ) : <InitialAvatar name={displayName} />}
               <div className="min-w-0 flex-1 pb-1">
                 <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">BLINK Personal Profile</p>
