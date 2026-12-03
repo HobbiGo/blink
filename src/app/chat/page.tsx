@@ -1,0 +1,400 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+
+type Conversation = {
+  id: string;
+  conversation_type: "direct" | "group" | "company";
+  title: string;
+  last_message: string;
+  last_message_at: string | null;
+  unread_count: number;
+  member_count: number;
+  blocked: boolean;
+};
+
+type ChatMember = {
+  user_id: number;
+  role: string;
+  display_name: string;
+  username: string | null;
+  last_read_at: string | null;
+};
+
+type Reaction = {
+  reaction: string;
+  count: number;
+  viewer_reacted: boolean;
+};
+
+type ChatMessage = {
+  id: string;
+  sender_id: number;
+  sender_name: string;
+  content: string;
+  created_at: string;
+  edited_at: string | null;
+  deleted_at: string | null;
+  canEdit: boolean;
+  reactions: Reaction[];
+};
+
+function timeLabel(value: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
+}
+
+export default function ChatPage() {
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [members, setMembers] = useState<ChatMember[]>([]);
+  const [viewerId, setViewerId] = useState(0);
+  const [draft, setDraft] = useState("");
+  const [directUsername, setDirectUsername] = useState("");
+  const [groupTitle, setGroupTitle] = useState("");
+  const [groupUsernames, setGroupUsernames] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [reportMessageId, setReportMessageId] = useState("");
+
+  const selected = conversations.find((item) => item.id === selectedId) || null;
+
+  const loadConversations = useCallback(async () => {
+    const response = await fetch("/api/chat", { credentials: "same-origin", cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to load conversations.");
+    setConversations(Array.isArray(data.conversations) ? data.conversations : []);
+    if (typeof data.viewerId === "number") setViewerId(data.viewerId);
+  }, []);
+
+  const loadMessages = useCallback(async (conversationId: string, markRead = false) => {
+    const response = await fetch("/api/chat?conversationId=" + encodeURIComponent(conversationId), {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to load messages.");
+    setMessages(Array.isArray(data.messages) ? data.messages : []);
+    setMembers(Array.isArray(data.members) ? data.members : []);
+    if (typeof data.viewerId === "number") setViewerId(data.viewerId);
+    if (markRead) {
+      await fetch("/api/chat", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "read", conversationId }),
+      });
+      await loadConversations();
+    }
+  }, [loadConversations]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        setLoading(true);
+        setError("");
+        await loadConversations();
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Unable to load Chat.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [loadConversations]);
+
+  useEffect(() => {
+    if (!selectedId) {
+      setMessages([]);
+      setMembers([]);
+      return;
+    }
+    let active = true;
+    const refresh = async (markRead = false) => {
+      try {
+        await loadMessages(selectedId, markRead);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Unable to refresh messages.");
+      }
+    };
+    void refresh(true);
+    const timer = window.setInterval(() => void refresh(false), 3000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [selectedId, loadMessages]);
+
+  async function postAction(body: Record<string, unknown>, method: "POST" | "PATCH" = "POST") {
+    const response = await fetch("/api/chat", {
+      method,
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Chat action failed.");
+    return data;
+  }
+
+  async function createDirect(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const data = await postAction({ action: "createDirect", username: directUsername });
+      setDirectUsername("");
+      setSelectedId(data.conversationId);
+      await loadConversations();
+      setNotice("Direct conversation opened.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to start conversation.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createGroup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const usernames = groupUsernames.split(/[\s,;]+/).map((value) => value.trim()).filter(Boolean);
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const data = await postAction({ action: "createGroup", title: groupTitle, usernames });
+      setGroupTitle("");
+      setGroupUsernames("");
+      setSelectedId(data.conversationId);
+      await loadConversations();
+      setNotice("Group conversation created.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to create group.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createCompanyConversation() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const data = await postAction({ action: "createCompany" });
+      setSelectedId(data.conversationId);
+      await loadConversations();
+      setNotice("Company conversation opened.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to create company conversation.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const content = draft.trim();
+    if (!content || !selectedId || busy || selected?.blocked) return;
+    setBusy(true);
+    setError("");
+    try {
+      await postAction({ action: "message", conversationId: selectedId, content });
+      setDraft("");
+      await Promise.all([loadMessages(selectedId, false), loadConversations()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to send message.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reactToMessage(messageId: string, reaction: string) {
+    try {
+      await postAction({ action: "react", messageId, reaction });
+      if (selectedId) await loadMessages(selectedId, false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to add reaction.");
+    }
+  }
+
+  async function removeMessage(messageId: string) {
+    try {
+      const response = await fetch("/api/chat?messageId=" + encodeURIComponent(messageId), {
+        method: "DELETE",
+        credentials: "same-origin",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to remove message.");
+      if (selectedId) await loadMessages(selectedId, false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to remove message.");
+    }
+  }
+
+  async function reportMessage(messageId: string) {
+    try {
+      await postAction({ action: "reportMessage", messageId, reason: "other" });
+      setNotice("Message report submitted.");
+      setReportMessageId("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to report message.");
+    }
+  }
+
+  async function blockOtherMember() {
+    const other = members.find((member) => member.user_id !== viewerId);
+    if (!other) return;
+    setBusy(true);
+    setError("");
+    try {
+      await postAction({ action: "blockUser", userId: other.user_id });
+      await Promise.all([loadConversations(), loadMessages(selectedId, false)]);
+      setNotice("This account is blocked. Direct messages are disabled.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to block account.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="module-page">
+      <header className="module-page-header">
+        <a href="/dashboard">← Workspace</a>
+        <span>BUSINESS MESSAGING</span>
+        <h1>BLINK Chat<span>.</span></h1>
+        <p>Private direct messages, group conversations, and company-wide communication.</p>
+      </header>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <aside className="space-y-4">
+          <section className="module-panel">
+            <h2>Start a conversation</h2>
+            <form onSubmit={(event) => void createDirect(event)} className="space-y-2">
+              <input aria-label="BLINK username" placeholder="BLINK username" value={directUsername} onChange={(event) => setDirectUsername(event.target.value)} minLength={3} maxLength={30} required />
+              <button className="w-full" disabled={busy}>Open direct message</button>
+            </form>
+            <div className="my-4 border-t border-white/10" />
+            <form onSubmit={(event) => void createGroup(event)} className="space-y-2">
+              <input aria-label="Group name" placeholder="Group name" value={groupTitle} onChange={(event) => setGroupTitle(event.target.value)} maxLength={160} minLength={2} required />
+              <textarea aria-label="Group member usernames" placeholder="Member usernames, separated by commas" value={groupUsernames} onChange={(event) => setGroupUsernames(event.target.value)} rows={2} />
+              <button className="w-full" disabled={busy}>Create group</button>
+            </form>
+            <button type="button" className="module-chip mt-3 w-full" disabled={busy} onClick={() => void createCompanyConversation()}>
+              Open company conversation
+            </button>
+          </section>
+
+          <section className="module-panel">
+            <div className="module-toolbar">
+              <h2>Conversations</h2>
+              <span className="module-chip">{conversations.length}</span>
+            </div>
+            {loading ? <p>Loading conversations…</p> : conversations.length === 0 ? (
+              <p>No conversations yet. Start with a BLINK username.</p>
+            ) : (
+              <div className="space-y-2">
+                {conversations.map((conversation) => (
+                  <button
+                    type="button"
+                    key={conversation.id}
+                    onClick={() => setSelectedId(conversation.id)}
+                    className={`w-full rounded-xl border p-3 text-left transition ${selectedId === conversation.id ? "border-blue-400/40 bg-blue-500/10" : "border-white/5 bg-white/[0.025] hover:border-white/15"}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="truncate text-sm text-white">{conversation.title}</strong>
+                      <span className="text-[10px] text-slate-500">{conversation.conversation_type}</span>
+                    </div>
+                    <p className="mt-1 truncate text-xs text-slate-400">{conversation.last_message || "No messages yet"}</p>
+                    <div className="mt-2 flex items-center justify-between">
+                      <span className="text-[10px] text-slate-600">{timeLabel(conversation.last_message_at)}</span>
+                      {conversation.unread_count > 0 && <span className="rounded-full bg-blue-500 px-2 py-0.5 text-[10px] font-bold text-white">{conversation.unread_count}</span>}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        </aside>
+
+        <section className="module-panel flex min-h-[620px] flex-col">
+          {!selected ? (
+            <div className="flex flex-1 flex-col items-center justify-center py-20 text-center">
+              <span className="mb-4 text-4xl text-blue-300">✉</span>
+              <h2>Choose a conversation</h2>
+              <p className="mt-2 max-w-sm text-sm leading-6 text-slate-400">Your direct, group, and company conversations will appear here.</p>
+            </div>
+          ) : (
+            <>
+              <div className="module-toolbar border-b border-white/10 pb-4">
+                <div>
+                  <span className="module-chip">{selected.conversation_type}</span>
+                  <h2 className="mt-2">{selected.title}</h2>
+                  <p className="text-xs text-slate-500">{members.length} members</p>
+                </div>
+                {selected.conversation_type === "direct" && (
+                  <button type="button" className="module-chip" disabled={busy} onClick={() => void blockOtherMember()}>
+                    {selected.blocked ? "Blocked" : "Block"}
+                  </button>
+                )}
+              </div>
+
+              <div className="flex-1 space-y-3 overflow-y-auto py-5">
+                {messages.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No messages yet. Say hello.</p> : messages.map((message) => (
+                  <article key={message.id} className={`max-w-[90%] rounded-2xl p-3 sm:max-w-[78%] ${message.sender_id === viewerId ? "ml-auto bg-blue-600/20 text-blue-50" : "mr-auto bg-[#112238] text-slate-200"}`}>
+                    <div className="mb-1 flex items-center justify-between gap-4">
+                      <strong className="text-xs">{message.sender_id === viewerId ? "You" : message.sender_name}</strong>
+                      <time className="text-[10px] text-slate-500">{timeLabel(message.created_at)}</time>
+                    </div>
+                    <p className="whitespace-pre-wrap break-words text-sm leading-6">{message.content}</p>
+                    {message.edited_at && <small className="text-[10px] text-slate-500">Edited</small>}
+                    {message.reactions?.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {message.reactions.map((reaction) => (
+                          <span key={reaction.reaction} className="rounded-full border border-white/10 px-2 py-1 text-[10px]">
+                            {reaction.reaction} · {reaction.count}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {!message.deleted_at && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button type="button" className="text-[10px] text-slate-400 hover:text-blue-300" onClick={() => void reactToMessage(message.id, "like")}>Like</button>
+                        <button type="button" className="text-[10px] text-slate-400 hover:text-pink-300" onClick={() => void reactToMessage(message.id, "love")}>Love</button>
+                        {message.canEdit && <button type="button" className="text-[10px] text-slate-400 hover:text-rose-300" onClick={() => void removeMessage(message.id)}>Remove</button>}
+                        <button type="button" className="text-[10px] text-slate-500 hover:text-rose-300" onClick={() => setReportMessageId(reportMessageId === message.id ? "" : message.id)}>Report</button>
+                        {reportMessageId === message.id && <button type="button" className="text-[10px] text-rose-300" onClick={() => void reportMessage(message.id)}>Confirm report</button>}
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+
+              {selected.blocked ? (
+                <p className="border-t border-white/10 pt-4 text-sm text-rose-300">Messaging is disabled because one account has blocked the other.</p>
+              ) : (
+                <form onSubmit={(event) => void sendMessage(event)} className="border-t border-white/10 pt-4">
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <textarea aria-label="Write a message" rows={2} maxLength={5000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a message…" className="min-w-0 flex-1" />
+                    <button type="submit" disabled={busy || !draft.trim()} className="sm:self-end">Send</button>
+                  </div>
+                </form>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+
+      {error && <p role="alert" className="mt-4 text-sm text-rose-300">{error}</p>}
+      {notice && <p role="status" className="mt-4 text-sm text-emerald-300">{notice}</p>}
+      <section className="module-panel mt-5">
+        <p className="text-xs leading-6 text-slate-500">Chat currently refreshes conversations every few seconds. Media attachments, full group administration, and push-based realtime delivery are being added in later steps.</p>
+      </section>
+    </main>
+  );
+}
