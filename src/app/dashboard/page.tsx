@@ -12,7 +12,7 @@ const destinations = [
   { title: "BLINK Hub", eyebrow: "COLLABORATION", description: "Create shared workspaces, projects, member invitations, and team tasks.", icon: "▦", href: "/hub", number: "05", accent: "amber", status: "available" },
   { title: "BLINK Chat", eyebrow: "MESSAGING", description: "Direct, group, and company conversations with message reactions and safety controls.", icon: "✉", href: "/chat", number: "06", accent: "blue", status: "available" },
   { title: "BLINK Meet", eyebrow: "VIDEO CONFERENCING", description: "Host or join real-time video meetings with up to 10 participants.", icon: "◉", href: "/meet", number: "07", accent: "blue", status: "available" },
-  { title: "BLINK Ads", eyebrow: "GROWTH & PROMOTION", description: "Plan scheduled advertising and product-promotion campaigns.", icon: "✦", href: null, number: "08", accent: "violet", status: "in development" },
+  { title: "BLINK Ads", eyebrow: "GROWTH & PROMOTION", description: "Create scheduled ad drafts and product promotions with fixed durations.", icon: "✦", href: "/ads", number: "08", accent: "violet", status: "available" },
   { title: "BLINK Logistics", eyebrow: "SHIPPING & TRACKING", description: "Coordinate shipping, carrier services, and delivery tracking.", icon: "⇢", href: null, number: "09", accent: "cyan", status: "in development" },
   { title: "BLINK Finance", eyebrow: "PAYMENTS & LEDGER", description: "Manage invoices, verified payments, and financial records.", icon: "◫", href: null, number: "10", accent: "amber", status: "in development" },
 ];
@@ -48,6 +48,7 @@ export default async function DashboardPage() {
             <Link href="/hub" className="workspace-nav-link"><span>▦</span> Hub</Link>
             <Link href="/meet" className="workspace-nav-link"><span>◉</span> Meet</Link>
             <Link href="/chat" className="workspace-nav-link"><span>✉</span> Chat</Link>
+            <Link href="/ads" className="workspace-nav-link"><span>✦</span> Ads</Link>
             <Link href="/connect" className="workspace-nav-link">
               <span>⌘</span> BLINK Connect
             </Link>
@@ -130,7 +131,7 @@ export default async function DashboardPage() {
                   <p>YOUR BLINK ACCESS</p>
                   <h2>Workspace shortcuts</h2>
                 </div>
-                <span>10 FIRST-CLASS MODULES · 7 AVAILABLE</span>
+                <span>10 FIRST-CLASS MODULES · 8 AVAILABLE</span>
               </div>
 
               <div className="workspace-destination-grid">
