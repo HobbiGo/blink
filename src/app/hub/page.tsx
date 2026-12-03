@@ -10,6 +10,13 @@ type Hub = {
   member_count: number;
 };
 
+type HubMember = {
+  user_id: number;
+  role: string;
+  display_name: string;
+  username: string | null;
+};
+
 type Project = {
   id: string;
   name: string;
@@ -25,6 +32,7 @@ type Task = {
   status: "todo" | "in_progress" | "done";
   due_at: string | null;
   assignee_id: number | null;
+  assignee_name?: string;
 };
 
 const statusLabel: Record<Task["status"], string> = {
@@ -37,6 +45,7 @@ export default function HubPage() {
   const [hubs, setHubs] = useState<Hub[]>([]);
   const [selectedHub, setSelectedHub] = useState("");
   const [projects, setProjects] = useState<Project[]>([]);
+  const [members, setMembers] = useState<HubMember[]>([]);
   const [selectedProject, setSelectedProject] = useState("");
   const [tasks, setTasks] = useState<Task[]>([]);
   const [hubName, setHubName] = useState("");
@@ -45,6 +54,8 @@ export default function HubPage() {
   const [projectDescription, setProjectDescription] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
   const [taskDescription, setTaskDescription] = useState("");
+  const [taskAssigneeId, setTaskAssigneeId] = useState("");
+  const [taskDueAt, setTaskDueAt] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -78,6 +89,7 @@ export default function HubPage() {
   const loadProjects = useCallback(async () => {
     if (!selectedHub) {
       setProjects([]);
+      setMembers([]);
       setSelectedProject("");
       setTasks([]);
       return;
@@ -85,6 +97,7 @@ export default function HubPage() {
     const data = await request("/api/hub?hubId=" + encodeURIComponent(selectedHub));
     const rows: Project[] = Array.isArray(data.projects) ? data.projects : [];
     setProjects(rows);
+    setMembers(Array.isArray(data.members) ? data.members : []);
     if (selectedProject && !rows.some((project) => project.id === selectedProject)) {
       setSelectedProject("");
       setTasks([]);
@@ -156,6 +169,8 @@ export default function HubPage() {
       } else if (body.action === "createTask") {
         setTaskTitle("");
         setTaskDescription("");
+        setTaskAssigneeId("");
+        setTaskDueAt("");
         setMessage("Task added to the project.");
         await loadTasks();
         await loadProjects();
@@ -271,6 +286,22 @@ export default function HubPage() {
             }}>All workspaces</button>
           </div>
 
+          <div className="module-toolbar">
+            <h3>Workspace members</h3>
+            <span className="module-chip">{members.length} members</span>
+          </div>
+          <div className="module-list">
+            {members.map((member) => (
+              <article className="module-list-item" key={member.user_id}>
+                <div>
+                  <strong>{member.display_name}</strong>
+                  {member.username && <small>@{member.username}</small>}
+                </div>
+                <span className="module-chip">{member.role}</span>
+              </article>
+            ))}
+          </div>
+
           <h3>Create project</h3>
           <form onSubmit={(event) => {
             event.preventDefault();
@@ -347,6 +378,8 @@ export default function HubPage() {
               projectId: selectedProject,
               title: taskTitle,
               description: taskDescription,
+              assigneeId: taskAssigneeId || null,
+              dueAt: taskDueAt ? new Date(taskDueAt).toISOString() : null,
             });
           }}>
             <input
@@ -362,6 +395,15 @@ export default function HubPage() {
               onChange={(event) => setTaskDescription(event.target.value)}
               maxLength={2000}
             />
+            <div className="module-inline-fields">
+              <select aria-label="Assign task to a Hub member" value={taskAssigneeId} onChange={(event) => setTaskAssigneeId(event.target.value)}>
+                <option value="">Unassigned</option>
+                {members.map((member) => (
+                  <option key={member.user_id} value={member.user_id}>{member.display_name} · {member.role}</option>
+                ))}
+              </select>
+              <input aria-label="Task due date" type="datetime-local" value={taskDueAt} onChange={(event) => setTaskDueAt(event.target.value)} />
+            </div>
             <button disabled={busy}>Add task</button>
           </form>
 
@@ -376,6 +418,7 @@ export default function HubPage() {
                   <div>
                     <h3>{task.title}</h3>
                     <p>{task.description || "No additional details."}</p>
+                    {task.assignee_name && <small>Assigned to {task.assignee_name}</small>}
                     {task.due_at && <small>Due {new Date(task.due_at).toLocaleDateString()}</small>}
                   </div>
                   <select
