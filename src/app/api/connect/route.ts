@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -165,6 +166,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    try {
+      await createNotification({
+        recipientId: targetId,
+        actorId: userId,
+        eventType: "connect.request_received",
+        title: "New connection request",
+        body: "Someone would like to connect with you on BLINK.",
+        actionUrl: "/connect?view=incoming",
+        entityType: "connection",
+        entityId: String(low) + ":" + String(high),
+        idempotencyKey: "connect-request:" + String(low) + ":" + String(high) + ":" + String(Date.now()),
+      });
+    } catch (notificationError) {
+      console.error("Connect request notification:", notificationError);
+    }
+
     return NextResponse.json({ success: true, message: "Connection request sent." }, { status: 201 });
   } catch (error) {
     console.error("POST /api/connect:", error);
@@ -200,6 +217,24 @@ export async function PATCH(request: NextRequest) {
 
     if (!result.rows[0]) {
       return NextResponse.json({ error: "Request not found or already handled." }, { status: 404 });
+    }
+
+    if (action === "accept") {
+      try {
+        await createNotification({
+          recipientId: targetId,
+          actorId: userId,
+          eventType: "connect.request_accepted",
+          title: "Connection request accepted",
+          body: "Your connection request was accepted.",
+          actionUrl: "/connect?view=connections",
+          entityType: "connection",
+          entityId: String(Math.min(userId, targetId)) + ":" + String(Math.max(userId, targetId)),
+          idempotencyKey: "connect-accepted:" + String(Math.min(userId, targetId)) + ":" + String(Math.max(userId, targetId)),
+        });
+      } catch (notificationError) {
+        console.error("Connect accepted notification:", notificationError);
+      }
     }
 
     return NextResponse.json({
