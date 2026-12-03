@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS blink_circles (
   slug VARCHAR(160) NOT NULL UNIQUE,
   description TEXT NOT NULL DEFAULT '',
   visibility VARCHAR(12) NOT NULL DEFAULT 'public' CHECK (visibility IN ('public','private')),
-  owner_id BIGINT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS blink_hubs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name VARCHAR(120) NOT NULL,
   description TEXT NOT NULL DEFAULT '',
-  owner_id BIGINT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS blink_hub_projects (
   description TEXT NOT NULL DEFAULT '',
   status VARCHAR(16) NOT NULL DEFAULT 'active' CHECK (status IN ('active','completed','archived')),
   due_at TIMESTAMPTZ,
-  created_by BIGINT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  created_by INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -62,16 +62,16 @@ CREATE TABLE IF NOT EXISTS blink_hub_tasks (
   title VARCHAR(180) NOT NULL,
   description TEXT NOT NULL DEFAULT '',
   status VARCHAR(16) NOT NULL DEFAULT 'todo' CHECK (status IN ('todo','in_progress','done')),
-  assignee_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  assignee_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   due_at TIMESTAMPTZ,
-  created_by BIGINT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  created_by INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE TABLE IF NOT EXISTS blink_products (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-  created_by BIGINT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  created_by INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   name VARCHAR(180) NOT NULL,
   description TEXT NOT NULL DEFAULT '',
   category VARCHAR(100),
@@ -89,7 +89,7 @@ CREATE INDEX IF NOT EXISTS blink_products_discovery_idx ON blink_products(status
 CREATE TABLE IF NOT EXISTS blink_rfqs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   buyer_company_id UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-  buyer_id BIGINT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  buyer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   product_id UUID REFERENCES blink_products(id) ON DELETE SET NULL,
   title VARCHAR(180) NOT NULL,
   requirements TEXT NOT NULL DEFAULT '',
@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS blink_quotations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   rfq_id UUID NOT NULL REFERENCES blink_rfqs(id) ON DELETE CASCADE,
   supplier_company_id UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-  supplier_id BIGINT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  supplier_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   unit_price NUMERIC(18,2) NOT NULL CHECK (unit_price >= 0),
   currency CHAR(3) NOT NULL DEFAULT 'USD',
   quantity INTEGER NOT NULL CHECK (quantity > 0),
