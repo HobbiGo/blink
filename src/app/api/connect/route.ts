@@ -151,10 +151,10 @@ export async function POST(request: NextRequest) {
     } else if (existing.rows[0].status === "declined") {
       await db.query(
         `UPDATE user_connections
-         SET requester_id = $3, recipient_id = $4, status = 'pending',
+         SET requester_id = $2, recipient_id = $3, status = 'pending',
              responded_at = NULL, updated_at = NOW()
          WHERE id = $1 AND status = 'declined'`,
-        [existing.rows[0].id, low, userId, targetId]
+        [existing.rows[0].id, userId, targetId]
       );
     } else {
       return NextResponse.json(
