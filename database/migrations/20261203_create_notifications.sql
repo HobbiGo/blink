@@ -1,8 +1,8 @@
 -- Shared in-app notifications for BLINK modules.
 CREATE TABLE IF NOT EXISTS notifications (
   id BIGSERIAL PRIMARY KEY,
-  recipient_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  actor_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  recipient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   event_type VARCHAR(80) NOT NULL,
   title VARCHAR(180) NOT NULL,
   body TEXT,
