@@ -66,7 +66,27 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, people: result.rows });
     }
 
-    const status = view === "connections" ? "accepted" : "pending";
+    if (view === "connections") {
+      const result = await db.query(
+        `SELECT
+           uc.id AS connection_id, uc.status, uc.created_at, uc.responded_at,
+           p.user_id, p.full_name, p.username, p.avatar_url, p.headline,
+           p.country, p.city
+         FROM user_connections uc
+         JOIN personal_profiles p
+           ON p.user_id = CASE
+             WHEN uc.requester_id = $1 THEN uc.recipient_id
+             ELSE uc.requester_id
+           END
+         WHERE (uc.requester_id = $1 OR uc.recipient_id = $1)
+           AND uc.status = 'accepted'
+         ORDER BY uc.updated_at DESC
+         LIMIT 100`,
+        [userId]
+      );
+      return NextResponse.json({ success: true, people: result.rows });
+    }
+
     const direction = view === "incoming" ? "recipient_id" : "requester_id";
     const otherId = view === "incoming" ? "requester_id" : "recipient_id";
     const result = await db.query(
@@ -77,10 +97,10 @@ export async function GET(request: NextRequest) {
        FROM user_connections uc
        JOIN personal_profiles p ON p.user_id = uc.${otherId}
        WHERE uc.${direction} = $1
-         AND uc.status = $2
+         AND uc.status = 'pending'
        ORDER BY uc.updated_at DESC
        LIMIT 100`,
-      [userId, status]
+      [userId]
     );
     return NextResponse.json({ success: true, people: result.rows });
   } catch (error) {
