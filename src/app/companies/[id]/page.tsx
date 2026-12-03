@@ -430,18 +430,11 @@ export default function CompanyProfilePage() {
           </Link>
 
           <nav className="flex items-center gap-3 text-sm">
-            <Link
-              href="/dashboard"
-              className="text-gray-400 transition hover:text-white"
-            >
-              Dashboard
-            </Link>
-            <Link
-              href="/companies"
-              className="text-gray-400 transition hover:text-white"
-            >
-              Company Accounts
-            </Link>
+            <Link href="/dashboard" className="text-gray-400 transition hover:text-white">Dashboard</Link>
+            <Link href="/feed" className="hidden text-gray-400 transition hover:text-white sm:block">Feed</Link>
+            <Link href="/account" className="hidden text-gray-400 transition hover:text-white sm:block">Personal Account</Link>
+            <Link href="/companies" className="text-gray-400 transition hover:text-white">Companies</Link>
+            <Link href="/invitations" className="hidden text-gray-400 transition hover:text-white sm:block">Invitations</Link>
           </nav>
         </div>
       </header>
