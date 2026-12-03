@@ -24,6 +24,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS blink_conversations_direct_key_unique
 CREATE INDEX IF NOT EXISTS blink_conversations_recent_idx
   ON blink_conversations (last_message_at DESC NULLS LAST, updated_at DESC);
 
+CREATE UNIQUE INDEX IF NOT EXISTS blink_conversations_company_unique
+  ON blink_conversations (company_id)
+  WHERE conversation_type = 'company' AND company_id IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS blink_conversation_members (
   conversation_id UUID NOT NULL REFERENCES blink_conversations(id) ON DELETE CASCADE,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
