@@ -392,7 +392,7 @@ export async function POST(request: NextRequest) {
         $3,
         $4,
         $5,
-        'text',
+        CASE WHEN $6 THEN 'media' ELSE 'text' END,
         'published',
         'approved',
         NOW()
@@ -406,6 +406,7 @@ export async function POST(request: NextRequest) {
         companyId,
         title || null,
         content,
+        mediaIds.length > 0,
       ]
     );
 
