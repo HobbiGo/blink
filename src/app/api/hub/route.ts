@@ -7,7 +7,9 @@ async function member(hubId:string,user:number){const r=await db.query("SELECT r
 export async function GET(req:NextRequest){
  const user=await uid();if(!user)return NextResponse.json({error:"Authentication required."},{status:401});
  const hubId=req.nextUrl.searchParams.get("hubId");
+ const projectId=req.nextUrl.searchParams.get("projectId");
  try{
+  if(projectId){const r=await db.query(`SELECT t.* FROM blink_hub_tasks t JOIN blink_hub_projects p ON p.id=t.project_id JOIN blink_hub_members m ON m.hub_id=p.hub_id WHERE p.id=$1 AND m.user_id=$2 ORDER BY t.created_at DESC`,[projectId,user]);return NextResponse.json({tasks:r.rows});}
   if(hubId){const m=await member(hubId,user);if(!m)return NextResponse.json({error:"Hub access denied."},{status:403});const projects=await db.query(`SELECT p.*, (SELECT COUNT(*)::int FROM blink_hub_tasks t WHERE t.project_id=p.id) AS task_count FROM blink_hub_projects p WHERE p.hub_id=$1 ORDER BY p.updated_at DESC`,[hubId]);return NextResponse.json({projects:projects.rows,role:m.role});}
   const r=await db.query(`SELECT h.*,m.role,(SELECT COUNT(*)::int FROM blink_hub_members x WHERE x.hub_id=h.id) AS member_count FROM blink_hubs h JOIN blink_hub_members m ON m.hub_id=h.id WHERE m.user_id=$1 ORDER BY h.updated_at DESC`,[user]);return NextResponse.json({hubs:r.rows});
  }catch(e){console.error("GET hub",e);return NextResponse.json({error:"Unable to load Hub. Apply the Circle/Hub/Market migration first."},{status:500});}
