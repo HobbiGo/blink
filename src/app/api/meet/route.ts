@@ -1,11 +1,301 @@
-import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-async function uid(){const s=await auth();const n=Number(s?.user?.id);return Number.isSafeInteger(n)&&n>0?n:null;}
-const clean=(v:unknown,n=200)=>typeof v==="string"?v.trim().slice(0,n):"";
-async function participant(id:string,user:number){const r=await db.query("SELECT user_id FROM blink_meet_participants WHERE meeting_id=$1 AND user_id=$2 AND left_at IS NULL",[id,user]);return r.rows[0]||null;}
-export async function GET(req:NextRequest){const user=await uid();if(!user)return NextResponse.json({error:"Authentication required."},{status:401});const id=clean(req.nextUrl.searchParams.get("id"),64);if(!id||!await participant(id,user))return NextResponse.json({error:"Meeting access denied."},{status:403});try{await db.query("UPDATE blink_meet_participants SET last_seen_at=NOW() WHERE meeting_id=$1 AND user_id=$2",[id,user]);const p=await db.query("SELECT user_id,display_name,is_host FROM blink_meet_participants WHERE meeting_id=$1 AND left_at IS NULL AND last_seen_at>NOW()-INTERVAL '45 seconds'",[id]);const rawAfter=Number(req.nextUrl.searchParams.get("after")||0);const after=Number.isSafeInteger(rawAfter)&&rawAfter>0?rawAfter:0;const s=await db.query("SELECT id,from_user_id,signal_type,payload FROM blink_meet_signals WHERE meeting_id=$1 AND to_user_id=$2 AND id>$3 ORDER BY id LIMIT 100",[id,user,after]);return NextResponse.json({participants:p.rows,signals:s.rows,nextAfter:s.rows.length?Number(s.rows[s.rows.length-1].id):after});}catch(e){console.error(e);return NextResponse.json({error:"Meet service unavailable."},{status:500});}}
-export async function POST(req:NextRequest){const user=await uid();if(!user)return NextResponse.json({error:"Authentication required."},{status:401});const b=await req.json().catch(()=>null);if(!b)return NextResponse.json({error:"Invalid request."},{status:400});const action=clean(b.action,20);try{if(action==="create"){const id=randomUUID(),code=randomUUID().replace(/-/g,"").slice(0,10).toUpperCase(),title=clean(b.title,120)||"BLINK Meeting",name=clean(b.displayName,80)||"BLINK Member";const c=await db.connect();try{await c.query("BEGIN");await c.query("INSERT INTO blink_meetings(id,host_id,title,join_code) VALUES($1,$2,$3,$4)",[id,user,title,code]);await c.query("INSERT INTO blink_meet_participants(meeting_id,user_id,display_name,is_host) VALUES($1,$2,$3,TRUE)",[id,user,name]);await c.query("COMMIT");}catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}return NextResponse.json({meeting:{id,title,joinCode:code,hostId:user}},{status:201});}if(action==="join"){const code=clean(b.joinCode,20).toUpperCase(),name=clean(b.displayName,80)||"BLINK Member";const r=await db.query("SELECT id,title,host_id FROM blink_meetings WHERE join_code=$1 AND status='active'",[code]);const m=r.rows[0];if(!m)return NextResponse.json({error:"Meeting code invalid or ended."},{status:404});const count=await db.query("SELECT COUNT(*)::int AS n FROM blink_meet_participants WHERE meeting_id=$1 AND left_at IS NULL",[m.id]);if(!await participant(m.id,user)&&count.rows[0].n>=10)return NextResponse.json({error:"Meeting is full (maximum 10 participants)."}, {status:409});await db.query("INSERT INTO blink_meet_participants(meeting_id,user_id,display_name) VALUES($1,$2,$3) ON CONFLICT(meeting_id,user_id) DO UPDATE SET display_name=EXCLUDED.display_name,left_at=NULL,last_seen_at=NOW()",[m.id,user,name]);return NextResponse.json({meeting:{id:m.id,title:m.title,hostId:Number(m.host_id)},participant:{userId:user}});}if(action==="leave"){await db.query("UPDATE blink_meet_participants SET left_at=NOW() WHERE meeting_id=$1 AND user_id=$2",[clean(b.meetingId,64),user]);return NextResponse.json({success:true});}if(action==="end"){const r=await db.query("UPDATE blink_meetings SET status='ended',ended_at=NOW() WHERE id=$1 AND host_id=$2 AND status='active' RETURNING id",[clean(b.meetingId,64),user]);if(!r.rows[0])return NextResponse.json({error:"Only the host can end this meeting."},{status:403});return NextResponse.json({success:true});}if(action==="signal"){const id=clean(b.meetingId,64),to=Number(b.toUserId),type=clean(b.signalType,20),payload=b.payload;if(!await participant(id,user)||!Number.isSafeInteger(to)||to<=0||!await participant(id,to)||!["offer","answer","ice"].includes(type)||!payload||JSON.stringify(payload).length>16000)return NextResponse.json({error:"Invalid signal or recipient."},{status:400});const r=await db.query("INSERT INTO blink_meet_signals(meeting_id,from_user_id,to_user_id,signal_type,payload) VALUES($1,$2,$3,$4,$5::jsonb) RETURNING id",[id,user,to,type,JSON.stringify(payload)]);return NextResponse.json({id:r.rows[0].id},{status:201});}return NextResponse.json({error:"Unknown action."},{status:400});}catch(e){console.error("Meet API",e);return NextResponse.json({error:"Meet database operation failed. Apply the Meet migration."},{status:500});}}
+
+async function currentUserId() {
+  const session = await auth();
+  const id = Number(session?.user?.id);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function clean(value: unknown, maxLength = 200) {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+function validId(value: unknown) {
+  return typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
+}
+
+async function isActiveParticipant(meetingId: string, userId: number) {
+  const result = await db.query(
+    `SELECT 1
+     FROM blink_meet_participants p
+     JOIN blink_meetings m ON m.id = p.meeting_id
+     WHERE p.meeting_id = $1
+       AND p.user_id = $2
+       AND p.left_at IS NULL
+       AND m.status = 'active'
+     LIMIT 1`,
+    [meetingId, userId],
+  );
+  return Boolean(result.rows[0]);
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const userId = await currentUserId();
+    if (!userId) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
+
+    const meetingId = clean(request.nextUrl.searchParams.get("id"), 64);
+    if (!validId(meetingId)) {
+      return NextResponse.json({ error: "Invalid meeting ID." }, { status: 400 });
+    }
+
+    if (!(await isActiveParticipant(meetingId, userId))) {
+      return NextResponse.json({ error: "Meeting ended or access denied." }, { status: 410 });
+    }
+
+    await db.query(
+      `UPDATE blink_meet_participants
+       SET last_seen_at = NOW()
+       WHERE meeting_id = $1 AND user_id = $2 AND left_at IS NULL`,
+      [meetingId, userId],
+    );
+
+    const participants = await db.query(
+      `SELECT user_id, display_name, is_host
+       FROM blink_meet_participants
+       WHERE meeting_id = $1
+         AND left_at IS NULL
+         AND last_seen_at > NOW() - INTERVAL '45 seconds'
+       ORDER BY joined_at ASC`,
+      [meetingId],
+    );
+
+    const rawAfter = Number(request.nextUrl.searchParams.get("after") || 0);
+    const after = Number.isSafeInteger(rawAfter) && rawAfter > 0 ? rawAfter : 0;
+    const signals = await db.query(
+      `SELECT id, from_user_id, signal_type, payload
+       FROM blink_meet_signals
+       WHERE meeting_id = $1 AND to_user_id = $2 AND id > $3
+       ORDER BY id
+       LIMIT 100`,
+      [meetingId, userId, after],
+    );
+
+    return NextResponse.json({
+      participants: participants.rows,
+      signals: signals.rows,
+      nextAfter: signals.rows.length ? Number(signals.rows[signals.rows.length - 1].id) : after,
+    });
+  } catch (error) {
+    console.error("GET /api/meet:", error);
+    return NextResponse.json({ error: "Meet service unavailable." }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const userId = await currentUserId();
+  if (!userId) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
+
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  const action = clean(body.action, 20);
+
+  try {
+    if (action === "create") {
+      const meetingId = randomUUID();
+      const joinCode = randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase();
+      const title = clean(body.title, 120) || "BLINK Meeting";
+      const displayName = clean(body.displayName, 80) || "BLINK Member";
+      const client = await db.connect();
+
+      try {
+        await client.query("BEGIN");
+        await client.query(
+          `INSERT INTO blink_meetings (id, host_id, title, join_code)
+           VALUES ($1, $2, $3, $4)`,
+          [meetingId, userId, title, joinCode],
+        );
+        await client.query(
+          `INSERT INTO blink_meet_participants
+             (meeting_id, user_id, display_name, is_host)
+           VALUES ($1, $2, $3, TRUE)`,
+          [meetingId, userId, displayName],
+        );
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+
+      return NextResponse.json(
+        { meeting: { id: meetingId, title, joinCode, hostId: userId } },
+        { status: 201 },
+      );
+    }
+
+    if (action === "join") {
+      const joinCode = clean(body.joinCode, 20).toUpperCase();
+      const displayName = clean(body.displayName, 80) || "BLINK Member";
+      if (!/^[A-Z0-9]{10}$/.test(joinCode)) {
+        return NextResponse.json({ error: "Enter a valid 10-character meeting code." }, { status: 400 });
+      }
+
+      const client = await db.connect();
+      let meeting: { id: string; title: string; host_id: number } | undefined;
+
+      try {
+        await client.query("BEGIN");
+        const found = await client.query(
+          `SELECT id, title, host_id
+           FROM blink_meetings
+           WHERE join_code = $1 AND status = 'active'
+           FOR UPDATE`,
+          [joinCode],
+        );
+        meeting = found.rows[0];
+
+        if (!meeting) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ error: "Meeting code is invalid or the meeting has ended." }, { status: 404 });
+        }
+
+        const existing = await client.query(
+          `SELECT 1 FROM blink_meet_participants
+           WHERE meeting_id = $1 AND user_id = $2 AND left_at IS NULL`,
+          [meeting.id, userId],
+        );
+
+        const count = await client.query(
+          `SELECT COUNT(*)::int AS total
+           FROM blink_meet_participants
+           WHERE meeting_id = $1 AND left_at IS NULL`,
+          [meeting.id],
+        );
+
+        if (!existing.rows[0] && Number(count.rows[0].total) >= 10) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ error: "Meeting is full (maximum 10 participants, including the host)." }, { status: 409 });
+        }
+
+        await client.query(
+          `INSERT INTO blink_meet_participants
+             (meeting_id, user_id, display_name, is_host, left_at, last_seen_at)
+           VALUES ($1, $2, $3, FALSE, NULL, NOW())
+           ON CONFLICT (meeting_id, user_id)
+           DO UPDATE SET display_name = EXCLUDED.display_name,
+                         left_at = NULL,
+                         last_seen_at = NOW()`,
+          [meeting.id, userId, displayName],
+        );
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+
+      return NextResponse.json({
+        meeting: { id: meeting.id, title: meeting.title, hostId: Number(meeting.host_id) },
+        participant: { userId },
+      });
+    }
+
+    const meetingId = clean(body.meetingId, 64);
+    if (!validId(meetingId)) {
+      return NextResponse.json({ error: "Invalid meeting ID." }, { status: 400 });
+    }
+
+    if (action === "leave") {
+      await db.query(
+        `UPDATE blink_meet_participants
+         SET left_at = NOW()
+         WHERE meeting_id = $1 AND user_id = $2 AND left_at IS NULL`,
+        [meetingId, userId],
+      );
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === "end") {
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const ended = await client.query(
+          `UPDATE blink_meetings
+           SET status = 'ended', ended_at = NOW()
+           WHERE id = $1 AND host_id = $2 AND status = 'active'
+           RETURNING id`,
+          [meetingId, userId],
+        );
+
+        if (!ended.rows[0]) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ error: "Only the host can end an active meeting." }, { status: 403 });
+        }
+
+        await client.query(
+          `UPDATE blink_meet_participants
+           SET left_at = COALESCE(left_at, NOW())
+           WHERE meeting_id = $1`,
+          [meetingId],
+        );
+        await client.query("DELETE FROM blink_meet_signals WHERE meeting_id = $1", [meetingId]);
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === "signal") {
+      if (!(await isActiveParticipant(meetingId, userId))) {
+        return NextResponse.json({ error: "You are not an active participant in this meeting." }, { status: 403 });
+      }
+
+      const recipientId = Number(body.toUserId);
+      const signalType = clean(body.signalType, 20);
+      const payload = body.payload;
+
+      if (
+        !Number.isSafeInteger(recipientId) ||
+        recipientId <= 0 ||
+        recipientId === userId ||
+        !["offer", "answer", "ice"].includes(signalType) ||
+        !payload ||
+        typeof payload !== "object" ||
+        Array.isArray(payload) ||
+        JSON.stringify(payload).length > 16000
+      ) {
+        return NextResponse.json({ error: "Invalid signal or recipient." }, { status: 400 });
+      }
+
+      if (!(await isActiveParticipant(meetingId, recipientId))) {
+        return NextResponse.json({ error: "Recipient is not an active meeting participant." }, { status: 404 });
+      }
+
+      const inserted = await db.query(
+        `INSERT INTO blink_meet_signals
+           (meeting_id, from_user_id, to_user_id, signal_type, payload)
+         VALUES ($1, $2, $3, $4, $5::jsonb)
+         RETURNING id`,
+        [meetingId, userId, recipientId, signalType, JSON.stringify(payload)],
+      );
+
+      return NextResponse.json({ id: inserted.rows[0].id }, { status: 201 });
+    }
+
+    return NextResponse.json({ error: "Unknown Meet action." }, { status: 400 });
+  } catch (error) {
+    console.error("POST /api/meet:", error);
+    return NextResponse.json({ error: "Meet database operation failed. Confirm that the Meet migration has been applied." }, { status: 500 });
+  }
+}
