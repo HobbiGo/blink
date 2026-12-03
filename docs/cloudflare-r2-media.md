@@ -45,3 +45,14 @@ Run `database/migrations/20261203_create_media_assets.sql` once against the BLIN
 
 Allowed images: JPEG, PNG, WebP, GIF (up to 10 MB).
 Allowed videos: MP4, WebM (up to 100 MB). Video duration must also be checked by the client before requesting an upload; the upload API currently validates MIME type and size, not duration.
+
+## BLINK Feed attachments
+
+The Feed composer supports up to five images/videos per post. It requests signed uploads, sends each file directly to R2, confirms the object with the completion API, and sends the resulting media IDs to `POST /api/feed`.
+
+Feed attachments are linked through `feed_post_media`. Run both SQL migrations in filename order:
+
+1. `20261203_create_media_assets.sql`
+2. `20261203_create_feed_post_media.sql`
+
+The browser checks video duration metadata and blocks clips longer than 30 seconds. The API enforces MIME type and size; it does not independently decode video duration, so server-side media scanning/transcoding remains a follow-up hardening task.
