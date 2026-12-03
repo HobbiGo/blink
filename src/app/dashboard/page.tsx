@@ -58,6 +58,9 @@ export default async function DashboardPage() {
             <Link href="/assistant" className="workspace-nav-link">
               <span>✦</span> BLINK AI Assistant
             </Link>
+            <Link href="/translate" className="workspace-nav-link">
+              <span>文</span> Translate
+            </Link>
             <Link href="/account" className="workspace-nav-link">
               <span>◎</span> Personal Account
             </Link>
@@ -96,6 +99,7 @@ export default async function DashboardPage() {
               <Link href="/invitations" className="workspace-top-link">Invitations</Link>
               <Link href="/notifications" className="workspace-top-link">Notifications</Link>
               <Link href="/assistant" className="workspace-top-link">BLINK AI</Link>
+              <Link href="/translate" className="workspace-top-link">Translate</Link>
               <Link href="/account" className="workspace-top-profile">
                 <span>{initial}</span><span className="workspace-profile-name">{userName}</span>
               </Link>
@@ -187,6 +191,7 @@ export default async function DashboardPage() {
             <Link href="/feed"><span>◈</span>Feed</Link>\n            <Link href="/connect"><span>⌘</span>Connect</Link>
             <Link href="/companies"><span>▦</span>Companies</Link>
             <Link href="/assistant"><span>✦</span>AI</Link>
+            <Link href="/translate"><span>文</span>Translate</Link>
             <Link href="/account"><span>◎</span>Account</Link>
           </nav>
         </section>
