@@ -1,7 +1,327 @@
 "use client";
-import {useCallback,useEffect,useState} from "react";
-type Circle={id:string;name:string;description:string;visibility:string;membership_status:string;member_count:number};
-export default function CirclePage(){const [items,setItems]=useState<Circle[]>([]),[name,setName]=useState(""),[description,setDescription]=useState(""),[visibility,setVisibility]=useState("public"),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
-const load=useCallback(async()=>{const r=await fetch("/api/circle?q="+encodeURIComponent(query));const j=await r.json();if(r.ok)setItems(j.circles||[]);else setMessage(j.error||"Unable to load Circle.");},[query]);useEffect(()=>{void load();},[load]);
-async function act(body:Record<string,unknown>){setBusy(true);setMessage("");try{const r=await fetch("/api/circle",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();setMessage(r.ok?"Action completed.":j.error||"Action failed.");if(r.ok)await load();}catch{setMessage("Network error.");}finally{setBusy(false);}}
-return <main className="module-page"><header className="module-page-header"><a href="/dashboard">← Workspace</a><span>BLINK COMMUNITY</span><h1>Circle<span>.</span></h1><p>Find communities, join discussions, and build knowledge together.</p></header><section className="module-panel"><h2>Create a Circle</h2><form onSubmit={e=>{e.preventDefault();void act({action:"create",name,description,visibility});}}><input aria-label="Circle name" placeholder="Community name" value={name} onChange={e=>setName(e.target.value)} required minLength={3}/><textarea aria-label="Description" placeholder="What is this community about?" value={description} onChange={e=>setDescription(e.target.value)}/><select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Public</option><option value="private">Private — request to join</option></select><button disabled={busy}>Create Circle</button></form></section><section className="module-panel"><div className="module-toolbar"><h2>Discover communities</h2><input placeholder="Search Circle" value={query} onChange={e=>setQuery(e.target.value)}/></div>{items.map(c=><article className="module-list-item" key={c.id}><div><h3>{c.name}</h3><p>{c.description}</p><small>{c.visibility} · {c.member_count} members · {c.membership_status}</small></div>{c.membership_status==="none"&&<button disabled={busy} onClick={()=>void act({action:"join",circleId:c.id})}>Join</button>}</article>)}</section>{message&&<p role="status">{message}</p>}</main>}
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+
+type Circle = {
+  id: string;
+  name: string;
+  description: string;
+  visibility: "public" | "private";
+  membership_status: "none" | "pending" | "active" | "banned";
+  member_count: number;
+  role?: "owner" | "moderator" | "member" | null;
+};
+
+type CirclePost = {
+  id: string;
+  content: string;
+  created_at: string;
+  author_name: string | null;
+};
+
+type CircleMember = {
+  user_id: number;
+  role: string;
+  status: string;
+  joined_at: string | null;
+  display_name: string | null;
+};
+
+type CircleDetail = {
+  circle: Circle;
+  posts: CirclePost[];
+  canReadPosts: boolean;
+  members: CircleMember[];
+};
+
+export default function CirclePage() {
+  const [circles, setCircles] = useState<Circle[]>([]);
+  const [selected, setSelected] = useState<CircleDetail | null>(null);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [visibility, setVisibility] = useState<"public" | "private">("public");
+  const [query, setQuery] = useState("");
+  const [postContent, setPostContent] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  const loadCircles = useCallback(async () => {
+    const response = await fetch("/api/circle?q=" + encodeURIComponent(query), {
+      cache: "no-store",
+      credentials: "same-origin",
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to load Circle.");
+    setCircles(Array.isArray(data.circles) ? data.circles : []);
+  }, [query]);
+
+  const openCircle = useCallback(async (circleId: string) => {
+    const response = await fetch("/api/circle?circleId=" + encodeURIComponent(circleId), {
+      cache: "no-store",
+      credentials: "same-origin",
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to open this Circle.");
+    setSelected(data as CircleDetail);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        setLoading(true);
+        setError("");
+        await loadCircles();
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Unable to load Circle.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [loadCircles]);
+
+  async function postJson(url: string, body: Record<string, unknown>, method = "POST") {
+    const response = await fetch(url, {
+      method,
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "The action could not be completed.");
+    return data;
+  }
+
+  async function createCircle(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const data = await postJson("/api/circle", { action: "create", name, description, visibility });
+      setName("");
+      setDescription("");
+      setMessage("Circle created.");
+      await loadCircles();
+      if (data.circle?.id) await openCircle(data.circle.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to create Circle.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function joinCircle(circle: Circle) {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await postJson("/api/circle", { action: "join", circleId: circle.id });
+      setMessage(result.status === "pending" ? "Join request sent. The owner must approve it." : "You joined the Circle.");
+      await loadCircles();
+      await openCircle(circle.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to join Circle.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function publishPost(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await postJson("/api/circle", {
+        action: "post",
+        circleId: selected.circle.id,
+        content: postContent,
+      });
+      setPostContent("");
+      setMessage("Your post was published.");
+      await openCircle(selected.circle.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to publish post.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function manageMember(userId: number, action: "approve" | "ban" | "remove") {
+    if (!selected) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await postJson("/api/circle", {
+        circleId: selected.circle.id,
+        userId,
+        action,
+      }, "PATCH");
+      setMessage(action === "approve" ? "Membership approved." : action === "ban" ? "Member blocked." : "Member removed.");
+      await openCircle(selected.circle.id);
+      await loadCircles();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to manage member.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="module-page">
+      <header className="module-page-header">
+        <a href="/dashboard">← Workspace</a>
+        <span>BLINK COMMUNITY</span>
+        <h1>Circle<span>.</span></h1>
+        <p>Discover communities, request access, share knowledge, and manage your members.</p>
+      </header>
+
+      <section className="module-panel">
+        <h2>Create a Circle</h2>
+        <p>Build a public community or a private space with owner-approved membership.</p>
+        <form onSubmit={createCircle}>
+          <input
+            aria-label="Circle name"
+            placeholder="Community name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            minLength={3}
+            maxLength={120}
+            required
+          />
+          <textarea
+            aria-label="Description"
+            placeholder="What is this community about?"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            maxLength={2000}
+          />
+          <select value={visibility} onChange={(event) => setVisibility(event.target.value as "public" | "private")}>
+            <option value="public">Public — members can join</option>
+            <option value="private">Private — request to join</option>
+          </select>
+          <button disabled={busy}>Create Circle</button>
+        </form>
+      </section>
+
+      <section className="module-panel">
+        <div className="module-toolbar">
+          <div>
+            <h2>Discover communities</h2>
+            <p>Search public Circles and private Circles you have requested to join.</p>
+          </div>
+          <span className="module-chip">{circles.length} Circles</span>
+        </div>
+        <input
+          aria-label="Search Circle"
+          placeholder="Search communities"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        {loading ? <p>Loading communities…</p> : circles.length === 0 ? (
+          <p>No communities found.</p>
+        ) : circles.map((circle) => (
+          <article className="module-list-item" key={circle.id}>
+            <div>
+              <h3>{circle.name}</h3>
+              <p>{circle.description || "No description provided."}</p>
+              <small>{circle.visibility} · {circle.member_count} members · {circle.membership_status}</small>
+            </div>
+            <div className="module-toolbar">
+              <button type="button" className="module-chip" onClick={() => {
+                setError("");
+                void openCircle(circle.id).catch((err) => setError(err instanceof Error ? err.message : "Unable to open Circle."));
+              }}>Open</button>
+              {circle.membership_status === "none" && (
+                <button type="button" disabled={busy} onClick={() => void joinCircle(circle)}>
+                  {circle.visibility === "private" ? "Request to join" : "Join"}
+                </button>
+              )}
+            </div>
+          </article>
+        ))}
+      </section>
+
+      {selected && (
+        <section className="module-panel">
+          <div className="module-toolbar">
+            <div>
+              <span className="module-chip">{selected.circle.visibility} CIRCLE</span>
+              <h2>{selected.circle.name}</h2>
+              <p>{selected.circle.description}</p>
+              <small>{selected.circle.membership_status} · {selected.circle.member_count} members</small>
+            </div>
+            <button type="button" className="module-chip" onClick={() => setSelected(null)}>Close</button>
+          </div>
+
+          {!selected.canReadPosts ? (
+            <p>Your request is awaiting owner approval. Community posts will become available after you are accepted.</p>
+          ) : (
+            <>
+              {selected.circle.membership_status === "active" && (
+                <form onSubmit={publishPost}>
+                  <h3>Share with this Circle</h3>
+                  <textarea
+                    aria-label="Circle post"
+                    placeholder="Write an update or start a discussion…"
+                    value={postContent}
+                    onChange={(event) => setPostContent(event.target.value)}
+                    maxLength={5000}
+                    required
+                  />
+                  <button disabled={busy}>Publish post</button>
+                </form>
+              )}
+              <div className="module-toolbar">
+                <h3>Community discussion</h3>
+                <span className="module-chip">{selected.posts.length} posts</span>
+              </div>
+              {selected.posts.length === 0 ? <p>No posts yet. Start the discussion.</p> : selected.posts.map((post) => (
+                <article className="module-list-item" key={post.id}>
+                  <div>
+                    <p>{post.content}</p>
+                    <small>{post.author_name || "BLINK member"} · {new Date(post.created_at).toLocaleString()}</small>
+                  </div>
+                </article>
+              ))}
+            </>
+          )}
+
+          {selected.circle.role === "owner" && (
+            <div>
+              <h3>Manage members</h3>
+              {selected.members.length === 0 ? <p>No members found.</p> : selected.members.map((member) => (
+                <article className="module-list-item" key={member.user_id}>
+                  <div>
+                    <strong>{member.display_name || "BLINK member"}</strong>
+                    <p>{member.role} · {member.status}</p>
+                  </div>
+                  {member.role !== "owner" && (
+                    <div className="module-toolbar">
+                      {member.status === "pending" && (
+                        <button type="button" disabled={busy} onClick={() => void manageMember(member.user_id, "approve")}>Approve</button>
+                      )}
+                      {member.status !== "banned" && (
+                        <button type="button" className="module-chip" disabled={busy} onClick={() => void manageMember(member.user_id, "ban")}>Block</button>
+                      )}
+                      <button type="button" className="module-chip" disabled={busy} onClick={() => void manageMember(member.user_id, "remove")}>Remove</button>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {error && <p role="alert">{error}</p>}
+      {message && <p role="status">{message}</p>}
+    </main>
+  );
+}
