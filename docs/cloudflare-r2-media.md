@@ -56,3 +56,9 @@ Feed attachments are linked through `feed_post_media`. Run both SQL migrations i
 2. `20261203_create_feed_post_media.sql`
 
 The browser checks video duration metadata and blocks clips longer than 30 seconds. The API enforces MIME type and size; it does not independently decode video duration, so server-side media scanning/transcoding remains a follow-up hardening task.
+
+## Company logos
+
+Company owners and admins can upload a JPG, PNG, or WebP logo (up to 10 MB) from the Company Profile editor. The logo is uploaded to R2 under the `company` category, verified by the completion API, and saved to `companies.logo_url` when the profile is saved.
+
+Run `database/migrations/20261203_add_company_logo_url.sql` before using the company logo editor.
