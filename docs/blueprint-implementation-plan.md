@@ -31,7 +31,7 @@ This plan translates the Master Blueprint into implementation work and acceptanc
 | Company identity | Company CRUD, members, active account switching, invitations exist | Partial |
 | BLINK Feed | Published text/media posts and R2 attachment flow exist | Partial; engagement, discovery, moderation/reporting and feed ranking remain |
 | Media | R2 presigned upload and completion APIs; media metadata migrations | Foundation added; live bucket/database validation pending |
-| Connect | No dedicated Connect route/API found in inspected app tree | Not implemented |
+| Connect | `/connect`, `/api/connect`, and `user_connections` migration added on the implementation branch; discover, incoming/outgoing requests, accept/decline, cancel, accepted connections | Initial implementation added; migration and end-to-end authorization tests pending |
 | Market | No dedicated Market route/API or product schema found in inspected app tree | Not implemented |
 | Circle | No dedicated Circle route/API found | Not implemented |
 | Hub | No dedicated Hub route/API found | Not implemented |
