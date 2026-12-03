@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
-type View = "products" | "rfqs" | "my-rfqs" | "my-quotes" | "my-products";
+type View = "products" | "rfqs" | "my-rfqs" | "my-quotes" | "my-products" | "my-orders" | "supplier-orders" | "samples";
 
 type Product = {
   id: string;
@@ -31,6 +31,53 @@ type Quotation = {
   rfq_status?: string;
 };
 
+type PurchaseOrder = {
+  id: string;
+  status: string;
+  currency: string;
+  total_amount: string;
+  expected_delivery_at: string | null;
+  created_at: string;
+  buyer_company: string;
+  supplier_company: string;
+  viewer_side: "buyer" | "supplier";
+  item_count: number;
+};
+
+type OrderItem = {
+  id: string;
+  description: string;
+  quantity: number;
+  unit_price: string;
+  currency: string;
+  line_total: string;
+};
+
+type OrderHistory = {
+  id: number;
+  from_status: string | null;
+  to_status: string;
+  note: string;
+  created_at: string;
+  changed_by_name: string;
+};
+
+type SampleRequest = {
+  id: string;
+  product_id: string;
+  product_name: string;
+  quantity: number;
+  message: string;
+  sample_cost: string;
+  currency: string;
+  status: string;
+  supplier_note: string;
+  tracking_reference: string | null;
+  buyer_company: string;
+  supplier_company: string;
+  viewer_side: "buyer" | "supplier";
+};
+
 type Rfq = {
   id: string;
   title: string;
@@ -51,6 +98,9 @@ const views: { id: View; label: string }[] = [
   { id: "my-rfqs", label: "My RFQs" },
   { id: "my-quotes", label: "My Quotations" },
   { id: "my-products", label: "My Listings" },
+  { id: "my-orders", label: "Buyer Orders" },
+  { id: "supplier-orders", label: "Supplier Orders" },
+  { id: "samples", label: "Sample Requests" },
 ];
 
 function dateLabel(value?: string | null) {
@@ -64,6 +114,16 @@ export default function MarketPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [rfqs, setRfqs] = useState<Rfq[]>([]);
   const [quotations, setQuotations] = useState<Quotation[]>([]);
+  const [orders, setOrders] = useState<PurchaseOrder[]>([]);
+  const [samples, setSamples] = useState<SampleRequest[]>([]);
+  const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
+  const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
+  const [orderHistory, setOrderHistory] = useState<OrderHistory[]>([]);
+  const [sampleFor, setSampleFor] = useState("");
+  const [sampleQuantity, setSampleQuantity] = useState("1");
+  const [sampleMessage, setSampleMessage] = useState("");
+  const [trackingFor, setTrackingFor] = useState("");
+  const [trackingReference, setTrackingReference] = useState("");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -96,9 +156,17 @@ export default function MarketPage() {
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams({ view });
-      if (view === "products" || view === "rfqs") params.set("q", query);
-      const response = await fetch("/api/market?" + params.toString(), {
+      const endpoint = view === "my-orders"
+        ? "/api/market/orders?view=buyer"
+        : view === "supplier-orders"
+          ? "/api/market/orders?view=supplier"
+          : view === "samples"
+            ? "/api/market/samples"
+            : "/api/market?" + new URLSearchParams({
+                view,
+                ...((view === "products" || view === "rfqs") ? { q: query } : {}),
+              }).toString();
+      const response = await fetch(endpoint, {
         cache: "no-store",
         credentials: "same-origin",
       });
@@ -109,6 +177,10 @@ export default function MarketPage() {
         setProducts(Array.isArray(data.products) ? data.products : []);
       } else if (view === "rfqs" || view === "my-rfqs") {
         setRfqs(Array.isArray(data.rfqs) ? data.rfqs : []);
+      } else if (view === "my-orders" || view === "supplier-orders") {
+        setOrders(Array.isArray(data.orders) ? data.orders : []);
+      } else if (view === "samples") {
+        setSamples(Array.isArray(data.samples) ? data.samples : []);
       } else {
         setQuotations(Array.isArray(data.quotations) ? data.quotations : []);
       }
