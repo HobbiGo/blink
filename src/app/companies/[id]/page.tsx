@@ -539,19 +539,29 @@ export default function CompanyProfilePage() {
             </div>
           </div>
 
-          {canEdit && !editing && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditing(true);
-                setError("");
-                setMessage("");
-              }}
-              className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-500"
-            >
-              Edit Company Profile
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {canEdit && (
+              <Link
+                href={`/companies/${companyId}/members`}
+                className="rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-5 py-3 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-300/20"
+              >
+                Manage Members
+              </Link>
+            )}
+            {canEdit && !editing && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(true);
+                  setError("");
+                  setMessage("");
+                }}
+                className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-500"
+              >
+                Edit Company Profile
+              </button>
+            )}
+          </div>
 
           {!canEdit && (
             <span className="text-xs text-gray-500">
