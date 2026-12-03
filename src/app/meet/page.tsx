@@ -45,7 +45,7 @@ export default function MeetPage() {
   const after = useRef(0);
   const polling = useRef(false);
 
-  async function api(body: Record<string, unknown>) {
+  const api = useCallback(async (body: Record<string, unknown>) => {
     const response = await fetch("/api/meet", {
       method: "POST",
       credentials: "same-origin",
@@ -55,9 +55,9 @@ export default function MeetPage() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Meet request failed.");
     return data;
-  }
+  }, []);
 
-  async function signal(to: number, type: string, payload: unknown) {
+  const signal = useCallback(async (to: number, type: string, payload: unknown) => {
     if (room) {
       await api({
         action: "signal",
@@ -67,9 +67,9 @@ export default function MeetPage() {
         payload,
       });
     }
-  }
+  }, [api, room]);
 
-  function makePeer(id: number) {
+  const makePeer = useCallback((id: number) => {
     const existing = pcs.current.get(id);
     if (existing || !stream.current) return existing || null;
 
@@ -102,7 +102,7 @@ export default function MeetPage() {
 
     pcs.current.set(id, pc);
     return pc;
-  }
+  }, [signal]);
 
   const stopLocalMedia = useCallback(() => {
     screenStream.current?.getTracks().forEach((track) => track.stop());
@@ -235,7 +235,7 @@ export default function MeetPage() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [room, me]);
+  }, [room, me, makePeer, signal]);
 
   useEffect(() => {
     return () => {
