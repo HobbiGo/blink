@@ -270,11 +270,11 @@ export default function MarketPage() {
     }
   }
 
-  async function openOrder(order: PurchaseOrder) {
+  async function openOrderById(orderId: string) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/market/orders?orderId=" + encodeURIComponent(order.id), {
+      const response = await fetch("/api/market/orders?orderId=" + encodeURIComponent(orderId), {
         credentials: "same-origin",
         cache: "no-store",
       });
@@ -290,6 +290,10 @@ export default function MarketPage() {
     }
   }
 
+  async function openOrder(order: PurchaseOrder) {
+    await openOrderById(order.id);
+  }
+
   async function createSampleRequest(event: FormEvent<HTMLFormElement>, productId: string) {
     event.preventDefault();
     const ok = await sampleAction({ productId, quantity: sampleQuantity, message: sampleMessage }, "POST");
@@ -299,6 +303,15 @@ export default function MarketPage() {
       setSampleMessage("");
     }
   }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedView = params.get("view") as View | null;
+    const allowedViews: View[] = ["products","rfqs","my-rfqs","my-quotes","my-products","my-orders","supplier-orders","orders","samples"];
+    if (requestedView && allowedViews.includes(requestedView)) setView(requestedView);
+    const orderId = params.get("orderId");
+    if (orderId) void openOrderById(orderId);
+  }, []);
 
   async function createProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
