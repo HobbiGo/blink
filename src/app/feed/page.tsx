@@ -32,6 +32,14 @@ type Destination = {
   company_name?: string | null;
 };
 
+type FeedMedia = {
+  id: string;
+  url: string;
+  type: "image" | "video";
+  mimeType: string;
+  sizeBytes: number;
+};
+
 type FeedPost = {
   id: string | number;
   author_id: number;
@@ -46,6 +54,7 @@ type FeedPost = {
   author_name: string | null;
   publisher_company_name: string | null;
   destinations: Destination[];
+  media: FeedMedia[];
 };
 
 type FeedResponse = {
@@ -112,6 +121,7 @@ export default function FeedPage() {
     useState("");
 
   const [content, setContent] = useState("");
+  const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [includePublic, setIncludePublic] = useState(true);
   const [guidelinesAccepted, setGuidelinesAccepted] =
     useState(false);
@@ -331,6 +341,7 @@ export default function FeedPage() {
       setMessage("Account switched successfully.");
 
       setContent("");
+      setMediaFiles([]);
       setGuidelinesAccepted(false);
 
       await loadFeed();
@@ -352,8 +363,8 @@ export default function FeedPage() {
 
     const cleanContent = content.trim();
 
-    if (!cleanContent) {
-      setError("Please write something before publishing.");
+    if (!cleanContent && mediaFiles.length === 0) {
+      setError("Write a post or attach at least one photo or video.");
       return;
     }
 
@@ -385,6 +396,54 @@ export default function FeedPage() {
       setError("");
       setMessage("");
 
+      const uploadedMediaIds: string[] = [];
+
+      for (const file of mediaFiles) {
+        const prepareResponse = await fetch("/api/media/upload", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fileName: file.name,
+            mimeType: file.type,
+            sizeBytes: file.size,
+            category: "feed",
+          }),
+        });
+        const prepareData = await prepareResponse.json();
+        if (!prepareResponse.ok || !prepareData.success || !prepareData.upload) {
+          throw new Error(prepareData.error || "Unable to prepare media upload.");
+        }
+
+        const putResponse = await fetch(prepareData.upload.uploadUrl, {
+          method: "PUT",
+          headers: prepareData.upload.headers,
+          body: file,
+        });
+        if (!putResponse.ok) {
+          throw new Error("A media file could not be uploaded to storage.");
+        }
+
+        const completeResponse = await fetch("/api/media/complete", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mediaId: prepareData.upload.mediaId,
+            objectKey: prepareData.upload.objectKey,
+            fileName: file.name,
+            mimeType: file.type,
+            sizeBytes: file.size,
+            category: "feed",
+          }),
+        });
+        const completeData = await completeResponse.json();
+        if (!completeResponse.ok || !completeData.success) {
+          throw new Error(completeData.error || "Unable to verify uploaded media.");
+        }
+        uploadedMediaIds.push(completeData.media.id);
+      }
+
       const response = await fetch("/api/feed", {
         method: "POST",
         credentials: "same-origin",
@@ -395,6 +454,7 @@ export default function FeedPage() {
           content: cleanContent,
           publisherType: accountType,
           destinations,
+          mediaIds: uploadedMediaIds,
         }),
       });
 
@@ -407,6 +467,7 @@ export default function FeedPage() {
       }
 
       setContent("");
+      setMediaFiles([]);
       setGuidelinesAccepted(false);
       setMessage("Your post has been published.");
 
@@ -677,6 +738,84 @@ export default function FeedPage() {
                 {content.length}/5000
               </div>
 
+              <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.025] p-4">
+                <label htmlFor="feed-media" className="block text-xs font-bold text-slate-200">
+                  Add photos or videos
+                </label>
+                <p className="mt-1 text-[11px] leading-5 text-slate-500">
+                  Up to 5 files. Images up to 10 MB; videos up to 100 MB and 30 seconds.
+                </p>
+                <input
+                  id="feed-media"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                  multiple
+                  disabled={publishing}
+                  onChange={async (event) => {
+                    const selected = Array.from(event.target.files || []);
+                    event.target.value = "";
+                    if (selected.length + mediaFiles.length > 5) {
+                      setError("You can attach up to 5 media files.");
+                      return;
+                    }
+                    for (const file of selected) {
+                      const isImage = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type);
+                      const isVideo = ["video/mp4", "video/webm"].includes(file.type);
+                      if (!isImage && !isVideo) {
+                        setError("Only JPG, PNG, WebP, GIF, MP4, and WebM are supported.");
+                        return;
+                      }
+                      if (file.size > (isImage ? 10 : 100) * 1024 * 1024) {
+                        setError(isImage ? "Each image must be 10 MB or smaller." : "Each video must be 100 MB or smaller.");
+                        return;
+                      }
+                      if (isVideo) {
+                        const objectUrl = URL.createObjectURL(file);
+                        let duration = 0;
+                        try {
+                          duration = await new Promise<number>((resolve, reject) => {
+                            const video = document.createElement("video");
+                            video.preload = "metadata";
+                            video.onloadedmetadata = () => resolve(video.duration);
+                            video.onerror = () => reject(new Error("Unable to read video metadata."));
+                            video.src = objectUrl;
+                          });
+                        } catch {
+                          URL.revokeObjectURL(objectUrl);
+                          setError("Unable to read the selected video.");
+                          return;
+                        }
+                        URL.revokeObjectURL(objectUrl);
+                        if (!Number.isFinite(duration) || duration > 30) {
+                          setError("BLINK Feed videos must be 30 seconds or shorter.");
+                          return;
+                        }
+                      }
+                    }
+                    setMediaFiles((current) => [...current, ...selected]);
+                    setError("");
+                  }}
+                  className="mt-3 block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-500/15 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blue-200 hover:file:bg-blue-500/25"
+                />
+                {mediaFiles.length > 0 && (
+                  <ul className="mt-3 space-y-2">
+                    {mediaFiles.map((file, index) => (
+                      <li key={file.name + file.size + index} className="flex items-center justify-between gap-3 rounded-lg bg-black/20 px-3 py-2 text-xs">
+                        <span className="min-w-0 truncate text-slate-300">{file.name}</span>
+                        <button
+                          type="button"
+                          disabled={publishing}
+                          onClick={() => setMediaFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                          className="shrink-0 text-red-300 hover:text-red-200"
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
               {/* DESTINATIONS */}
               <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.025] p-4">
                 <p className="mb-3 text-xs font-bold text-slate-300">
@@ -746,7 +885,7 @@ export default function FeedPage() {
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[11px] text-slate-500">
-                  Text post · Published immediately
+                  Text, photo or video · Published immediately
                 </p>
 
                 <button
@@ -754,7 +893,7 @@ export default function FeedPage() {
                   disabled={
                     publishing ||
                     switchingAccount ||
-                    !content.trim() ||
+                    (!content.trim() && mediaFiles.length === 0) ||
                     !guidelinesAccepted
                   }
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-blue-300/30 bg-gradient-to-r from-blue-600 to-blue-500 px-6 text-sm font-bold text-white shadow-lg shadow-blue-900/20 transition hover:-translate-y-0.5 hover:from-blue-500 hover:to-blue-400 disabled:cursor-not-allowed disabled:opacity-40"
@@ -882,6 +1021,22 @@ export default function FeedPage() {
                           {post.content}
                         </p>
                       </div>
+
+                      {/* MEDIA ATTACHMENTS */}
+                      {Array.isArray(post.media) && post.media.length > 0 && (
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                          {post.media.map((media) => (
+                            <div key={media.id} className="overflow-hidden rounded-xl border border-white/10 bg-black/20">
+                              {media.type === "video" ? (
+                                <video src={media.url} controls playsInline preload="metadata" className="max-h-[420px] w-full bg-black object-contain" />
+                              ) : (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={media.url} alt="BLINK Feed attachment" loading="lazy" className="max-h-[420px] w-full object-contain" />
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
 
                       {/* DESTINATIONS */}
                       {Array.isArray(post.destinations) &&
