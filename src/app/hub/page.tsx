@@ -416,7 +416,7 @@ export default function HubPage() {
                 </div>
                 <div className="module-toolbar">
                   <span className="module-chip">{member.role}</span>
-                  {["owner", "admin"].includes(selectedHubRole) && member.role !== "owner" && member.user_id !== hubs.find((hub) => hub.id === selectedHub)?.id && (
+                  {["owner", "admin"].includes(selectedHubRole) && member.role !== "owner" && (
                     <button type="button" className="module-chip" disabled={busy} onClick={() => void removeMember(member.user_id)}>Remove</button>
                   )}
                 </div>
