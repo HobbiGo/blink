@@ -210,7 +210,10 @@ export async function PATCH(request:NextRequest) {
         }
         trackingReference=clean(body.trackingReference,160);
         supplierNote=clean(body.supplierNote,2000);
-        if(!trackingReference)return NextResponse.json({error:"Enter the shipment tracking reference before marking the sample as shipped."},{status:400});
+        if(!trackingReference){
+          await client.query("ROLLBACK");
+          return NextResponse.json({error:"Enter the shipment tracking reference before marking the sample as shipped."},{status:400});
+        }
         nextStatus="shipped";
         note="Supplier marked the sample as shipped and provided a tracking reference.";
         notifyCompanyId=row.buyer_company_id;
