@@ -10,7 +10,7 @@ const destinations = [
   { title: "BLINK Connect", eyebrow: "NETWORK", description: "Discover professionals and manage your connection requests.", icon: "⌘", href: "/connect", number: "03", accent: "cyan", status: "available" },
   { title: "BLINK Circle", eyebrow: "COMMUNITIES", description: "Join public and private communities and share knowledge.", icon: "◎", href: "/circle", number: "04", accent: "violet", status: "available" },
   { title: "BLINK Hub", eyebrow: "COLLABORATION", description: "Create shared workspaces, projects, member invitations, and team tasks.", icon: "▦", href: "/hub", number: "05", accent: "amber", status: "available" },
-  { title: "BLINK Chat", eyebrow: "MESSAGING", description: "Direct and group conversations for your business network.", icon: "✉", href: null, number: "06", accent: "blue", status: "in development" },
+  { title: "BLINK Chat", eyebrow: "MESSAGING", description: "Direct, group, and company conversations with message reactions and safety controls.", icon: "✉", href: "/chat", number: "06", accent: "blue", status: "available" },
   { title: "BLINK Meet", eyebrow: "VIDEO CONFERENCING", description: "Host or join real-time video meetings with up to 10 participants.", icon: "◉", href: "/meet", number: "07", accent: "blue", status: "available" },
   { title: "BLINK Ads", eyebrow: "GROWTH & PROMOTION", description: "Plan scheduled advertising and product-promotion campaigns.", icon: "✦", href: null, number: "08", accent: "violet", status: "in development" },
   { title: "BLINK Logistics", eyebrow: "SHIPPING & TRACKING", description: "Coordinate shipping, carrier services, and delivery tracking.", icon: "⇢", href: null, number: "09", accent: "cyan", status: "in development" },
@@ -47,6 +47,7 @@ export default async function DashboardPage() {
             <Link href="/circle" className="workspace-nav-link"><span>◎</span> Circle</Link>
             <Link href="/hub" className="workspace-nav-link"><span>▦</span> Hub</Link>
             <Link href="/meet" className="workspace-nav-link"><span>◉</span> Meet</Link>
+            <Link href="/chat" className="workspace-nav-link"><span>✉</span> Chat</Link>
             <Link href="/connect" className="workspace-nav-link">
               <span>⌘</span> BLINK Connect
             </Link>
@@ -129,7 +130,7 @@ export default async function DashboardPage() {
                   <p>YOUR BLINK ACCESS</p>
                   <h2>Workspace shortcuts</h2>
                 </div>
-                <span>10 FIRST-CLASS MODULES · 6 AVAILABLE</span>
+                <span>10 FIRST-CLASS MODULES · 7 AVAILABLE</span>
               </div>
 
               <div className="workspace-destination-grid">
