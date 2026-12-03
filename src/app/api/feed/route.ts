@@ -66,6 +66,14 @@ export async function GET() {
         u.name AS author_name,
         publisher.company_name AS publisher_company_name,
 
+        (SELECT COUNT(*)::int FROM feed_likes l WHERE l.post_id = p.id) AS like_count,
+        (SELECT COUNT(*)::int FROM feed_comments c WHERE c.post_id = p.id AND c.status = 'active') AS comment_count,
+        (SELECT COUNT(*)::int FROM feed_shares s WHERE s.post_id = p.id) AS share_count,
+        EXISTS (
+          SELECT 1 FROM feed_likes l
+          WHERE l.post_id = p.id AND l.user_id = $1
+        ) AS viewer_liked,
+
         COALESCE(
           (
             SELECT json_agg(
