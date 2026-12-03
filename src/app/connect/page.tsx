@@ -53,6 +53,13 @@ export default function ConnectPage() {
   }, []);
 
   useEffect(() => {
+    const requestedView = new URLSearchParams(window.location.search).get("view");
+    if (requestedView === "incoming" || requestedView === "outgoing" || requestedView === "connections" || requestedView === "discover") {
+      setView(requestedView);
+    }
+  }, []);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => load(view, query), 250);
     return () => window.clearTimeout(timer);
   }, [view, query, load]);
