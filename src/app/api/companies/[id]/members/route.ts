@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 
@@ -289,6 +290,27 @@ export async function POST(
          created_at`,
       [companyId, target.id, requestedRole, userId]
     );
+
+    try {
+      const companyResult = await db.query(
+        "SELECT company_name FROM companies WHERE id = $1 LIMIT 1",
+        [companyId]
+      );
+      const companyName = companyResult.rows[0]?.company_name || "a company";
+      await createNotification({
+        recipientId: Number(target.id),
+        actorId: userId,
+        eventType: "company.invitation_received",
+        title: "Company invitation received",
+        body: "You have been invited to join " + companyName + ".",
+        actionUrl: "/invitations",
+        entityType: "company",
+        entityId: companyId,
+        idempotencyKey: "company-invitation:" + String(result.rows[0].id),
+      });
+    } catch (notificationError) {
+      console.error("Company invitation notification:", notificationError);
+    }
 
     return NextResponse.json(
       {
