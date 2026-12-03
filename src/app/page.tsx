@@ -3,7 +3,7 @@ import { auth, signOut } from "@/lib/auth";
 
 const modules = [
   {
-    name: "BLINK Feed",
+    name: "BLINK Business Feed",
     category: "DISCOVER",
     description: "Discover global business news, insights, updates, and opportunities.",
     icon: "◈",
@@ -18,7 +18,7 @@ const modules = [
     icon: "◇",
     color: "cyan",
     number: "02",
-    href: null,
+    href: "/market",
   },
   {
     name: "BLINK Connect",
@@ -36,7 +36,7 @@ const modules = [
     icon: "◎",
     color: "pink",
     number: "04",
-    href: null,
+    href: "/circle",
   },
   {
     name: "BLINK Hub",
@@ -45,7 +45,7 @@ const modules = [
     icon: "▦",
     color: "orange",
     number: "05",
-    href: null,
+    href: "/hub",
   },
   {
     name: "BLINK Chat",

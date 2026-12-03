@@ -15,12 +15,39 @@ const destinations = [
     accent: "blue",
   },
   {
+    title: "BLINK Market",
+    eyebrow: "GLOBAL TRADE",
+    description: "Discover products, publish listings, and exchange RFQs with suppliers.",
+    icon: "◇",
+    href: "/market",
+    number: "02",
+    accent: "cyan",
+  },
+  {
+    title: "BLINK Circle",
+    eyebrow: "COMMUNITIES",
+    description: "Join public and private communities and share knowledge.",
+    icon: "◎",
+    href: "/circle",
+    number: "03",
+    accent: "violet",
+  },
+  {
+    title: "BLINK Hub",
+    eyebrow: "COLLABORATION",
+    description: "Create shared workspaces, projects, and team tasks.",
+    icon: "▦",
+    href: "/hub",
+    number: "04",
+    accent: "amber",
+  },
+  {
     title: "BLINK Connect",
     eyebrow: "NETWORK",
     description: "Discover professionals and manage your connection requests.",
     icon: "⌘",
     href: "/connect",
-    number: "02",
+    number: "05",
     accent: "cyan",
   },
   {
@@ -29,7 +56,7 @@ const destinations = [
     description: "Manage your personal profile, public details, and account visibility.",
     icon: "◎",
     href: "/account",
-    number: "03",
+    number: "06",
     accent: "violet",
   },
   {
@@ -38,7 +65,7 @@ const destinations = [
     description: "Manage company profiles, switch workspaces, and access memberships.",
     icon: "▦",
     href: "/companies",
-    number: "04",
+    number: "07",
     accent: "amber",
   },
   {
@@ -47,7 +74,7 @@ const destinations = [
     description: "Review company invitations and manage requests sent to your account.",
     icon: "✉",
     href: "/invitations",
-    number: "05",
+    number: "08",
     accent: "blue",
   },
   {
@@ -56,7 +83,7 @@ const destinations = [
     description: "Keep up with connection requests and important workspace activity.",
     icon: "◉",
     href: "/notifications",
-    number: "06",
+    number: "09",
     accent: "cyan",
   },
 ];
@@ -85,8 +112,11 @@ export default async function DashboardPage() {
               <span>⌂</span> Overview
             </Link>
             <Link href="/feed" className="workspace-nav-link">
-              <span>◈</span> BLINK Feed
+              <span>◈</span> Business Feed
             </Link>
+            <Link href="/market" className="workspace-nav-link"><span>◇</span> Market</Link>
+            <Link href="/circle" className="workspace-nav-link"><span>◎</span> Circle</Link>
+            <Link href="/hub" className="workspace-nav-link"><span>▦</span> Hub</Link>
             <Link href="/connect" className="workspace-nav-link">
               <span>⌘</span> BLINK Connect
             </Link>
