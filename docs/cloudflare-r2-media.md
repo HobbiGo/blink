@@ -34,7 +34,7 @@ Example shape (replace the origins with the exact BLINK origins):
 
 ## Database
 
-Before enabling uploads, apply all three migrations to the BLINK Neon database in this exact order:\n\n1. `database/migrations/20261203_create_media_assets.sql`\n2. `database/migrations/20261203_create_feed_post_media.sql`\n3. `database/migrations/20261203_add_company_logo_url.sql`\n4. `database/migrations/20261203_create_user_connections.sql`
+Before enabling uploads, apply the media and related schema migrations to the BLINK Neon database in this exact order:\n\n1. `database/migrations/20261203_create_media_assets.sql`\n2. `database/migrations/20261203_create_feed_post_media.sql`\n3. `database/migrations/20261203_add_company_logo_url.sql`\n4. `database/migrations/20261203_create_user_connections.sql`
 
 ## Upload flow
 
