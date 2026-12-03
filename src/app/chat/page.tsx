@@ -132,7 +132,7 @@ export default function ChatPage() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [selectedId, loadMessages]);
+  }, [selectedId, loadMessages, loadConversations]);
 
   async function postAction(body: Record<string, unknown>, method: "POST" | "PATCH" = "POST") {
     const response = await fetch("/api/chat", {
