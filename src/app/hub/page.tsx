@@ -10,6 +10,14 @@ type Hub = {
   member_count: number;
 };
 
+type HubInvitation = {
+  id: string;
+  hub_id: string;
+  hub_name: string;
+  inviter_name: string;
+  created_at: string;
+};
+
 type HubMember = {
   user_id: number;
   role: string;
@@ -44,6 +52,8 @@ const statusLabel: Record<Task["status"], string> = {
 
 export default function HubPage() {
   const [hubs, setHubs] = useState<Hub[]>([]);
+  const [invitations, setInvitations] = useState<HubInvitation[]>([]);
+  const [inviteUsername, setInviteUsername] = useState("");
   const [selectedHub, setSelectedHub] = useState("");
   const [projects, setProjects] = useState<Project[]>([]);
   const [members, setMembers] = useState<HubMember[]>([]);
@@ -74,6 +84,11 @@ export default function HubPage() {
     }
     return data;
   }, []);
+
+  const loadInvitations = useCallback(async () => {
+    const data = await request("/api/hub?view=invitations");
+    setInvitations(Array.isArray(data.invitations) ? data.invitations : []);
+  }, [request]);
 
   const loadHubs = useCallback(async () => {
     const data = await request("/api/hub");
@@ -120,10 +135,14 @@ export default function HubPage() {
       try {
         setLoading(true);
         setError("");
-        const data = await request("/api/hub");
+        const [data, invitationData] = await Promise.all([
+          request("/api/hub"),
+          request("/api/hub?view=invitations"),
+        ]);
         if (!active) return;
         const rows: Hub[] = Array.isArray(data.hubs) ? data.hubs : [];
         setHubs(rows);
+        setInvitations(Array.isArray(invitationData.invitations) ? invitationData.invitations : []);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Unable to load Hub.");
       } finally {
@@ -167,6 +186,10 @@ export default function HubPage() {
         setSelectedProject(data.project.id);
         setMessage("Project created.");
         await loadProjects();
+      } else if (body.action === "inviteMember") {
+        setInviteUsername("");
+        setMessage("Hub invitation sent.");
+        await loadInvitations();
       } else if (body.action === "createTask") {
         setTaskTitle("");
         setTaskDescription("");
@@ -178,6 +201,25 @@ export default function HubPage() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function respondInvitation(invitationId: string, decision: "accept" | "decline") {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await request("/api/hub", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "respondInvitation", invitationId, decision }),
+      });
+      setMessage(decision === "accept" ? "You joined the workspace." : "Invitation declined.");
+      await Promise.all([loadInvitations(), loadHubs()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to respond to invitation.");
     } finally {
       setBusy(false);
     }
@@ -246,6 +288,29 @@ export default function HubPage() {
       <section className="module-panel">
         <div className="module-toolbar">
           <div>
+            <h2>Incoming invitations</h2>
+            <p>Invitations are sent to your BLINK user account, regardless of active account type.</p>
+          </div>
+          <span className="module-chip">{invitations.length} pending</span>
+        </div>
+        {invitations.length === 0 ? <p>No pending Hub invitations.</p> : invitations.map((invitation) => (
+          <article className="module-list-item" key={invitation.id}>
+            <div>
+              <h3>{invitation.hub_name}</h3>
+              <p>Invited by {invitation.inviter_name}</p>
+              <small>{new Date(invitation.created_at).toLocaleString()}</small>
+            </div>
+            <div className="module-toolbar">
+              <button type="button" disabled={busy} onClick={() => void respondInvitation(invitation.id, "accept")}>Accept</button>
+              <button type="button" className="module-chip" disabled={busy} onClick={() => void respondInvitation(invitation.id, "decline")}>Decline</button>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <section className="module-panel">
+        <div className="module-toolbar">
+          <div>
             <h2>Your workspaces</h2>
             <p>Select a workspace to manage its projects.</p>
           </div>
@@ -303,6 +368,19 @@ export default function HubPage() {
               </article>
             ))}
           </div>
+          {["owner", "admin"].includes(selectedHubRole) && (
+            <form onSubmit={(event) => {
+              event.preventDefault();
+              void submit({ action: "inviteMember", hubId: selectedHub, username: inviteUsername });
+            }}>
+              <h3>Invite a BLINK member</h3>
+              <p>Enter the member's exact BLINK username. They can accept or decline from their Hub page.</p>
+              <div className="module-inline-fields">
+                <input aria-label="BLINK username" placeholder="Member username" value={inviteUsername} onChange={(event) => setInviteUsername(event.target.value)} minLength={3} maxLength={30} required />
+                <button disabled={busy}>Send invitation</button>
+              </div>
+            </form>
+          )}
 
           <h3>Create project</h3>
           <form onSubmit={(event) => {
