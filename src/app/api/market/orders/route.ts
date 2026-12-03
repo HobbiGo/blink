@@ -171,7 +171,7 @@ export async function POST(request:NextRequest) {
       await client.query(
         `INSERT INTO blink_purchase_order_items(order_id,product_id,description,quantity,unit_price,currency,line_total)
          VALUES($1,$2,$3,$4,$5,$6,($5::numeric*$4::int))`,
-        [orderId,row.product_id,row.title+" — "+row.requirements,row.quantity,row.unit_price,row.currency],
+        [orderId,row.product_id,row.title+" — "+(row.requirements||""),row.quantity,row.unit_price,row.currency],
       );
       await client.query(
         "INSERT INTO blink_order_status_history(order_id,changed_by,from_status,to_status,note) VALUES($1,$2,NULL,'pending_supplier_confirmation','Purchase order created from accepted quotation.')",
