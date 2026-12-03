@@ -100,6 +100,7 @@ export async function GET(request: NextRequest) {
 
     if (view === "my-products") {
       if (!company) return NextResponse.json({ products: [] });
+      await expireListings();
       const result = await db.query(
         `SELECT id, name, description, category, price, currency, moq,
                 stock_quantity, status, listing_expires_at, created_at
@@ -258,6 +259,18 @@ export async function POST(request: NextRequest) {
       const productId = body.productId ? text(body.productId, 36) : null;
       if (productId && !/^[0-9a-f-]{36}$/i.test(productId)) {
         return NextResponse.json({ error: "Invalid product reference." }, { status: 400 });
+      }
+
+      if (productId) {
+        const linkedProduct = await db.query(
+          `SELECT id FROM blink_products
+           WHERE id = $1 AND status = 'published'
+             AND (listing_expires_at IS NULL OR listing_expires_at > NOW())`,
+          [productId],
+        );
+        if (!linkedProduct.rows[0]) {
+          return NextResponse.json({ error: "The selected product listing is not available." }, { status: 404 });
+        }
       }
 
       const result = await db.query(
