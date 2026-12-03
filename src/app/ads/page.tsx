@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 
 type Product = {
   id: string;
@@ -69,7 +69,7 @@ export default function AdsPage() {
     return new Date(start.getTime() + days * 24 * 60 * 60 * 1000).toLocaleString();
   }, [startsAt,durationDays]);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -87,9 +87,9 @@ export default function AdsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   async function uploadCreative(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] || null;
@@ -281,7 +281,10 @@ export default function AdsPage() {
               <span className="module-chip">Ready</span>
             </div>
           )}
-          {creativeUrl && creativeType === "image" && <img src={creativeUrl} alt="Uploaded campaign creative preview" className="max-h-48 rounded-xl object-contain" />}
+          {creativeUrl && creativeType === "image" && <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={creativeUrl} alt="Uploaded campaign creative preview" className="max-h-48 rounded-xl object-contain" />
+          </>}
           <input aria-label="Destination URL" type="url" placeholder="Destination URL (optional)" value={destinationUrl} onChange={(event) => setDestinationUrl(event.target.value)} maxLength={1000} />
           <div className="module-inline-fields">
             <select aria-label="Campaign duration" value={durationDays} onChange={(event) => setDurationDays(event.target.value)}>
@@ -323,7 +326,10 @@ export default function AdsPage() {
         ) : campaigns.map((campaign) => (
           <article className="module-list-item" key={campaign.id}>
             <div className="flex min-w-0 gap-3">
-              {campaign.creative_type === "image" && campaign.creative_url && <img src={campaign.creative_url} alt="" className="h-16 w-16 rounded-lg object-cover" />}
+              {campaign.creative_type === "image" && campaign.creative_url && <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={campaign.creative_url} alt="" className="h-16 w-16 rounded-lg object-cover" />
+              </>}
               <div className="min-w-0">
                 <h3>{campaign.name}</h3>
                 <p>{campaign.headline}</p>
