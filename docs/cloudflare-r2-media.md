@@ -34,7 +34,7 @@ Example shape (replace the origins with the exact BLINK origins):
 
 ## Database
 
-Before enabling uploads, apply all three migrations to the BLINK Neon database in this exact order:\n\n1. `database/migrations/20261203_create_media_assets.sql`\n2. `database/migrations/20261203_create_feed_post_media.sql`\n3. `database/migrations/20261203_add_company_logo_url.sql`
+Before enabling uploads, apply all three migrations to the BLINK Neon database in this exact order:\n\n1. `database/migrations/20261203_create_media_assets.sql`\n2. `database/migrations/20261203_create_feed_post_media.sql`\n3. `database/migrations/20261203_add_company_logo_url.sql`\n4. `database/migrations/20261203_create_user_connections.sql`
 
 ## Upload flow
 
@@ -50,7 +50,7 @@ Allowed videos: MP4, WebM (up to 100 MB). Video duration must also be checked by
 
 The Feed composer supports up to five images/videos per post. It requests signed uploads, sends each file directly to R2, confirms the object with the completion API, and sends the resulting media IDs to `POST /api/feed`.
 
-Feed attachments are linked through `feed_post_media`. Run both SQL migrations in filename order:
+Feed attachments are linked through `feed_post_media`. Run the Feed attachment migration after the media assets migration:
 
 1. `20261203_create_media_assets.sql`
 2. `20261203_create_feed_post_media.sql`
