@@ -125,9 +125,10 @@ export async function POST(request:NextRequest) {
     }
 
     const product=await db.query(
-      `SELECT id,company_id FROM blink_products
-       WHERE id=$1 AND status='published'
-         AND (listing_expires_at IS NULL OR listing_expires_at>NOW())`,
+      `SELECT p.id,p.company_id FROM blink_products p
+       JOIN companies supplier ON supplier.id=p.company_id AND supplier.status='active'
+       WHERE p.id=$1 AND p.status='published'
+         AND (p.listing_expires_at IS NULL OR p.listing_expires_at>NOW())`,
       [productId],
     );
     if(!product.rows[0])return NextResponse.json({error:"Product listing is unavailable."},{status:404});
