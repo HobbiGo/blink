@@ -5,96 +5,16 @@ import Link from "next/link";
 export const runtime = "nodejs";
 
 const destinations = [
-  {
-    title: "BLINK Business Feed",
-    eyebrow: "DISCOVER & CONNECT",
-    description: "Explore business updates, share insights, and join conversations.",
-    icon: "◈",
-    href: "/feed",
-    number: "01",
-    accent: "blue",
-  },
-  {
-    title: "BLINK Market",
-    eyebrow: "GLOBAL TRADE",
-    description: "Discover products, publish listings, and exchange RFQs with suppliers.",
-    icon: "◇",
-    href: "/market",
-    number: "02",
-    accent: "cyan",
-  },
-  {
-    title: "BLINK Circle",
-    eyebrow: "COMMUNITIES",
-    description: "Join public and private communities and share knowledge.",
-    icon: "◎",
-    href: "/circle",
-    number: "03",
-    accent: "violet",
-  },
-  {
-    title: "BLINK Hub",
-    eyebrow: "COLLABORATION",
-    description: "Create shared workspaces, projects, and team tasks.",
-    icon: "▦",
-    href: "/hub",
-    number: "04",
-    accent: "amber",
-  },
-  {
-    title: "BLINK Meet",
-    eyebrow: "VIDEO CONFERENCING",
-    description: "Host or join real-time video meetings with up to 10 participants.",
-    icon: "◉",
-    href: "/meet",
-    number: "05",
-    accent: "blue",
-  },
-  {
-    title: "BLINK Connect",
-    eyebrow: "NETWORK",
-    description: "Discover professionals and manage your connection requests.",
-    icon: "⌘",
-    href: "/connect",
-    number: "06",
-    accent: "cyan",
-  },
-  {
-    title: "Personal Account",
-    eyebrow: "YOUR IDENTITY",
-    description: "Manage your personal profile, public details, and account visibility.",
-    icon: "◎",
-    href: "/account",
-    number: "07",
-    accent: "violet",
-  },
-  {
-    title: "Company Accounts",
-    eyebrow: "BUSINESS WORKSPACE",
-    description: "Manage company profiles, switch workspaces, and access memberships.",
-    icon: "▦",
-    href: "/companies",
-    number: "08",
-    accent: "amber",
-  },
-  {
-    title: "Invitations",
-    eyebrow: "TEAM ACCESS",
-    description: "Review company invitations and manage requests sent to your account.",
-    icon: "✉",
-    href: "/invitations",
-    number: "09",
-    accent: "blue",
-  },
-  {
-    title: "Notifications",
-    eyebrow: "ACTIVITY CENTER",
-    description: "Keep up with connection requests and important workspace activity.",
-    icon: "◉",
-    href: "/notifications",
-    number: "10",
-    accent: "cyan",
-  },
+  { title: "BLINK Business Feed", eyebrow: "DISCOVER & CONNECT", description: "Explore business updates, share insights, and join conversations.", icon: "◈", href: "/feed", number: "01", accent: "blue", status: "available" },
+  { title: "BLINK Market", eyebrow: "GLOBAL TRADE", description: "Discover products, publish listings, and exchange RFQs with suppliers.", icon: "◇", href: "/market", number: "02", accent: "cyan", status: "available" },
+  { title: "BLINK Connect", eyebrow: "NETWORK", description: "Discover professionals and manage your connection requests.", icon: "⌘", href: "/connect", number: "03", accent: "cyan", status: "available" },
+  { title: "BLINK Circle", eyebrow: "COMMUNITIES", description: "Join public and private communities and share knowledge.", icon: "◎", href: "/circle", number: "04", accent: "violet", status: "available" },
+  { title: "BLINK Hub", eyebrow: "COLLABORATION", description: "Create shared workspaces, projects, member invitations, and team tasks.", icon: "▦", href: "/hub", number: "05", accent: "amber", status: "available" },
+  { title: "BLINK Chat", eyebrow: "MESSAGING", description: "Direct and group conversations for your business network.", icon: "✉", href: null, number: "06", accent: "blue", status: "in development" },
+  { title: "BLINK Meet", eyebrow: "VIDEO CONFERENCING", description: "Host or join real-time video meetings with up to 10 participants.", icon: "◉", href: "/meet", number: "07", accent: "blue", status: "available" },
+  { title: "BLINK Ads", eyebrow: "GROWTH & PROMOTION", description: "Plan scheduled advertising and product-promotion campaigns.", icon: "✦", href: null, number: "08", accent: "violet", status: "in development" },
+  { title: "BLINK Logistics", eyebrow: "SHIPPING & TRACKING", description: "Coordinate shipping, carrier services, and delivery tracking.", icon: "⇢", href: null, number: "09", accent: "cyan", status: "in development" },
+  { title: "BLINK Finance", eyebrow: "PAYMENTS & LEDGER", description: "Manage invoices, verified payments, and financial records.", icon: "◫", href: null, number: "10", accent: "amber", status: "in development" },
 ];
 
 export default async function DashboardPage() {
@@ -129,6 +49,9 @@ export default async function DashboardPage() {
             <Link href="/meet" className="workspace-nav-link"><span>◉</span> Meet</Link>
             <Link href="/connect" className="workspace-nav-link">
               <span>⌘</span> BLINK Connect
+            </Link>
+            <Link href="/assistant" className="workspace-nav-link">
+              <span>✦</span> BLINK AI Assistant
             </Link>
             <Link href="/account" className="workspace-nav-link">
               <span>◎</span> Personal Account
@@ -167,6 +90,7 @@ export default async function DashboardPage() {
             <div className="workspace-topbar-actions">
               <Link href="/invitations" className="workspace-top-link">Invitations</Link>
               <Link href="/notifications" className="workspace-top-link">Notifications</Link>
+              <Link href="/assistant" className="workspace-top-link">BLINK AI</Link>
               <Link href="/account" className="workspace-top-profile">
                 <span>{initial}</span><span className="workspace-profile-name">{userName}</span>
               </Link>
@@ -185,7 +109,7 @@ export default async function DashboardPage() {
                 </p>
                 <div className="workspace-welcome-actions">
                   <Link href="/feed" className="workspace-primary-action">Explore Business Feed <span>↗</span></Link>
-                  <Link href="/account" className="workspace-secondary-action">Manage profile</Link>
+                  <Link href="/assistant" className="workspace-secondary-action">Ask BLINK AI</Link>
                 </div>
               </div>
               <div className="workspace-welcome-art" aria-hidden="true">
@@ -205,22 +129,35 @@ export default async function DashboardPage() {
                   <p>YOUR BLINK ACCESS</p>
                   <h2>Workspace shortcuts</h2>
                 </div>
-                <span>09 WORKSPACE DESTINATIONS</span>
+                <span>10 FIRST-CLASS MODULES · 6 AVAILABLE</span>
               </div>
 
               <div className="workspace-destination-grid">
-                {destinations.map((item) => (
-                  <Link key={item.href} href={item.href} className={`workspace-destination ${item.accent}`}>
-                    <div className="workspace-destination-top">
-                      <span className="workspace-destination-icon">{item.icon}</span>
-                      <span className="workspace-destination-number">{item.number}</span>
+                {destinations.map((item) => {
+                  const card = (
+                    <>
+                      <div className="workspace-destination-top">
+                        <span className="workspace-destination-icon">{item.icon}</span>
+                        <span className="workspace-destination-number">{item.number}</span>
+                      </div>
+                      <p className="workspace-destination-eyebrow">{item.eyebrow}</p>
+                      <h3>{item.title}</h3>
+                      <p className="workspace-destination-description">{item.description}</p>
+                      <span className="workspace-destination-open">
+                        {item.href ? <>Open module <b>↗</b></> : <>In development <b>◌</b></>}
+                      </span>
+                    </>
+                  );
+                  return item.href ? (
+                    <Link key={item.number} href={item.href} className={`workspace-destination ${item.accent}`}>
+                      {card}
+                    </Link>
+                  ) : (
+                    <div key={item.number} className={`workspace-destination ${item.accent} opacity-60`} aria-disabled="true">
+                      {card}
                     </div>
-                    <p className="workspace-destination-eyebrow">{item.eyebrow}</p>
-                    <h3>{item.title}</h3>
-                    <p className="workspace-destination-description">{item.description}</p>
-                    <span className="workspace-destination-open">Open destination <b>↗</b></span>
-                  </Link>
-                ))}
+                  );
+                })}
               </div>
             </section>
 
@@ -244,6 +181,7 @@ export default async function DashboardPage() {
             <Link href="/dashboard" aria-current="page"><span>⌂</span>Home</Link>
             <Link href="/feed"><span>◈</span>Feed</Link>\n            <Link href="/connect"><span>⌘</span>Connect</Link>
             <Link href="/companies"><span>▦</span>Companies</Link>
+            <Link href="/assistant"><span>✦</span>AI</Link>
             <Link href="/account"><span>◎</span>Account</Link>
           </nav>
         </section>
