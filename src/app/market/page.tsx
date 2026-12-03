@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
-type View = "products" | "rfqs" | "my-rfqs" | "my-quotes" | "my-products" | "my-orders" | "supplier-orders" | "samples";
+type View = "products" | "rfqs" | "my-rfqs" | "my-quotes" | "my-products" | "my-orders" | "supplier-orders" | "orders" | "samples";
 
 type Product = {
   id: string;
@@ -100,6 +100,7 @@ const views: { id: View; label: string }[] = [
   { id: "my-products", label: "My Listings" },
   { id: "my-orders", label: "Buyer Orders" },
   { id: "supplier-orders", label: "Supplier Orders" },
+  { id: "orders", label: "All Orders" },
   { id: "samples", label: "Sample Requests" },
 ];
 
@@ -160,7 +161,9 @@ export default function MarketPage() {
         ? "/api/market/orders?view=buyer"
         : view === "supplier-orders"
           ? "/api/market/orders?view=supplier"
-          : view === "samples"
+          : view === "orders"
+            ? "/api/market/orders?view=all"
+            : view === "samples"
             ? "/api/market/samples"
             : "/api/market?" + new URLSearchParams({
                 view,
@@ -177,7 +180,7 @@ export default function MarketPage() {
         setProducts(Array.isArray(data.products) ? data.products : []);
       } else if (view === "rfqs" || view === "my-rfqs") {
         setRfqs(Array.isArray(data.rfqs) ? data.rfqs : []);
-      } else if (view === "my-orders" || view === "supplier-orders") {
+      } else if (view === "my-orders" || view === "supplier-orders" || view === "orders") {
         setOrders(Array.isArray(data.orders) ? data.orders : []);
       } else if (view === "samples") {
         setSamples(Array.isArray(data.samples) ? data.samples : []);
@@ -525,7 +528,7 @@ export default function MarketPage() {
           ))
         )}
 
-        {!loading && (view === "my-orders" || view === "supplier-orders") && (
+        {!loading && (view === "my-orders" || view === "supplier-orders" || view === "orders") && (
           <>
             {orders.length === 0 ? <p>No purchase orders yet.</p> : orders.map((order) => (
               <article className="module-list-item" key={order.id}>
