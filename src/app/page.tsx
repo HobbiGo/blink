@@ -9,6 +9,7 @@ const modules = [
     icon: "◈",
     color: "blue",
     number: "01",
+    href: "/feed",
   },
   {
     name: "BLINK Market",
@@ -25,6 +26,7 @@ const modules = [
     icon: "⌘",
     color: "purple",
     number: "03",
+    href: "/companies",
   },
   {
     name: "BLINK Circle",
@@ -276,6 +278,14 @@ export default async function Home() {
               <h3>{module.name}</h3>
 
               <p>{module.description}</p>
+
+              {module.href ? (
+                <a href={module.href} className="module-action">
+                  Explore module <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <span className="module-status">IN DEVELOPMENT</span>
+              )}
 
               <div className="module-arrow">↗</div>
             </article>
