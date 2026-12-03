@@ -27,7 +27,7 @@ const modules = [
     icon: "⌘",
     color: "purple",
     number: "03",
-    href: null,
+    href: "/connect",
   },
   {
     name: "BLINK Circle",
