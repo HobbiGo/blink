@@ -29,8 +29,8 @@ const destinations = [
     description: "Manage your personal profile, public details, and account visibility.",
     icon: "◎",
     href: "/account",
-    number: "02",
-    accent: "cyan",
+    number: "03",
+    accent: "violet",
   },
   {
     title: "Company Accounts",
@@ -38,8 +38,8 @@ const destinations = [
     description: "Manage company profiles, switch workspaces, and access memberships.",
     icon: "▦",
     href: "/companies",
-    number: "03",
-    accent: "violet",
+    number: "04",
+    accent: "amber",
   },
   {
     title: "Invitations",
@@ -47,8 +47,8 @@ const destinations = [
     description: "Review company invitations and manage requests sent to your account.",
     icon: "✉",
     href: "/invitations",
-    number: "04",
-    accent: "amber",
+    number: "05",
+    accent: "blue",
   },
 ];
 
@@ -77,6 +77,9 @@ export default async function DashboardPage() {
             </Link>
             <Link href="/feed" className="workspace-nav-link">
               <span>◈</span> BLINK Feed
+            </Link>
+            <Link href="/connect" className="workspace-nav-link">
+              <span>⌘</span> BLINK Connect
             </Link>
             <Link href="/account" className="workspace-nav-link">
               <span>◎</span> Personal Account
