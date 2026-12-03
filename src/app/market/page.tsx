@@ -491,6 +491,9 @@ export default function MarketPage() {
                         <button className="module-chip" disabled={busy} onClick={() => void postAction({ action: "respondQuote", quoteId: quote.id, decision: "reject" }, "PATCH")}>Reject</button>
                       </div>
                     )}
+                    {rfq.status === "closed" && quote.status === "accepted" && (
+                      <button type="button" disabled={busy} onClick={() => void orderAction({ quotationId: quote.id }, "POST")}>Create purchase order</button>
+                    )}
                   </div>
                 ))}
                 {rfq.status === "open" && (
