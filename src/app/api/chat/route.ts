@@ -502,11 +502,16 @@ export async function POST(request: NextRequest) {
       if (!validUuid(messageId) || !["like","love","laugh","wow","sad","celebrate"].includes(reaction)) {
         return NextResponse.json({ error: "Invalid message reaction." },{status:400});
       }
+      const message = await db.query(
+        "SELECT conversation_id FROM blink_messages WHERE id=$1 AND deleted_at IS NULL",
+        [messageId],
+      );
+      if (!message.rows[0] || !(await isMember(message.rows[0].conversation_id,userId))) {
+        return NextResponse.json({ error: "Message not found or access denied." },{status:404});
+      }
       const result = await db.query(
         `INSERT INTO blink_message_reactions(message_id,user_id,reaction)
-         SELECT m.id,$2,$3 FROM blink_messages m
-         JOIN blink_conversation_members cm ON cm.conversation_id=m.conversation_id AND cm.user_id=$2
-         WHERE m.id=$1 AND m.deleted_at IS NULL
+         VALUES($1,$2,$3)
          ON CONFLICT(message_id,user_id) DO UPDATE SET reaction=EXCLUDED.reaction,created_at=NOW()
          RETURNING message_id,reaction`,
         [messageId,userId,reaction],
@@ -546,11 +551,16 @@ export async function POST(request: NextRequest) {
       if (!validUuid(messageId) || !["spam","harassment","illegal","other"].includes(reason)) {
         return NextResponse.json({ error: "Invalid message report." },{status:400});
       }
+      const message = await db.query(
+        "SELECT conversation_id FROM blink_messages WHERE id=$1",
+        [messageId],
+      );
+      if (!message.rows[0] || !(await isMember(message.rows[0].conversation_id,userId))) {
+        return NextResponse.json({ error: "Message not found or access denied." },{status:404});
+      }
       const result = await db.query(
         `INSERT INTO blink_message_reports(message_id,reporter_user_id,reason,details)
-         SELECT m.id,$2,$3,$4 FROM blink_messages m
-         JOIN blink_conversation_members cm ON cm.conversation_id=m.conversation_id AND cm.user_id=$2
-         WHERE m.id=$1
+         VALUES($1,$2,$3,$4)
          ON CONFLICT(message_id,reporter_user_id) DO NOTHING
          RETURNING id`,
         [messageId,userId,reason,details||null],
@@ -595,16 +605,17 @@ export async function PATCH(request: NextRequest) {
       if (!validUuid(messageId) || !content) {
         return NextResponse.json({ error: "Enter a valid message and non-empty text." },{status:400});
       }
+      const message = await db.query(
+        "SELECT conversation_id,sender_id FROM blink_messages WHERE id=$1 AND deleted_at IS NULL",
+        [messageId],
+      );
+      if (!message.rows[0] || Number(message.rows[0].sender_id)!==userId ||
+          !(await isMember(message.rows[0].conversation_id,userId))) {
+        return NextResponse.json({ error: "Message not found or cannot be edited." },{status:404});
+      }
       const result = await db.query(
-        `UPDATE blink_messages m
-         SET content=$3,edited_at=NOW()
-         WHERE m.id=$1 AND m.sender_id=$2 AND m.deleted_at IS NULL
-           AND EXISTS (
-             SELECT 1 FROM blink_conversation_members cm
-             WHERE cm.conversation_id=m.conversation_id AND cm.user_id=$2
-           )
-         RETURNING m.id,m.content,m.edited_at`,
-        [messageId,userId,content],
+        "UPDATE blink_messages SET content=$2,edited_at=NOW() WHERE id=$1 RETURNING id,content,edited_at",
+        [messageId,content],
       );
       if (!result.rows[0]) return NextResponse.json({ error: "Message not found or cannot be edited." },{status:404});
       return NextResponse.json({ message:result.rows[0] });
@@ -624,16 +635,17 @@ export async function DELETE(request: NextRequest) {
   if (!validUuid(messageId)) return NextResponse.json({ error: "Invalid message ID." },{status:400});
 
   try {
+    const message = await db.query(
+      "SELECT conversation_id,sender_id FROM blink_messages WHERE id=$1 AND deleted_at IS NULL",
+      [messageId],
+    );
+    if (!message.rows[0] || Number(message.rows[0].sender_id)!==userId ||
+        !(await isMember(message.rows[0].conversation_id,userId))) {
+      return NextResponse.json({ error: "Message not found or cannot be removed." },{status:404});
+    }
     const result = await db.query(
-      `UPDATE blink_messages m
-       SET deleted_at=NOW()
-       WHERE m.id=$1 AND m.sender_id=$2 AND m.deleted_at IS NULL
-         AND EXISTS (
-           SELECT 1 FROM blink_conversation_members cm
-           WHERE cm.conversation_id=m.conversation_id AND cm.user_id=$2
-         )
-       RETURNING m.id`,
-      [messageId,userId],
+      "UPDATE blink_messages SET deleted_at=NOW() WHERE id=$1 RETURNING id",
+      [messageId],
     );
     if (!result.rows[0]) return NextResponse.json({ error: "Message not found or cannot be removed." },{status:404});
     return NextResponse.json({ success:true });
