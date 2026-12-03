@@ -13,24 +13,39 @@ type Usage = {
   remainingToday: number;
 };
 
+type ModelStatus = {
+  available: boolean;
+  defaultModel: string;
+  defaultModelAvailable?: boolean;
+  error?: string;
+};
+
 export default function AssistantPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [usage, setUsage] = useState<Usage>({ dailyLimit: 20, usedToday: 0, remainingToday: 20 });
+  const [modelStatus, setModelStatus] = useState<ModelStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [loadingUsage, setLoadingUsage] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    fetch("/api/ai/chat", { credentials: "same-origin", cache: "no-store" })
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Unable to load AI usage.");
-        if (active) setUsage(data);
+    Promise.all([
+      fetch("/api/ai/chat", { credentials: "same-origin", cache: "no-store" }),
+      fetch("/api/ai/models", { credentials: "same-origin", cache: "no-store" }),
+    ])
+      .then(async ([usageResponse, modelResponse]) => {
+        const usageData = await usageResponse.json();
+        const modelData = await modelResponse.json();
+        if (!usageResponse.ok) throw new Error(usageData.error || "Unable to load AI usage.");
+        if (active) {
+          setUsage(usageData);
+          setModelStatus(modelData);
+        }
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : "Unable to load AI usage.");
+        if (active) setError(err instanceof Error ? err.message : "Unable to load AI status.");
       })
       .finally(() => {
         if (active) setLoadingUsage(false);
@@ -89,9 +104,14 @@ export default function AssistantPage() {
             <h2>AI Assistant</h2>
             <p>Ask about business communication, product descriptions, RFQs, projects, or how to use BLINK.</p>
           </div>
-          <span className="module-chip">
-            {loadingUsage ? "Checking usage…" : `${usage.remainingToday} / ${usage.dailyLimit} requests left today`}
-          </span>
+          <div className="module-toolbar">
+            <span className="module-chip">
+              {loadingUsage ? "Checking usage…" : `${usage.remainingToday} / ${usage.dailyLimit} requests left today`}
+            </span>
+            <span className="module-chip">
+              {loadingUsage ? "Checking GPT…" : modelStatus?.defaultModelAvailable ? "GPT model available" : "GPT model unavailable"}
+            </span>
+          </div>
         </div>
 
         <div className="min-h-[280px] space-y-4 rounded-2xl border border-white/5 bg-[#081321] p-4 sm:p-6">
