@@ -32,6 +32,7 @@ type Company = {
 
 type CompanyForm = {
   company_name: string;
+  logo_url: string;
   legal_name: string;
   description: string;
   industry: string;
@@ -50,6 +51,7 @@ type CompanyForm = {
 
 const emptyForm: CompanyForm = {
   company_name: "",
+  logo_url: "",
   legal_name: "",
   description: "",
   industry: "",
@@ -149,6 +151,7 @@ export default function CompanyProfilePage() {
 
       setForm({
         company_name: currentCompany.company_name || "",
+        logo_url: currentCompany.logo_url || "",
         legal_name: currentCompany.legal_name || "",
         description: currentCompany.description || "",
         industry: currentCompany.industry || "",
@@ -200,6 +203,7 @@ export default function CompanyProfilePage() {
 
     setForm({
       company_name: company.company_name || "",
+      logo_url: company.logo_url || "",
       legal_name: company.legal_name || "",
       description: company.description || "",
       industry: company.industry || "",
@@ -222,6 +226,62 @@ export default function CompanyProfilePage() {
     setEditing(false);
     setError("");
     setMessage("");
+  }
+
+  async function uploadCompanyLogo(file: File) {
+    if (!canEdit || !editing) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Company logos must be JPG, PNG, or WebP.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Company logo must be 10 MB or smaller.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const prepareResponse = await fetch("/api/media/upload", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileName: file.name, mimeType: file.type, sizeBytes: file.size, category: "company" }),
+      });
+      const prepareData = await prepareResponse.json();
+      if (!prepareResponse.ok || !prepareData.success || !prepareData.upload) {
+        throw new Error(prepareData.error || "Unable to prepare company logo upload.");
+      }
+      const putResponse = await fetch(prepareData.upload.uploadUrl, {
+        method: "PUT",
+        headers: prepareData.upload.headers,
+        body: file,
+      });
+      if (!putResponse.ok) throw new Error("Unable to upload company logo to storage.");
+      const completeResponse = await fetch("/api/media/complete", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mediaId: prepareData.upload.mediaId,
+          objectKey: prepareData.upload.objectKey,
+          fileName: file.name,
+          mimeType: file.type,
+          sizeBytes: file.size,
+          category: "company",
+        }),
+      });
+      const completeData = await completeResponse.json();
+      if (!completeResponse.ok || !completeData.success) {
+        throw new Error(completeData.error || "Unable to verify company logo upload.");
+      }
+      updateField("logo_url", completeData.media.public_url || completeData.media.publicUrl || "");
+      setMessage("Logo uploaded. Save Changes to apply it to the company profile.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to upload company logo.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function saveCompany(event: FormEvent<HTMLFormElement>) {
@@ -255,6 +315,7 @@ export default function CompanyProfilePage() {
     try {
       const payload = {
         company_name: form.company_name.trim(),
+        logo_url: form.logo_url || null,
         legal_name: form.legal_name,
         description: form.description,
         industry: form.industry,
@@ -414,9 +475,31 @@ export default function CompanyProfilePage() {
           <div className="px-5 pb-6 md:px-8">
             <div className="-mt-12 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex items-end gap-4">
-                <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-4 border-[#0c192a] bg-blue-600 text-2xl font-bold text-white shadow-xl">
-                  {initials(company.company_name)}
+                <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-[#0c192a] bg-blue-600 text-2xl font-bold text-white shadow-xl">
+                  {form.logo_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={form.logo_url} alt={company.company_name + " logo"} className="h-full w-full object-cover" />
+                  ) : (
+                    initials(company.company_name)
+                  )}
                 </div>
+
+                {canEdit && editing && (
+                  <label className="mb-1 cursor-pointer rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/20">
+                    Upload Logo
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      disabled={saving}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        if (file) uploadCompanyLogo(file);
+                      }}
+                    />
+                  </label>
+                )}
 
                 <div className="min-w-0 pb-1">
                   <h2 className="truncate text-xl font-bold md:text-2xl">
