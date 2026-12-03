@@ -22,7 +22,21 @@ function validUuid(value: string) {
 
 async function isMember(conversationId: string, userId: number) {
   const result = await db.query(
-    "SELECT role,last_read_at FROM blink_conversation_members WHERE conversation_id=$1 AND user_id=$2",
+    `SELECT cm.role,cm.last_read_at
+     FROM blink_conversation_members cm
+     JOIN blink_conversations c ON c.id=cm.conversation_id
+     WHERE cm.conversation_id=$1 AND cm.user_id=$2
+       AND (
+         c.conversation_type<>'company'
+         OR EXISTS (
+           SELECT 1 FROM company_members active_member
+           JOIN companies co ON co.id=active_member.company_id
+           WHERE active_member.company_id=c.company_id
+             AND active_member.user_id=$2
+             AND active_member.membership_status='active'
+             AND co.status='active'
+         )
+       )`,
     [conversationId, userId],
   );
   return result.rows[0] || null;
@@ -46,7 +60,16 @@ async function notifyMembers(conversationId: string, senderId: number, messageId
        FROM blink_conversation_members m
        JOIN blink_conversations c ON c.id=m.conversation_id
        LEFT JOIN companies co ON co.id=c.company_id
-       WHERE m.conversation_id=$1 AND m.user_id<>$2 AND m.muted_at IS NULL`,
+       WHERE m.conversation_id=$1 AND m.user_id<>$2 AND m.muted_at IS NULL
+         AND (
+           c.conversation_type<>'company'
+           OR EXISTS (
+             SELECT 1 FROM company_members active_member
+             WHERE active_member.company_id=c.company_id
+               AND active_member.user_id=m.user_id
+               AND active_member.membership_status='active'
+           )
+         )`,
       [conversationId, senderId],
     );
     await Promise.all(recipients.rows.map(async (recipient: any) => {
@@ -134,6 +157,15 @@ export async function GET(request: NextRequest) {
            JOIN users u ON u.id=m.user_id
            LEFT JOIN personal_profiles pp ON pp.user_id=m.user_id
            WHERE m.conversation_id=$1
+             AND (
+               EXISTS (SELECT 1 FROM blink_conversations cx WHERE cx.id=m.conversation_id AND cx.conversation_type<>'company')
+               OR EXISTS (
+                 SELECT 1 FROM blink_conversations cx
+                 JOIN company_members active_member ON active_member.company_id=cx.company_id
+                 WHERE cx.id=m.conversation_id AND cx.conversation_type='company'
+                   AND active_member.user_id=m.user_id AND active_member.membership_status='active'
+               )
+             )
            ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,m.joined_at ASC`,
           [conversationId],
         ),
@@ -208,6 +240,15 @@ export async function GET(request: NextRequest) {
            AND (mine.last_read_at IS NULL OR msg.created_at>mine.last_read_at)
        ) unread ON TRUE
        WHERE mine.user_id=$1
+         AND (
+           c.conversation_type<>'company'
+           OR EXISTS (
+             SELECT 1 FROM company_members active_member
+             WHERE active_member.company_id=c.company_id
+               AND active_member.user_id=$1
+               AND active_member.membership_status='active'
+           )
+         )
        ORDER BY COALESCE(c.last_message_at,c.updated_at) DESC
        LIMIT 60`,
       [userId],
@@ -392,6 +433,17 @@ export async function POST(request: NextRequest) {
             );
         const conversationId = created.rows[0]?.id || existing?.rows[0]?.id;
         if (!conversationId) throw new Error("Unable to open company conversation.");
+        await client.query(
+          `DELETE FROM blink_conversation_members cm
+           WHERE cm.conversation_id=$1
+             AND NOT EXISTS (
+               SELECT 1 FROM company_members active_member
+               WHERE active_member.company_id=$2
+                 AND active_member.user_id=cm.user_id
+                 AND active_member.membership_status='active'
+             )`,
+          [conversationId,companyRow.id],
+        );
         for (const member of members.rows) {
           await client.query(
             "INSERT INTO blink_conversation_members(conversation_id,user_id,role) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
