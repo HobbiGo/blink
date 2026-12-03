@@ -164,11 +164,11 @@ export async function POST(request: NextRequest) {
     const outputTokens = Number(data?.usage?.completion_tokens || data?.usage?.output_tokens || 0);
     await db.query(
       `UPDATE blink_ai_usage_daily
-       SET input_tokens=input_tokens+$3,
-           output_tokens=output_tokens+$4,
+       SET input_tokens=input_tokens+$2,
+           output_tokens=output_tokens+$3,
            updated_at=NOW()
        WHERE user_id=$1 AND usage_date=CURRENT_DATE`,
-      [userId, DAILY_LIMIT, inputTokens, outputTokens],
+      [userId, inputTokens, outputTokens],
     );
 
     const usedToday = Number(quota.rows[0].request_count);
