@@ -216,13 +216,58 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "leave") {
-      await db.query(
-        `UPDATE blink_meet_participants
-         SET left_at = NOW()
-         WHERE meeting_id = $1 AND user_id = $2 AND left_at IS NULL`,
-        [meetingId, userId],
-      );
-      return NextResponse.json({ success: true });
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const participant = await client.query(
+          `SELECT m.status AS meeting_status, p.is_host
+           FROM blink_meetings m
+           JOIN blink_meet_participants p ON p.meeting_id = m.id
+           WHERE m.id = $1 AND p.user_id = $2
+           FOR UPDATE OF m, p`,
+          [meetingId, userId],
+        );
+
+        if (!participant.rows[0]) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ error: "Meeting participant not found." }, { status: 404 });
+        }
+
+        if (participant.rows[0].is_host && participant.rows[0].meeting_status === "active") {
+          await client.query(
+            `UPDATE blink_meetings
+             SET status = 'ended', ended_at = NOW()
+             WHERE id = $1 AND status = 'active'`,
+            [meetingId],
+          );
+          await client.query(
+            `UPDATE blink_meet_participants
+             SET left_at = COALESCE(left_at, NOW())
+             WHERE meeting_id = $1`,
+            [meetingId],
+          );
+          await client.query("DELETE FROM blink_meet_signals WHERE meeting_id = $1", [meetingId]);
+        } else {
+          await client.query(
+            `UPDATE blink_meet_participants
+             SET left_at = COALESCE(left_at, NOW())
+             WHERE meeting_id = $1 AND user_id = $2`,
+            [meetingId, userId],
+          );
+          await client.query(
+            "DELETE FROM blink_meet_signals WHERE meeting_id = $1 AND (from_user_id = $2 OR to_user_id = $2)",
+            [meetingId, userId],
+          );
+        }
+
+        await client.query("COMMIT");
+        return NextResponse.json({ success: true });
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
     }
 
     if (action === "end") {
