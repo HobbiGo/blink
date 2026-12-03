@@ -15,6 +15,15 @@ const destinations = [
     accent: "blue",
   },
   {
+    title: "BLINK Connect",
+    eyebrow: "NETWORK",
+    description: "Discover professionals and manage your connection requests.",
+    icon: "⌘",
+    href: "/connect",
+    number: "02",
+    accent: "cyan",
+  },
+  {
     title: "Personal Account",
     eyebrow: "YOUR IDENTITY",
     description: "Manage your personal profile, public details, and account visibility.",
@@ -177,7 +186,7 @@ export default async function DashboardPage() {
 
           <nav className="workspace-mobile-nav" aria-label="Mobile navigation">
             <Link href="/dashboard" aria-current="page"><span>⌂</span>Home</Link>
-            <Link href="/feed"><span>◈</span>Feed</Link>
+            <Link href="/feed"><span>◈</span>Feed</Link>\n            <Link href="/connect"><span>⌘</span>Connect</Link>
             <Link href="/companies"><span>▦</span>Companies</Link>
             <Link href="/account"><span>◎</span>Account</Link>
           </nav>
