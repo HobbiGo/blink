@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 const destinations = [
   {
-    title: "BLINK Feed",
+    title: "BLINK Business Feed",
     eyebrow: "DISCOVER & CONNECT",
     description: "Explore business updates, share insights, and join conversations.",
     icon: "◈",
@@ -112,7 +112,7 @@ export default async function DashboardPage() {
               <span>⌂</span> Overview
             </Link>
             <Link href="/feed" className="workspace-nav-link">
-              <span>◈</span> Business Feed
+              <span>◈</span> BLINK Business Feed
             </Link>
             <Link href="/market" className="workspace-nav-link"><span>◇</span> Market</Link>
             <Link href="/circle" className="workspace-nav-link"><span>◎</span> Circle</Link>
@@ -174,7 +174,7 @@ export default async function DashboardPage() {
                   Your connections, company identity, and business conversations — all in one connected ecosystem.
                 </p>
                 <div className="workspace-welcome-actions">
-                  <Link href="/feed" className="workspace-primary-action">Explore BLINK Feed <span>↗</span></Link>
+                  <Link href="/feed" className="workspace-primary-action">Explore Business Feed <span>↗</span></Link>
                   <Link href="/account" className="workspace-secondary-action">Manage profile</Link>
                 </div>
               </div>
@@ -195,7 +195,7 @@ export default async function DashboardPage() {
                   <p>YOUR BLINK ACCESS</p>
                   <h2>Workspace shortcuts</h2>
                 </div>
-                <span>06 WORKSPACE DESTINATIONS</span>
+                <span>09 WORKSPACE DESTINATIONS</span>
               </div>
 
               <div className="workspace-destination-grid">

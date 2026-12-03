@@ -10,7 +10,7 @@ export async function GET(req:NextRequest){
  const circleId=req.nextUrl.searchParams.get("circleId");
  try{
   if(circleId){
-   const c=await db.query(`SELECT c.*,m.role,m.status AS membership_status FROM blink_circles c LEFT JOIN blink_circle_members m ON m.circle_id=c.id AND m.user_id=$2 WHERE c.id=$1 AND (c.visibility='public' OR m.status='active')`,[circleId,user]);
+   const c=await db.query(`SELECT c.*,m.role,m.status AS membership_status FROM blink_circles c LEFT JOIN blink_circle_members m ON m.circle_id=c.id AND m.user_id=$2 WHERE c.id=$1 AND (c.visibility='public' OR m.status IN ('active','pending'))`,[circleId,user]);
    if(!c.rows[0])return NextResponse.json({error:"Circle not found or access denied."},{status:404});
    const posts=await db.query(`SELECT p.id,p.content,p.created_at,u.name AS author_name FROM blink_circle_posts p JOIN users u ON u.id=p.author_id WHERE p.circle_id=$1 ORDER BY p.created_at DESC LIMIT 50`,[circleId]);
    return NextResponse.json({circle:c.rows[0],posts:posts.rows});
@@ -49,5 +49,5 @@ export async function PATCH(req:NextRequest){
  const user=await uid();if(!user)return NextResponse.json({error:"Authentication required."},{status:401});
  const b=await req.json().catch(()=>null);const id=clean(b?.circleId,64),target=Number(b?.userId),action=clean(b?.action,20);
  if(!id||!Number.isSafeInteger(target)||target<=0||!["approve","ban","remove"].includes(action))return NextResponse.json({error:"Invalid membership action."},{status:400});
- try{const r=await db.query(`UPDATE blink_circle_members m SET status=CASE WHEN $4='approve' THEN 'active' WHEN $4='ban' THEN 'banned' ELSE 'banned' END FROM blink_circles c WHERE m.circle_id=c.id AND m.circle_id=$1 AND m.user_id=$2 AND c.owner_id=$3 RETURNING m.user_id,m.status`,[id,target,user,action]);if(!r.rows[0])return NextResponse.json({error:"Only the Circle owner can manage this membership."},{status:403});return NextResponse.json({membership:r.rows[0]});}catch(e){console.error(e);return NextResponse.json({error:"Unable to update membership."},{status:500});}
+ try{const r=await db.query(`UPDATE blink_circle_members m SET status=CASE WHEN $4='approve' THEN 'active' WHEN $4='ban' THEN 'banned' ELSE 'banned' END, joined_at=CASE WHEN $4='approve' THEN COALESCE(m.joined_at,NOW()) ELSE m.joined_at END FROM blink_circles c WHERE m.circle_id=c.id AND m.circle_id=$1 AND m.user_id=$2 AND c.owner_id=$3 AND ($4 <> 'remove' OR m.status <> 'active') RETURNING m.user_id,m.status`,[id,target,user,action]);if(!r.rows[0])return NextResponse.json({error:"Only the Circle owner can manage this membership."},{status:403});return NextResponse.json({membership:r.rows[0]});}catch(e){console.error(e);return NextResponse.json({error:"Unable to update membership."},{status:500});}
 }
