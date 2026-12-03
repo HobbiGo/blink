@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
       fileName.length > 255 ||
       !Number.isSafeInteger(sizeBytes) ||
       sizeBytes <= 0 ||
-      !["feed", "product", "company", "avatar"].includes(category)
+      !["feed", "product", "company", "avatar", "ad"].includes(category)
     ) {
       return NextResponse.json({ error: "Invalid media metadata." }, { status: 400 });
     }
