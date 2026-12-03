@@ -18,6 +18,7 @@ const modules = [
     icon: "◇",
     color: "cyan",
     number: "02",
+    href: null,
   },
   {
     name: "BLINK Connect",
@@ -35,6 +36,7 @@ const modules = [
     icon: "◎",
     color: "pink",
     number: "04",
+    href: null,
   },
   {
     name: "BLINK Hub",
@@ -43,6 +45,7 @@ const modules = [
     icon: "▦",
     color: "orange",
     number: "05",
+    href: null,
   },
   {
     name: "BLINK Chat",
@@ -51,6 +54,7 @@ const modules = [
     icon: "◌",
     color: "green",
     number: "06",
+    href: null,
   },
   {
     name: "BLINK Meet",
@@ -59,6 +63,7 @@ const modules = [
     icon: "◉",
     color: "blue",
     number: "07",
+    href: null,
   },
   {
     name: "BLINK Ads",
@@ -67,6 +72,7 @@ const modules = [
     icon: "✧",
     color: "pink",
     number: "08",
+    href: null,
   },
   {
     name: "BLINK Logistics",
@@ -75,6 +81,7 @@ const modules = [
     icon: "⇢",
     color: "cyan",
     number: "09",
+    href: null,
   },
   {
     name: "BLINK Finance",
@@ -83,6 +90,7 @@ const modules = [
     icon: "▤",
     color: "purple",
     number: "10",
+    href: null,
   },
 ];
 
