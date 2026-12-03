@@ -47,7 +47,7 @@ async function notifyCompany(companyId:string,actorId:number,eventType:string,ti
       try {
         await createNotification({
           recipientId:row.user_id,actorId,eventType,title,body,
-          actionUrl:"/market?view=samples&sampleId="+sampleId,
+          actionUrl:"/market?view=samples",
           entityType:"sample_request",entityId:sampleId,
           idempotencyKey:"market-sample:"+sampleId+":"+eventType+":"+row.user_id,
         });
