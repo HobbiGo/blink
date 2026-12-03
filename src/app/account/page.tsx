@@ -419,12 +419,10 @@ export default function PersonalAccountPage() {
           </Link>
 
           <nav className="flex items-center gap-4">
-            <Link
-              href="/dashboard"
-              className="text-sm text-gray-400 transition hover:text-white"
-            >
-              Dashboard
-            </Link>
+            <Link href="/dashboard" className="text-sm text-gray-400 transition hover:text-white">Dashboard</Link>
+            <Link href="/feed" className="hidden text-sm text-gray-400 transition hover:text-white sm:block">Feed</Link>
+            <Link href="/companies" className="hidden text-sm text-gray-400 transition hover:text-white sm:block">Companies</Link>
+            <Link href="/invitations" className="hidden text-sm text-gray-400 transition hover:text-white sm:block">Invitations</Link>
 
             <span className="rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-sm text-blue-300">
               Personal Account
