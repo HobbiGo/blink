@@ -179,7 +179,6 @@ export async function POST(request:NextRequest) {
 
     const client=await db.connect();
     let invoice:any=null;
-    let buyerCompanyId:string|null=null;
     try {
       await client.query("BEGIN");
       const order=await client.query(
@@ -205,7 +204,6 @@ export async function POST(request:NextRequest) {
         [invoiceNumber,orderId,row.buyer_company_id,row.supplier_company_id,userId,row.currency,row.total_amount,taxAmount,dueAt,terms],
       );
       invoice=created.rows[0];
-      buyerCompanyId=row.buyer_company_id;
       await client.query(
         `INSERT INTO blink_invoice_items(invoice_id,product_id,description,quantity,unit_price,currency,line_total)
          SELECT $1,product_id,description,quantity,unit_price,currency,line_total
@@ -242,34 +240,64 @@ export async function PATCH(request:NextRequest) {
   try {
     const company=await activeCompany(userId);
     if(!canManage(company))return NextResponse.json({error:"Only a company Owner/Admin can manage invoices."},{status:403});
-    const result=await db.query("SELECT * FROM blink_invoices WHERE id=$1 AND supplier_company_id=$2",[invoiceId,company!.id]);
-    const invoice=result.rows[0];
-    if(!invoice)return NextResponse.json({error:"Invoice not found for your company."},{status:404});
 
-    let nextStatus:string;
-    let note:string;
-    if(action==="issueInvoice") {
-      if(invoice.status!=="draft")return NextResponse.json({error:"Only a draft invoice can be issued."},{status:409});
-      nextStatus="issued";
-      note="Supplier issued the invoice to the buyer.";
-    } else {
-      if(!["draft","issued","overdue","disputed"].includes(invoice.status))return NextResponse.json({error:"This invoice can no longer be voided."},{status:409});
-      nextStatus="void";
-      note="Supplier voided the invoice.";
+    const client=await db.connect();
+    let updatedInvoice:any=null;
+    let buyerCompanyId:string|null=null;
+    let invoiceNumber="";
+    try {
+      await client.query("BEGIN");
+      const result=await client.query(
+        "SELECT * FROM blink_invoices WHERE id=$1 AND supplier_company_id=$2 FOR UPDATE",
+        [invoiceId,company!.id],
+      );
+      const invoice=result.rows[0];
+      if(!invoice) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({error:"Invoice not found for your company."},{status:404});
+      }
+
+      let nextStatus:string;
+      let note:string;
+      if(action==="issueInvoice") {
+        if(invoice.status!=="draft") {
+          await client.query("ROLLBACK");
+          return NextResponse.json({error:"Only a draft invoice can be issued."},{status:409});
+        }
+        nextStatus="issued";
+        note="Supplier issued the invoice to the buyer.";
+      } else {
+        if(!["draft","issued","overdue","disputed"].includes(invoice.status)) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({error:"This invoice can no longer be voided."},{status:409});
+        }
+        nextStatus="void";
+        note="Supplier voided the invoice.";
+      }
+
+      const updated=await client.query(
+        `UPDATE blink_invoices
+         SET status=$2,issued_at=CASE WHEN $2='issued' THEN NOW() ELSE issued_at END,updated_at=NOW()
+         WHERE id=$1 RETURNING *`,
+        [invoiceId,nextStatus],
+      );
+      await client.query(
+        "INSERT INTO blink_invoice_events(invoice_id,changed_by,from_status,to_status,note) VALUES($1,$2,$3,$4,$5)",
+        [invoiceId,userId,invoice.status,nextStatus,note],
+      );
+      updatedInvoice=updated.rows[0];
+      buyerCompanyId=invoice.buyer_company_id;
+      invoiceNumber=invoice.invoice_number;
+      await client.query("COMMIT");
+    } catch(error) {
+      await client.query("ROLLBACK").catch(()=>undefined);
+      throw error;
+    } finally {
+      client.release();
     }
 
-    const updated=await db.query(
-      `UPDATE blink_invoices
-       SET status=$2,issued_at=CASE WHEN $2='issued' THEN NOW() ELSE issued_at END,updated_at=NOW()
-       WHERE id=$1 RETURNING *`,
-      [invoiceId,nextStatus],
-    );
-    await db.query(
-      "INSERT INTO blink_invoice_events(invoice_id,changed_by,from_status,to_status,note) VALUES($1,$2,$3,$4,$5)",
-      [invoiceId,userId,invoice.status,nextStatus,note],
-    );
-    if(nextStatus==="issued")await notifyBuyer(invoice.buyer_company_id,userId,invoiceId,invoice.invoice_number);
-    return NextResponse.json({invoice:updated.rows[0]});
+    if(action==="issueInvoice"&&buyerCompanyId)await notifyBuyer(buyerCompanyId,userId,invoiceId,invoiceNumber);
+    return NextResponse.json({success:true,invoice:updatedInvoice});
   } catch(error) {
     console.error("PATCH /api/finance:",error);
     return NextResponse.json({error:"Unable to update invoice."},{status:500});
