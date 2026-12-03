@@ -16,7 +16,8 @@
     "@auth/pg-adapter": "1.11.3",
     "pg": "^8.16.3",
     "bcryptjs": "^3.0.2",
-    "@aws-sdk/client-s3": "^3.900.0"
+    "@aws-sdk/client-s3": "^3.900.0",
+    "@aws-sdk/s3-request-presigner": "^3.900.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
