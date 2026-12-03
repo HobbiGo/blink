@@ -1,8 +1,402 @@
 "use client";
-import {useCallback,useEffect,useState} from "react";
-type Hub={id:string;name:string;description:string;role:string;member_count:number};
-type Project={id:string;name:string;description:string;status:string;task_count:number};
-export default function HubPage(){const [hubs,setHubs]=useState<Hub[]>([]),[selected,setSelected]=useState(""),[projects,setProjects]=useState<Project[]>([]),[name,setName]=useState(""),[projectName,setProjectName]=useState(""),[description,setDescription]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
-const load=useCallback(async()=>{const r=await fetch("/api/hub"+(selected?"?hubId="+selected:""));const j=await r.json();if(r.ok){if(selected)setProjects(j.projects||[]);else setHubs(j.hubs||[]);}else setMessage(j.error||"Unable to load Hub.");},[selected]);useEffect(()=>{void load();},[load]);
-async function act(body:Record<string,unknown>){setBusy(true);try{const r=await fetch("/api/hub",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();setMessage(r.ok?"Saved successfully.":j.error||"Action failed.");if(r.ok){if(body.action==="createHub"){setSelected(j.hub.id);}await load();}}catch{setMessage("Network error.");}finally{setBusy(false);}}
-return <main className="module-page"><header className="module-page-header"><a href="/dashboard">← Workspace</a><span>COLLABORATION WORKSPACE</span><h1>Hub<span>.</span></h1><p>Organize teams, projects, and tasks in one shared workspace.</p></header><section className="module-panel"><h2>Create workspace</h2><form onSubmit={e=>{e.preventDefault();void act({action:"createHub",name,description});}}><input placeholder="Workspace name" value={name} onChange={e=>setName(e.target.value)} required minLength={3}/><textarea placeholder="Workspace purpose" value={description} onChange={e=>setDescription(e.target.value)}/><button disabled={busy}>Create Hub</button></form></section><section className="module-panel"><h2>Your workspaces</h2>{hubs.map(h=><button className="module-chip" key={h.id} onClick={()=>setSelected(h.id)}>{h.name} · {h.member_count} members</button>)}</section>{selected&&<section className="module-panel"><div className="module-toolbar"><h2>Projects</h2><button className="module-chip" onClick={()=>setSelected("")}>All workspaces</button></div><form onSubmit={e=>{e.preventDefault();void act({action:"createProject",hubId:selected,name:projectName});}}><input placeholder="New project name" value={projectName} onChange={e=>setProjectName(e.target.value)} required/><button disabled={busy}>Add project</button></form>{projects.map(p=><article className="module-list-item" key={p.id}><div><h3>{p.name}</h3><p>{p.description}</p><small>{p.status} · {p.task_count} tasks</small></div></article>)}</section>}{message&&<p role="status">{message}</p>}</main>}
+
+import { useCallback, useEffect, useState } from "react";
+
+type Hub = {
+  id: string;
+  name: string;
+  description: string;
+  role: string;
+  member_count: number;
+};
+
+type Project = {
+  id: string;
+  name: string;
+  description: string;
+  status: string;
+  task_count: number;
+};
+
+type Task = {
+  id: string;
+  title: string;
+  description: string;
+  status: "todo" | "in_progress" | "done";
+  due_at: string | null;
+  assignee_id: number | null;
+};
+
+const statusLabel: Record<Task["status"], string> = {
+  todo: "To do",
+  in_progress: "In progress",
+  done: "Completed",
+};
+
+export default function HubPage() {
+  const [hubs, setHubs] = useState<Hub[]>([]);
+  const [selectedHub, setSelectedHub] = useState("");
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [selectedProject, setSelectedProject] = useState("");
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [hubName, setHubName] = useState("");
+  const [hubDescription, setHubDescription] = useState("");
+  const [projectName, setProjectName] = useState("");
+  const [projectDescription, setProjectDescription] = useState("");
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskDescription, setTaskDescription] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const request = useCallback(async (url: string, init?: RequestInit) => {
+    const response = await fetch(url, {
+      credentials: "same-origin",
+      cache: "no-store",
+      ...init,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || "The request could not be completed.");
+    }
+    return data;
+  }, []);
+
+  const loadHubs = useCallback(async () => {
+    const data = await request("/api/hub");
+    const rows: Hub[] = Array.isArray(data.hubs) ? data.hubs : [];
+    setHubs(rows);
+    if (selectedHub && !rows.some((hub) => hub.id === selectedHub)) {
+      setSelectedHub("");
+      setSelectedProject("");
+      setProjects([]);
+      setTasks([]);
+    }
+  }, [request, selectedHub]);
+
+  const loadProjects = useCallback(async () => {
+    if (!selectedHub) {
+      setProjects([]);
+      setSelectedProject("");
+      setTasks([]);
+      return;
+    }
+    const data = await request("/api/hub?hubId=" + encodeURIComponent(selectedHub));
+    const rows: Project[] = Array.isArray(data.projects) ? data.projects : [];
+    setProjects(rows);
+    if (selectedProject && !rows.some((project) => project.id === selectedProject)) {
+      setSelectedProject("");
+      setTasks([]);
+    }
+  }, [request, selectedHub, selectedProject]);
+
+  const loadTasks = useCallback(async () => {
+    if (!selectedProject) {
+      setTasks([]);
+      return;
+    }
+    const data = await request("/api/hub?projectId=" + encodeURIComponent(selectedProject));
+    setTasks(Array.isArray(data.tasks) ? data.tasks : []);
+  }, [request, selectedProject]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        setLoading(true);
+        setError("");
+        const data = await request("/api/hub");
+        if (!active) return;
+        const rows: Hub[] = Array.isArray(data.hubs) ? data.hubs : [];
+        setHubs(rows);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Unable to load Hub.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [request]);
+
+  useEffect(() => {
+    if (!selectedHub) return;
+    loadProjects().catch((err) => setError(err instanceof Error ? err.message : "Unable to load projects."));
+  }, [loadProjects, selectedHub]);
+
+  useEffect(() => {
+    if (!selectedProject) {
+      setTasks([]);
+      return;
+    }
+    loadTasks().catch((err) => setError(err instanceof Error ? err.message : "Unable to load tasks."));
+  }, [loadTasks, selectedProject]);
+
+  async function submit(body: Record<string, unknown>) {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const data = await request("/api/hub", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (body.action === "createHub" && data.hub?.id) {
+        setSelectedHub(data.hub.id);
+        setSelectedProject("");
+        setMessage("Workspace created.");
+        await loadHubs();
+      } else if (body.action === "createProject" && data.project?.id) {
+        setProjectName("");
+        setProjectDescription("");
+        setSelectedProject(data.project.id);
+        setMessage("Project created.");
+        await loadProjects();
+      } else if (body.action === "createTask") {
+        setTaskTitle("");
+        setTaskDescription("");
+        setMessage("Task added to the project.");
+        await loadTasks();
+        await loadProjects();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Action failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeTaskStatus(taskId: string, status: Task["status"]) {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await request("/api/hub", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ taskId, status }),
+      });
+      setMessage("Task status updated.");
+      await loadTasks();
+      await loadProjects();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update task.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const selectedHubName = hubs.find((hub) => hub.id === selectedHub)?.name;
+  const selectedProjectName = projects.find((project) => project.id === selectedProject)?.name;
+
+  return (
+    <main className="module-page">
+      <header className="module-page-header">
+        <a href="/dashboard">← Workspace</a>
+        <span>COLLABORATION WORKSPACE</span>
+        <h1>Hub<span>.</span></h1>
+        <p>Organize teams, projects, and tasks in one shared workspace.</p>
+      </header>
+
+      <section className="module-panel">
+        <h2>Create workspace</h2>
+        <p>Start a shared space for a team, business initiative, or project group.</p>
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          void submit({ action: "createHub", name: hubName, description: hubDescription });
+        }}>
+          <input
+            aria-label="Workspace name"
+            placeholder="Workspace name"
+            value={hubName}
+            onChange={(event) => setHubName(event.target.value)}
+            minLength={3}
+            maxLength={120}
+            required
+          />
+          <textarea
+            aria-label="Workspace description"
+            placeholder="Workspace purpose (optional)"
+            value={hubDescription}
+            onChange={(event) => setHubDescription(event.target.value)}
+            maxLength={2000}
+          />
+          <button disabled={busy}>Create Hub</button>
+        </form>
+      </section>
+
+      <section className="module-panel">
+        <div className="module-toolbar">
+          <div>
+            <h2>Your workspaces</h2>
+            <p>Select a workspace to manage its projects.</p>
+          </div>
+          <span className="module-chip">{hubs.length} workspaces</span>
+        </div>
+        {loading ? <p>Loading workspaces…</p> : hubs.length === 0 ? (
+          <p>No workspaces yet. Create one to get started.</p>
+        ) : (
+          <div className="module-toolbar">
+            {hubs.map((hub) => (
+              <button
+                type="button"
+                className="module-chip"
+                key={hub.id}
+                aria-pressed={selectedHub === hub.id}
+                onClick={() => {
+                  setSelectedHub(hub.id);
+                  setSelectedProject("");
+                  setMessage("");
+                  setError("");
+                }}
+              >
+                {hub.name} · {hub.member_count} members
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {selectedHub && (
+        <section className="module-panel">
+          <div className="module-toolbar">
+            <div>
+              <span className="module-chip">WORKSPACE</span>
+              <h2>{selectedHubName || "Selected workspace"}</h2>
+            </div>
+            <button type="button" className="module-chip" onClick={() => {
+              setSelectedHub("");
+              setSelectedProject("");
+            }}>All workspaces</button>
+          </div>
+
+          <h3>Create project</h3>
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            void submit({
+              action: "createProject",
+              hubId: selectedHub,
+              name: projectName,
+              description: projectDescription,
+            });
+          }}>
+            <input
+              placeholder="Project name"
+              value={projectName}
+              onChange={(event) => setProjectName(event.target.value)}
+              maxLength={160}
+              required
+            />
+            <textarea
+              placeholder="Project description (optional)"
+              value={projectDescription}
+              onChange={(event) => setProjectDescription(event.target.value)}
+              maxLength={2000}
+            />
+            <button disabled={busy}>Add project</button>
+          </form>
+
+          <div className="module-toolbar">
+            <h3>Projects</h3>
+            <span className="module-chip">{projects.length} projects</span>
+          </div>
+          {projects.length === 0 ? <p>No projects in this workspace yet.</p> : (
+            <div>
+              {projects.map((project) => (
+                <article className="module-list-item" key={project.id}>
+                  <div>
+                    <h3>{project.name}</h3>
+                    <p>{project.description || "No description provided."}</p>
+                    <small>{project.status} · {project.task_count} tasks</small>
+                  </div>
+                  <button
+                    type="button"
+                    className="module-chip"
+                    aria-pressed={selectedProject === project.id}
+                    onClick={() => {
+                      setSelectedProject(project.id);
+                      setError("");
+                      setMessage("");
+                    }}
+                  >
+                    {selectedProject === project.id ? "Selected" : "Open project"}
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {selectedProject && (
+        <section className="module-panel">
+          <div className="module-toolbar">
+            <div>
+              <span className="module-chip">PROJECT TASKS</span>
+              <h2>{selectedProjectName || "Selected project"}</h2>
+            </div>
+            <button type="button" className="module-chip" onClick={() => setSelectedProject("")}>Close</button>
+          </div>
+
+          <h3>Add task</h3>
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            void submit({
+              action: "createTask",
+              projectId: selectedProject,
+              title: taskTitle,
+              description: taskDescription,
+            });
+          }}>
+            <input
+              placeholder="Task title"
+              value={taskTitle}
+              onChange={(event) => setTaskTitle(event.target.value)}
+              maxLength={180}
+              required
+            />
+            <textarea
+              placeholder="Task details (optional)"
+              value={taskDescription}
+              onChange={(event) => setTaskDescription(event.target.value)}
+              maxLength={2000}
+            />
+            <button disabled={busy}>Add task</button>
+          </form>
+
+          <div className="module-toolbar">
+            <h3>Task board</h3>
+            <span className="module-chip">{tasks.length} tasks</span>
+          </div>
+          {tasks.length === 0 ? <p>No tasks yet. Add the first task above.</p> : (
+            <div>
+              {tasks.map((task) => (
+                <article className="module-list-item" key={task.id}>
+                  <div>
+                    <h3>{task.title}</h3>
+                    <p>{task.description || "No additional details."}</p>
+                    {task.due_at && <small>Due {new Date(task.due_at).toLocaleDateString()}</small>}
+                  </div>
+                  <select
+                    aria-label={"Status for " + task.title}
+                    value={task.status}
+                    disabled={busy}
+                    onChange={(event) => void changeTaskStatus(task.id, event.target.value as Task["status"])}
+                  >
+                    {Object.entries(statusLabel).map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {error && <p role="alert">{error}</p>}
+      {message && <p role="status">{message}</p>}
+    </main>
+  );
+}
