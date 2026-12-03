@@ -310,7 +310,21 @@ export default function MarketPage() {
     const allowedViews: View[] = ["products","rfqs","my-rfqs","my-quotes","my-products","my-orders","supplier-orders","orders","samples"];
     if (requestedView && allowedViews.includes(requestedView)) setView(requestedView);
     const orderId = params.get("orderId");
-    if (orderId) void openOrderById(orderId);
+    if (orderId) {
+      setBusy(true);
+      fetch("/api/market/orders?orderId=" + encodeURIComponent(orderId), {
+        credentials:"same-origin",cache:"no-store",
+      })
+        .then(async (response) => {
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Unable to load order details.");
+          setSelectedOrder(data.order);
+          setOrderItems(Array.isArray(data.items) ? data.items : []);
+          setOrderHistory(Array.isArray(data.history) ? data.history : []);
+        })
+        .catch((err) => setError(err instanceof Error ? err.message : "Unable to load order details."))
+        .finally(() => setBusy(false));
+    }
   }, []);
 
   async function createProduct(event: FormEvent<HTMLFormElement>) {
