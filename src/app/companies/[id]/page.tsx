@@ -431,10 +431,10 @@ export default function CompanyProfilePage() {
 
           <nav className="flex flex-wrap items-center justify-end gap-2 text-xs sm:gap-3 sm:text-sm">
             <Link href="/dashboard" className="text-gray-400 transition hover:text-white">Dashboard</Link>
-            <Link href="/feed" className="hidden text-gray-400 transition hover:text-white sm:block">Feed</Link>
-            <Link href="/account" className="hidden text-gray-400 transition hover:text-white sm:block">Personal Account</Link>
+            <Link href="/feed" className="text-gray-400 transition hover:text-white">Feed</Link>
+            <Link href="/account" className="text-gray-400 transition hover:text-white">Personal Account</Link>
             <Link href="/companies" className="text-gray-400 transition hover:text-white">Companies</Link>
-            <Link href="/invitations" className="hidden text-gray-400 transition hover:text-white sm:block">Invitations</Link>
+            <Link href="/invitations" className="text-gray-400 transition hover:text-white">Invitations</Link>
           </nav>
         </div>
       </header>
