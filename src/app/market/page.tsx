@@ -412,12 +412,26 @@ export default function MarketPage() {
         {!loading && view === "products" && (
           products.length === 0 ? <p>No products match your search yet.</p> : products.map((product) => (
             <article className="module-list-item" key={product.id}>
-              <div>
+              <div className="min-w-0">
                 <h3>{product.name}</h3>
                 <p>{product.description || "No product details provided."}</p>
                 <small>{product.company_name} · {product.category || "General"} · MOQ {product.moq}</small>
+                {sampleFor === product.id && (
+                  <form onSubmit={(event) => void createSampleRequest(event, product.id)} className="mt-3 space-y-2">
+                    <h4>Request product sample</h4>
+                    <input aria-label="Sample quantity" type="number" min="1" max="1000" value={sampleQuantity} onChange={(event) => setSampleQuantity(event.target.value)} required />
+                    <textarea aria-label="Sample request message" placeholder="Add sample requirements or delivery notes" value={sampleMessage} onChange={(event) => setSampleMessage(event.target.value)} maxLength={2000} />
+                    <div className="module-toolbar">
+                      <button disabled={busy}>Send sample request</button>
+                      <button type="button" className="module-chip" onClick={() => setSampleFor("")}>Cancel</button>
+                    </div>
+                  </form>
+                )}
               </div>
-              <strong>{product.price !== null ? product.currency + " " + product.price : "Contact supplier"}</strong>
+              <div className="flex flex-col items-end gap-2">
+                <strong>{product.price !== null ? product.currency + " " + product.price : "Contact supplier"}</strong>
+                <button type="button" className="module-chip" disabled={busy} onClick={() => setSampleFor(sampleFor === product.id ? "" : product.id)}>Request sample</button>
+              </div>
             </article>
           ))
         )}
