@@ -50,6 +50,15 @@ const destinations = [
     number: "05",
     accent: "blue",
   },
+  {
+    title: "Notifications",
+    eyebrow: "ACTIVITY CENTER",
+    description: "Keep up with connection requests and important workspace activity.",
+    icon: "◉",
+    href: "/notifications",
+    number: "06",
+    accent: "cyan",
+  },
 ];
 
 export default async function DashboardPage() {
@@ -90,6 +99,9 @@ export default async function DashboardPage() {
             <Link href="/invitations" className="workspace-nav-link">
               <span>✉</span> Invitations
             </Link>
+            <Link href="/notifications" className="workspace-nav-link">
+              <span>◉</span> Notifications
+            </Link>
           </nav>
 
           <div className="workspace-sidebar-bottom">
@@ -114,6 +126,7 @@ export default async function DashboardPage() {
             </div>
             <div className="workspace-topbar-actions">
               <Link href="/invitations" className="workspace-top-link">Invitations</Link>
+              <Link href="/notifications" className="workspace-top-link">Notifications</Link>
               <Link href="/account" className="workspace-top-profile">
                 <span>{initial}</span><span className="workspace-profile-name">{userName}</span>
               </Link>
@@ -152,7 +165,7 @@ export default async function DashboardPage() {
                   <p>YOUR BLINK ACCESS</p>
                   <h2>Workspace shortcuts</h2>
                 </div>
-                <span>04 CORE DESTINATIONS</span>
+                <span>06 WORKSPACE DESTINATIONS</span>
               </div>
 
               <div className="workspace-destination-grid">
