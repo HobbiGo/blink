@@ -10,6 +10,7 @@ const UUID_REGEX =
 
 const allowedFields = [
   "company_name",
+  "logo_url",
   "legal_name",
   "description",
   "industry",
@@ -262,6 +263,25 @@ export async function PATCH(
       } catch {
         return NextResponse.json(
           { error: "Invalid website URL" },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (typeof updates.logo_url === "string") {
+      const mediaResult = await db.query(
+        `SELECT id
+         FROM media_assets
+         WHERE user_id = $1
+           AND category = 'company'
+           AND public_url = $2
+         LIMIT 1`,
+        [userId, updates.logo_url]
+      );
+
+      if (!mediaResult.rows[0]) {
+        return NextResponse.json(
+          { error: "Company logo must be uploaded to BLINK media storage first." },
           { status: 400 }
         );
       }
