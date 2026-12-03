@@ -145,6 +145,7 @@ export async function GET(request: NextRequest) {
       );
 
       return NextResponse.json({
+        viewerId: userId,
         conversation: conversation.rows[0],
         messages: messages.rows.map((message: any) => ({
           ...message,
@@ -202,7 +203,7 @@ export async function GET(request: NextRequest) {
       [userId],
     );
 
-    return NextResponse.json({ conversations: conversations.rows });
+    return NextResponse.json({ conversations: conversations.rows, viewerId: userId });
   } catch (error) {
     console.error("GET /api/chat:", error);
     return NextResponse.json({ error: "Unable to load Chat." }, { status: 500 });
@@ -366,10 +367,21 @@ export async function POST(request: NextRequest) {
       try {
         await client.query("BEGIN");
         const created = await client.query(
-          "INSERT INTO blink_conversations(conversation_type,title,company_id,created_by) VALUES('company',$1,$2,$3) RETURNING id",
+          `INSERT INTO blink_conversations(conversation_type,title,company_id,created_by)
+           VALUES('company',$1,$2,$3)
+           ON CONFLICT(company_id) WHERE conversation_type='company' AND company_id IS NOT NULL
+           DO NOTHING
+           RETURNING id`,
           [companyRow.company_name,companyRow.id,userId],
         );
-        const conversationId = created.rows[0].id;
+        const existing = created.rows[0]
+          ? null
+          : await client.query(
+              "SELECT id FROM blink_conversations WHERE company_id=$1 AND conversation_type='company' LIMIT 1",
+              [companyRow.id],
+            );
+        const conversationId = created.rows[0]?.id || existing?.rows[0]?.id;
+        if (!conversationId) throw new Error("Unable to open company conversation.");
         for (const member of members.rows) {
           await client.query(
             "INSERT INTO blink_conversation_members(conversation_id,user_id,role) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
