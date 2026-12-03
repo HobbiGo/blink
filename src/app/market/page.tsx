@@ -520,6 +520,107 @@ export default function MarketPage() {
           ))
         )}
 
+        {!loading && (view === "my-orders" || view === "supplier-orders") && (
+          <>
+            {orders.length === 0 ? <p>No purchase orders yet.</p> : orders.map((order) => (
+              <article className="module-list-item" key={order.id}>
+                <div className="min-w-0">
+                  <h3>Order {order.id.slice(0,8).toUpperCase()}</h3>
+                  <p>{order.viewer_side === "buyer" ? "Supplier: " + order.supplier_company : "Buyer: " + order.buyer_company}</p>
+                  <small>{order.currency} {order.total_amount} · {order.item_count} item(s) · {order.status.replaceAll("_"," ")}</small>
+                  <small>Expected delivery: {dateLabel(order.expected_delivery_at)}</small>
+                  <small>Created: {dateLabel(order.created_at)}</small>
+                </div>
+                <div className="flex flex-col items-end gap-2">
+                  <button type="button" className="module-chip" disabled={busy} onClick={() => void openOrder(order)}>Details</button>
+                  {order.viewer_side === "supplier" && order.status === "pending_supplier_confirmation" && (
+                    <div className="module-toolbar">
+                      <button disabled={busy} onClick={() => void orderAction({action:"respond",orderId:order.id,decision:"accept"})}>Accept</button>
+                      <button className="module-chip" disabled={busy} onClick={() => void orderAction({action:"respond",orderId:order.id,decision:"reject"})}>Reject</button>
+                    </div>
+                  )}
+                  {order.viewer_side === "buyer" && order.status === "pending_supplier_confirmation" && (
+                    <button className="module-chip" disabled={busy} onClick={() => void orderAction({action:"cancel",orderId:order.id})}>Cancel order</button>
+                  )}
+                  {order.viewer_side === "supplier" && order.status === "confirmed" && (
+                    <button disabled={busy} onClick={() => void orderAction({action:"advance",orderId:order.id,nextStatus:"in_fulfillment"})}>Start fulfillment</button>
+                  )}
+                  {order.viewer_side === "buyer" && order.status === "delivered" && (
+                    <button disabled={busy} onClick={() => void orderAction({action:"advance",orderId:order.id,nextStatus:"completed"})}>Confirm completion</button>
+                  )}
+                </div>
+              </article>
+            ))}
+            {selectedOrder && (
+              <section className="module-panel">
+                <div className="module-toolbar">
+                  <div>
+                    <h3>Order details · {selectedOrder.id.slice(0,8).toUpperCase()}</h3>
+                    <p>{selectedOrder.buyer_company} → {selectedOrder.supplier_company}</p>
+                  </div>
+                  <button type="button" className="module-chip" onClick={() => setSelectedOrder(null)}>Close</button>
+                </div>
+                <p className="text-sm">Status: {selectedOrder.status.replaceAll("_"," ")} · Total: {selectedOrder.currency} {selectedOrder.total_amount}</p>
+                {orderItems.map((item) => (
+                  <article className="module-list-item" key={item.id}>
+                    <div><strong>{item.description}</strong><small>Quantity {item.quantity} · {item.currency} {item.unit_price} each</small></div>
+                    <strong>{item.currency} {item.line_total}</strong>
+                  </article>
+                ))}
+                <h4>Status history</h4>
+                {orderHistory.map((entry) => (
+                  <article className="module-list-item" key={entry.id}>
+                    <div><strong>{entry.to_status.replaceAll("_"," ")}</strong><small>{entry.changed_by_name} · {dateLabel(entry.created_at)}</small><p>{entry.note}</p></div>
+                  </article>
+                ))}
+              </section>
+            )}
+          </>
+        )}
+
+        {!loading && view === "samples" && (
+          samples.length === 0 ? <p>No sample requests yet.</p> : samples.map((sample) => (
+            <article className="module-list-item" key={sample.id}>
+              <div className="min-w-0">
+                <h3>{sample.product_name}</h3>
+                <p>{sample.viewer_side === "buyer" ? "Supplier: " + sample.supplier_company : "Buyer: " + sample.buyer_company}</p>
+                <small>Quantity {sample.quantity} · {sample.currency} {sample.sample_cost} · {sample.status}</small>
+                {sample.message && <small>Request: {sample.message}</small>}
+                {sample.supplier_note && <small>Supplier note: {sample.supplier_note}</small>}
+                {sample.tracking_reference && <small>Tracking reference (supplier-provided): {sample.tracking_reference}</small>}
+                {trackingFor === sample.id && (
+                  <form onSubmit={(event) => {
+                    event.preventDefault();
+                    void sampleAction({action:"ship",sampleId:sample.id,trackingReference});
+                    setTrackingFor("");
+                    setTrackingReference("");
+                  }} className="mt-2 flex flex-wrap gap-2">
+                    <input aria-label="Tracking reference" placeholder="Tracking reference" value={trackingReference} onChange={(event) => setTrackingReference(event.target.value)} maxLength={160} required />
+                    <button disabled={busy}>Mark shipped</button>
+                  </form>
+                )}
+              </div>
+              <div className="flex flex-col items-end gap-2">
+                {sample.viewer_side === "supplier" && sample.status === "pending" && (
+                  <div className="module-toolbar">
+                    <button disabled={busy} onClick={() => void sampleAction({action:"approve",sampleId:sample.id})}>Approve</button>
+                    <button className="module-chip" disabled={busy} onClick={() => void sampleAction({action:"reject",sampleId:sample.id})}>Reject</button>
+                  </div>
+                )}
+                {sample.viewer_side === "supplier" && sample.status === "approved" && (
+                  <button className="module-chip" disabled={busy} onClick={() => setTrackingFor(trackingFor === sample.id ? "" : sample.id)}>Record dispatch</button>
+                )}
+                {sample.viewer_side === "buyer" && sample.status === "shipped" && (
+                  <button disabled={busy} onClick={() => void sampleAction({action:"receive",sampleId:sample.id})}>Confirm received</button>
+                )}
+                {sample.viewer_side === "buyer" && ["pending","approved"].includes(sample.status) && (
+                  <button className="module-chip" disabled={busy} onClick={() => void sampleAction({action:"cancel",sampleId:sample.id})}>Cancel request</button>
+                )}
+              </div>
+            </article>
+          ))
+        )}
+
         {!loading && view === "my-products" && (
           products.length === 0 ? <p>Your company has no product listings yet.</p> : products.map((product) => (
             <article className="module-list-item" key={product.id}>
