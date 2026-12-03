@@ -8,6 +8,7 @@ import { useParams } from "next/navigation";
 type Company = {
   id: string;
   company_name: string;
+  logo_url: string | null;
   legal_name: string | null;
   slug: string;
   description: string | null;
