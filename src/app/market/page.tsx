@@ -364,6 +364,11 @@ export default function MarketPage() {
     setMessage("");
     setError("");
     setQuoteFor("");
+    setSelectedOrder(null);
+    setOrderItems([]);
+    setOrderHistory([]);
+    setSampleFor("");
+    setTrackingFor("");
   }
 
   return (
@@ -372,14 +377,14 @@ export default function MarketPage() {
         <a href="/dashboard">← Workspace</a>
         <span>GLOBAL B2B COMMERCE</span>
         <h1>Market<span>.</span></h1>
-        <p>Discover products, source suppliers, publish RFQs, and manage business quotations.</p>
+        <p>Discover products, source suppliers, request samples, create purchase orders, and manage supplier quotations.</p>
       </header>
 
       <section className="module-panel">
         <div className="module-toolbar">
           <div>
             <h2>Marketplace</h2>
-            <p>Explore supplier products and active sourcing requests.</p>
+            <p>Explore products, source requests, purchase orders, and sample workflows.</p>
           </div>
           <span className="module-chip">BLINK Market</span>
         </div>
