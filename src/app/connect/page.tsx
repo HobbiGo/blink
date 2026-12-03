@@ -159,7 +159,10 @@ export default function ConnectPage() {
                   <article key={person.user_id} className="flex min-w-0 flex-col rounded-2xl border border-white/10 bg-[#101e30] p-5 transition hover:border-blue-400/30">
                     <div className="flex items-start gap-3">
                       {person.avatar_url ? (
-                        <img src={person.avatar_url} alt="" className="h-12 w-12 rounded-full border border-white/10 object-cover" />
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={person.avatar_url} alt="" className="h-12 w-12 rounded-full border border-white/10 object-cover" />
+                        </>
                       ) : (
                         <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 font-bold">{name.slice(0, 1).toUpperCase()}</div>
                       )}
