@@ -536,6 +536,32 @@ export default function FeedPage() {
                   My Profile
                 </Link>
               </nav>
+
+              <div className="mb-3 mt-6 px-3 text-[10px] font-extrabold tracking-[0.22em] text-slate-500">
+                ECOSYSTEM MODULES
+              </div>
+              <nav className="grid grid-cols-2 gap-2">
+                {[
+                  { name: "Market", href: "/modules/market", icon: "◇" },
+                  { name: "Connect", href: "/modules/connect", icon: "⌘" },
+                  { name: "Circle", href: "/modules/circle", icon: "◎" },
+                  { name: "Hub", href: "/modules/hub", icon: "▦" },
+                  { name: "Chat", href: "/modules/chat", icon: "◌" },
+                  { name: "Meet", href: "/modules/meet", icon: "◉" },
+                  { name: "Ads", href: "/modules/ads", icon: "✧" },
+                  { name: "Logistics", href: "/modules/logistics", icon: "⇢" },
+                  { name: "Finance", href: "/modules/finance", icon: "▤" },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="flex items-center gap-2 rounded-lg border border-white/5 px-2.5 py-2 text-xs font-medium text-slate-400 transition hover:border-blue-400/30 hover:bg-blue-500/10 hover:text-blue-200"
+                  >
+                    <span>{item.icon}</span>
+                    {item.name}
+                  </Link>
+                ))}
+              </nav>
             </section>
 
             <section className="rounded-2xl border border-blue-400/15 bg-gradient-to-br from-blue-500/10 to-transparent p-4">
