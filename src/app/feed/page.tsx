@@ -165,6 +165,7 @@ export default function FeedPage() {
 
   const [loading, setLoading] = useState(true);
   const [publishing, setPublishing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [switchingAccount, setSwitchingAccount] =
     useState(false);
 
@@ -184,7 +185,7 @@ export default function FeedPage() {
     profile?.full_name || "BLIN9 Member";
 
   const loadFeed = useCallback(async () => {
-    const response = await fetch("/api/feed", {
+    const response = await fetch(`/api/feed?_refresh=${Date.now()}`, {
       method: "GET",
       credentials: "same-origin",
       cache: "no-store",
@@ -902,7 +903,7 @@ export default function FeedPage() {
                 <input
                   id="feed-media"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                  accept="image/*,video/mp4,video/webm"
                   multiple
                   disabled={publishing}
                   onChange={async (event) => {
@@ -1074,22 +1075,27 @@ export default function FeedPage() {
 
             <button
               type="button"
+              disabled={refreshing}
               onClick={async () => {
                 try {
+                  setRefreshing(true);
                   setError("");
+                  setMessage("");
                   await loadFeed();
-                  setMessage("Feed refreshed.");
+                  setMessage("Feed refreshed successfully.");
                 } catch (err) {
                   setError(
                     err instanceof Error
                       ? err.message
                       : "Unable to refresh Feed."
                   );
+                } finally {
+                  setRefreshing(false);
                 }
               }}
-              className="rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-blue-400/40 hover:text-white"
+              className="rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-blue-400/40 hover:text-white disabled:cursor-wait disabled:opacity-50"
             >
-              ↻ Refresh
+              {refreshing ? "Refreshing..." : "↻ Refresh"}
             </button>
           </div>
 
