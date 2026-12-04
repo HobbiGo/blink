@@ -26,7 +26,7 @@ export default function LoginPage() {
         email: email.trim().toLowerCase(),
         password,
         redirect: false,
-        callbackUrl: "/",
+        callbackUrl: "/feed",
       });
 
       const timeoutRequest = new Promise<never>((_, reject) => {
@@ -48,7 +48,7 @@ export default function LoginPage() {
         return;
       }
 
-      window.location.assign("/");
+      window.location.assign("/feed");
     } catch (err) {
       if (timeoutId) clearTimeout(timeoutId);
 
