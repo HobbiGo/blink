@@ -34,15 +34,16 @@ Example shape (replace the origins with the exact BLINK origins):
 
 ## Database
 
-Apply the schema migrations to the BLINK Neon database in this dependency order before enabling the related features:
+Apply the schema migrations to the BLINK Neon database in dependency order before enabling the related features:
 
 1. `database/migrations/20261203_create_media_assets.sql`
-2. `database/migrations/20261203_create_feed_post_media.sql`
-3. `database/migrations/20261203_add_company_logo_url.sql`
-4. `database/migrations/20261203_create_user_connections.sql`
-5. `database/migrations/20261203_create_notifications.sql`
+2. `database/migrations/20261204_expand_media_asset_categories.sql`
+3. `database/migrations/20261203_create_feed_post_media.sql`
+4. `database/migrations/20261203_add_company_logo_url.sql`
+5. `database/migrations/20261203_create_user_connections.sql`
+6. `database/migrations/20261203_create_notifications.sql`
 
-Run each migration once and record the applied filename and timestamp in your deployment checklist. Do not run production migrations until a backup and a clean test-database migration check are complete.
+The category expansion allows the `ad` media category already accepted by the upload API. Run each migration once and record the applied filename and timestamp in your deployment checklist. Do not run production migrations until a backup and a clean test-database migration check are complete.
 
 ## Upload flow
 
@@ -58,10 +59,11 @@ Allowed videos: MP4, WebM (up to 100 MB). Video duration must also be checked by
 
 The Feed composer supports up to five images/videos per post. It requests signed uploads, sends each file directly to R2, confirms the object with the completion API, and sends the resulting media IDs to `POST /api/feed`.
 
-Feed attachments are linked through `feed_post_media`. Run the Feed attachment migration after the media assets migration:
+Feed attachments are linked through `feed_post_media`. Run the Feed attachment migration after the media assets and category migrations:
 
 1. `20261203_create_media_assets.sql`
-2. `20261203_create_feed_post_media.sql`
+2. `20261204_expand_media_asset_categories.sql`
+3. `20261203_create_feed_post_media.sql`
 
 The browser checks video duration metadata and blocks clips longer than 30 seconds. The API enforces MIME type and size; it does not independently decode video duration, so server-side media scanning/transcoding remains a follow-up hardening task.
 
