@@ -82,7 +82,13 @@ export async function GET(request: NextRequest) {
       const result = await db.query(
         `SELECT p.id, p.company_id, p.name, p.description, p.category, p.sku,
                 p.price, p.currency, p.moq, p.stock_quantity, p.listing_expires_at,
-                p.created_at, c.company_name, c.country, c.city
+                p.created_at, c.company_name, c.country, c.city,
+                COALESCE((
+                  SELECT json_agg(json_build_object('id', ma.id, 'url', ma.public_url) ORDER BY bpm.position)
+                  FROM blink_product_media bpm
+                  JOIN media_assets ma ON ma.id = bpm.media_id
+                  WHERE bpm.product_id = p.id
+                ), '[]'::json) AS images
          FROM blink_products p
          JOIN companies c ON c.id = p.company_id
          WHERE p.status = 'published'
@@ -102,11 +108,17 @@ export async function GET(request: NextRequest) {
       if (!company) return NextResponse.json({ products: [] });
       await expireListings();
       const result = await db.query(
-        `SELECT id, name, description, category, price, currency, moq,
-                stock_quantity, status, listing_expires_at, created_at
-         FROM blink_products
-         WHERE company_id = $1
-         ORDER BY created_at DESC
+        `SELECT p.id, p.name, p.description, p.category, p.price, p.currency, p.moq,
+                p.stock_quantity, p.status, p.listing_expires_at, p.created_at,
+                COALESCE((
+                  SELECT json_agg(json_build_object('id', ma.id, 'url', ma.public_url) ORDER BY bpm.position)
+                  FROM blink_product_media bpm
+                  JOIN media_assets ma ON ma.id = bpm.media_id
+                  WHERE bpm.product_id = p.id
+                ), '[]'::json) AS images
+         FROM blink_products p
+         WHERE p.company_id = $1
+         ORDER BY p.created_at DESC
          LIMIT 100`,
         [company.id],
       );
@@ -226,16 +238,55 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Check product name, price, currency, MOQ, stock and listing expiry." }, { status: 400 });
       }
 
-      const result = await db.query(
-        `INSERT INTO blink_products
-          (company_id, created_by, name, description, category, sku, price,
-           currency, moq, stock_quantity, status, listing_expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'published', $11)
-         RETURNING *`,
-        [company!.id, userId, name, description, category || null, sku || null,
-         price, currency, moq, stock, expiry],
-      );
-      return NextResponse.json({ product: result.rows[0] }, { status: 201 });
+      const mediaIds = Array.isArray(body.mediaIds)
+        ? body.mediaIds.map((value: unknown) => text(value, 36))
+        : [];
+      if (mediaIds.length > 5 || mediaIds.some((id: string) => !/^[0-9a-f-]{36}$/i.test(id)) ||
+          new Set(mediaIds).size !== mediaIds.length) {
+        return NextResponse.json({ error: "Attach up to five valid product images." }, { status: 400 });
+      }
+
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        if (mediaIds.length) {
+          const ownedMedia = await client.query(
+            `SELECT id FROM media_assets
+             WHERE id = ANY($1::uuid[]) AND user_id = $2 AND category = 'product'
+             FOR UPDATE`,
+            [mediaIds, userId],
+          );
+          if (ownedMedia.rows.length !== mediaIds.length) {
+            await client.query("ROLLBACK");
+            return NextResponse.json({ error: "One or more product images are invalid or not owned by your account." }, { status: 403 });
+          }
+        }
+
+        const result = await client.query(
+          `INSERT INTO blink_products
+            (company_id, created_by, name, description, category, sku, price,
+             currency, moq, stock_quantity, status, listing_expires_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'published', $11)
+           RETURNING *`,
+          [company!.id, userId, name, description, category || null, sku || null,
+           price, currency, moq, stock, expiry],
+        );
+        const product = result.rows[0];
+        for (let index = 0; index < mediaIds.length; index += 1) {
+          await client.query(
+            `INSERT INTO blink_product_media (product_id, media_id, position)
+             VALUES ($1, $2, $3)`,
+            [product.id, mediaIds[index], index],
+          );
+        }
+        await client.query("COMMIT");
+        return NextResponse.json({ product, mediaCount: mediaIds.length }, { status: 201 });
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
     }
 
     if (action === "createRfq") {
