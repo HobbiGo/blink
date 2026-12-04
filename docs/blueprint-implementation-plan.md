@@ -149,3 +149,6 @@ Multi-currency, localization, document translation, international payment/carrie
 - Remaining external environment gates: Preview R2 credentials and CORS for an isolated test bucket; a branch-scoped Neon AI Gateway invoke token; email/OAuth verification; and real provider credentials for payments and carrier integrations.
 - Payment, payout, refund, ad delivery and carrier outcomes remain disabled until verified, appropriately licensed provider integrations are configured. No successful external transaction is simulated.
 - The latest full CI run before the media-authorization patch passed TypeScript, ESLint and production build. A fresh run is in progress for the media and documentation changes.
+
+- Added `20261204_enforce_ledger_append_only.sql` and applied it to the isolated Preview database branch; database triggers now reject updates and deletes on ledger entries and ledger transactions. Corrections must be new reversal/adjustment entries.
+- The finalization Preview database is an isolated copy-on-write clone of the Production baseline. Treat copied records as confidential and use test accounts for validation; Production itself remains unchanged.
