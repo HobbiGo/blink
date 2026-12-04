@@ -81,14 +81,30 @@ export default async function Home() {
           <div className="hero-caption"><span className="caption-line" /> CONNECT BEYOND BOUNDARIES</div>
           <div className="hero-proof"><span className="hero-proof-mark">✦</span><span><strong>One destination.</strong> Ten connected experiences.</span></div>
         </div>
-        <div className="hero-visual" aria-label="BLINK global connection visual">
-          <div className="visual-grid" /><div className="hero-visual-halo" />
-          <div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit orbit-three" />
-          <div className="visual-core"><div className="core-inner"><span className="core-b">◇</span><span className="core-name">BLINK</span><span className="core-caption">GLOBAL CONNECTION</span></div></div>
-          <div className="orbit-node node-one">✦</div><div className="orbit-node node-two">◈</div><div className="orbit-node node-three">◎</div><div className="orbit-node node-four">⌘</div>
-          <div className="orbit-tag orbit-tag-top"><i /> DISCOVER</div>
-          <div className="orbit-tag orbit-tag-bottom">CONNECT <span>•</span> COLLABORATE <span>•</span> GROW</div>
-          <div className="visual-footnote">A GLOBAL BUSINESS NETWORK</div>
+        <div className="hero-visual" aria-label="A glowing digital globe representing the BLINK global business network">
+          <div className="visual-grid" />
+          <div className="hero-visual-halo" />
+          <div className="globe-orbit globe-orbit-a" />
+          <div className="globe-orbit globe-orbit-b" />
+          <div className="globe-orbit globe-orbit-c" />
+          <div className="globe-shell">
+            <div className="globe-map" />
+            <div className="globe-latitudes" />
+            <div className="globe-longitudes" />
+            <div className="globe-shine" />
+          </div>
+          <div className="globe-brand">
+            <span className="globe-brand-mark">◇</span>
+            <strong>BLINK</strong>
+            <small>GLOBAL BUSINESS NETWORK</small>
+          </div>
+          <div className="globe-node globe-node-one"><span>✦</span></div>
+          <div className="globe-node globe-node-two"><span>◈</span></div>
+          <div className="globe-node globe-node-three"><span>◎</span></div>
+          <div className="globe-node globe-node-four"><span>⌘</span></div>
+          <div className="globe-label globe-label-top"><i /> CONNECTED WORLD</div>
+          <div className="globe-label globe-label-bottom">DISCOVER <span>•</span> CONNECT <span>•</span> GROW</div>
+          <div className="visual-footnote">ONE ECOSYSTEM. GLOBAL POSSIBILITIES.</div>
         </div>
         <a className="hero-scroll-cue" href="#ecosystem" aria-label="Scroll to explore the ecosystem"><span /> SCROLL TO EXPLORE</a>
       </section>
