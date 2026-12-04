@@ -38,10 +38,11 @@ Apply the schema migrations to the BLINK Neon database in dependency order befor
 
 1. `database/migrations/20261203_create_media_assets.sql`
 2. `database/migrations/20261204_expand_media_asset_categories.sql`
-3. `database/migrations/20261203_create_feed_post_media.sql`
-4. `database/migrations/20261203_add_company_logo_url.sql`
-5. `database/migrations/20261203_create_user_connections.sql`
-6. `database/migrations/20261203_create_notifications.sql`
+3. `database/migrations/20261204_create_product_media.sql`
+4. `database/migrations/20261203_create_feed_post_media.sql`
+5. `database/migrations/20261203_add_company_logo_url.sql`
+6. `database/migrations/20261203_create_user_connections.sql`
+7. `database/migrations/20261203_create_notifications.sql`
 
 The category expansion allows the `ad` media category already accepted by the upload API. Run each migration once and record the applied filename and timestamp in your deployment checklist. Do not run production migrations until a backup and a clean test-database migration check are complete.
 
@@ -72,3 +73,16 @@ The browser checks video duration metadata and blocks clips longer than 30 secon
 Company owners and admins can upload a JPG, PNG, or WebP logo (up to 10 MB) from the Company Profile editor. The logo is uploaded to R2 under the `company` category, verified by the completion API, and saved to `companies.logo_url` when the profile is saved.
 
 Run `database/migrations/20261203_add_company_logo_url.sql` before using the company logo editor.
+
+
+## BLINK Market product galleries
+
+Product listing supports up to five images per product. Each image is uploaded through the authenticated `product` media category, verified by `POST /api/media/complete`, then attached to the product through `blink_product_media`. The Market API only attaches media records owned by the current user and marked with category `product`. Public product and company-owned listing responses return ordered image URLs for display.
+
+Apply these migrations before enabling product image galleries:
+
+1. `20261203_create_media_assets.sql`
+2. `20261204_expand_media_asset_categories.sql`
+3. `20261204_create_product_media.sql`
+
+The product media relation cascades when a product is deleted and prevents deleting an asset while it is still attached. Add a controlled media cleanup workflow before enabling user-facing deletion of product images.
