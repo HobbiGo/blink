@@ -1,24 +1,5 @@
 import { auth, signOut } from "@/lib/auth";
 import Link from "next/link";
-import {
-  Newspaper,
-  ShoppingCart,
-  Network,
-  Users,
-  Layers,
-  MessageCircle,
-  Video,
-  Megaphone,
-  Truck,
-  Wallet,
-  ArrowUpRight,
-  ArrowRight,
-  Globe,
-  Building2,
-  MapPin,
-  Languages,
-  Sparkles,
-} from "lucide-react";
 
 const modules = [
   {
@@ -26,7 +7,7 @@ const modules = [
     category: "DISCOVER",
     description:
       "Discover global business news, insights, updates, and opportunities.",
-    icon: Newspaper,
+    icon: "◈",
     color: "blue",
     number: "01",
     href: "/feed",
@@ -36,7 +17,7 @@ const modules = [
     category: "TRADE",
     description:
       "Connect buyers and suppliers. Discover products, samples, and RFQs.",
-    icon: ShoppingCart,
+    icon: "◇",
     color: "cyan",
     number: "02",
     href: "/modules/market",
@@ -46,7 +27,7 @@ const modules = [
     category: "NETWORK",
     description:
       "Build meaningful professional and business relationships worldwide.",
-    icon: Network,
+    icon: "⌘",
     color: "purple",
     number: "03",
     href: "/modules/connect",
@@ -55,7 +36,7 @@ const modules = [
     name: "BLINK Circle",
     category: "COMMUNITY",
     description: "Join communities, share knowledge, and grow together.",
-    icon: Users,
+    icon: "◎",
     color: "pink",
     number: "04",
     href: "/modules/circle",
@@ -64,7 +45,7 @@ const modules = [
     name: "BLINK Hub",
     category: "COLLABORATE",
     description: "Collaborate, exchange knowledge, and develop new ideas.",
-    icon: Layers,
+    icon: "▦",
     color: "orange",
     number: "05",
     href: "/modules/hub",
@@ -74,7 +55,7 @@ const modules = [
     category: "COMMUNICATE",
     description:
       "Connect and communicate with people and businesses worldwide.",
-    icon: MessageCircle,
+    icon: "◌",
     color: "green",
     number: "06",
     href: "/modules/chat",
@@ -84,7 +65,7 @@ const modules = [
     category: "MEET",
     description:
       "Experience real-time video meetings with up to 10 participants.",
-    icon: Video,
+    icon: "◉",
     color: "blue",
     number: "07",
     href: "/modules/meet",
@@ -94,7 +75,7 @@ const modules = [
     category: "GROW",
     description:
       "Promote products, services, and business opportunities globally.",
-    icon: Megaphone,
+    icon: "✧",
     color: "pink",
     number: "08",
     href: "/modules/ads",
@@ -103,7 +84,7 @@ const modules = [
     name: "BLINK Logistics",
     category: "DELIVER",
     description: "Connect with logistics services and shipment solutions.",
-    icon: Truck,
+    icon: "⇢",
     color: "cyan",
     number: "09",
     href: "/modules/logistics",
@@ -113,14 +94,17 @@ const modules = [
     category: "FINANCE",
     description:
       "Manage billing, payments, transactions, and financial records.",
-    icon: Wallet,
+    icon: "▤",
     color: "purple",
     number: "10",
     href: "/modules/finance",
   },
 ];
 
-const accentMap: Record<string, { badge: string; icon: string; border: string }> = {
+const accentMap: Record<
+  string,
+  { badge: string; icon: string; border: string }
+> = {
   blue: {
     badge: "text-sky-400 bg-sky-500/15 border-sky-400/30",
     icon: "text-sky-400",
@@ -354,8 +338,8 @@ export default async function Home() {
       <section className="trust-strip relative z-10 mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-4 rounded-2xl border border-blue-500/20 bg-gradient-to-r from-[#081530]/90 via-[#0a1b3d]/85 to-[#081530]/90 p-5 backdrop-blur-md sm:grid-cols-3 sm:divide-x sm:divide-blue-500/20">
           <div className="flex items-center gap-3.5 sm:px-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/15 text-cyan-300">
-              <Globe className="h-5 w-5" />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/15 text-lg text-cyan-300">
+              ◈
             </div>
             <div>
               <strong className="block text-lg font-bold text-white">
@@ -368,8 +352,8 @@ export default async function Home() {
           </div>
 
           <div className="flex items-center gap-3.5 sm:px-6">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-400/30 bg-sky-500/15 text-sky-300">
-              <Building2 className="h-5 w-5" />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-400/30 bg-sky-500/15 text-lg text-sky-300">
+              ◇
             </div>
             <div>
               <strong className="block text-lg font-bold text-white">
@@ -382,8 +366,8 @@ export default async function Home() {
           </div>
 
           <div className="flex items-center gap-3.5 sm:px-6">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-400/30 bg-blue-500/15 text-blue-300">
-              <MapPin className="h-5 w-5" />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-400/30 bg-blue-500/15 text-lg text-blue-300">
+              ⌘
             </div>
             <div>
               <strong className="block text-lg font-bold text-white">
@@ -426,7 +410,6 @@ export default async function Home() {
 
         <div className="module-grid grid grid-cols-2 gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 lg:gap-4">
           {modules.map((module) => {
-            const IconComponent = module.icon;
             const style = accentMap[module.color] ?? accentMap.blue;
 
             return (
@@ -439,9 +422,9 @@ export default async function Home() {
                 <div>
                   <div className="module-top mb-3.5 flex items-center justify-between">
                     <span
-                      className={`module-icon flex h-10 w-10 items-center justify-center rounded-xl border ${style.badge}`}
+                      className={`module-icon flex h-10 w-10 items-center justify-center rounded-xl border text-lg ${style.badge}`}
                     >
-                      <IconComponent className={`h-5 w-5 ${style.icon}`} />
+                      <span className={style.icon}>{module.icon}</span>
                     </span>
 
                     <span className="module-number font-mono text-xs font-semibold text-slate-500 group-hover:text-cyan-400">
@@ -463,7 +446,7 @@ export default async function Home() {
                 </div>
 
                 <div className="module-arrow mt-4 flex items-center justify-end text-sm text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-cyan-300">
-                  <ArrowUpRight className="h-4 w-4" />
+                  ↗
                 </div>
               </Link>
             );
@@ -498,7 +481,7 @@ export default async function Home() {
               </div>
 
               <div className="translation-center absolute -bottom-3 flex items-center gap-2 rounded-2xl border border-cyan-400/40 bg-[#06122b] px-4 py-2 shadow-[0_0_25px_rgba(34,211,238,0.25)]">
-                <Languages className="h-4 w-4 text-cyan-300" />
+                <span className="text-sm font-bold text-cyan-300">文</span>
                 <strong className="text-xs font-bold tracking-wider text-white">
                   BLINK
                 </strong>
@@ -511,7 +494,7 @@ export default async function Home() {
 
           <div className="translation-content space-y-5 lg:col-span-7">
             <div className="section-label inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-cyan-400 uppercase">
-              <Sparkles className="h-3.5 w-3.5" />
+              <span>✦</span>
               WITHOUT LANGUAGE BARRIERS
             </div>
 
@@ -570,7 +553,7 @@ export default async function Home() {
             href="#home"
             className="primary-button inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-3 text-sm font-semibold text-white shadow-[0_0_25px_rgba(37,99,235,0.45)] transition hover:brightness-110"
           >
-            Back to top <ArrowRight className="h-4 w-4 -rotate-90" />
+            Back to top ↑
           </a>
         </div>
       </section>
