@@ -1,3 +1,7 @@
+/* Tailwind utilities power the authenticated workspace and module pages. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 /* ==========================================
    BLINK GLOBAL STYLES
