@@ -11,7 +11,7 @@ const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif
 const VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
 const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
-const CATEGORIES = new Set(["feed", "product", "company", "avatar", "ad"]);
+const CATEGORIES = new Set(["feed", "product", "company", "avatar"]);
 
 let r2Client: S3Client | null = null;
 
@@ -87,6 +87,7 @@ export async function POST(request: NextRequest) {
         { status: 415 }
       );
     }
+
     const maxBytes = isImage ? IMAGE_MAX_BYTES : VIDEO_MAX_BYTES;
     if (sizeBytes > maxBytes) {
       return NextResponse.json(
@@ -96,10 +97,9 @@ export async function POST(request: NextRequest) {
     }
 
     const bucket = process.env.R2_BUCKET_NAME;
-    const publicBaseUrl = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");
-    if (!bucket || !publicBaseUrl) {
+    if (!bucket) {
       return NextResponse.json(
-        { error: "R2 bucket or public media URL is not configured." },
+        { error: "R2 bucket is not configured." },
         { status: 503 }
       );
     }
@@ -111,7 +111,7 @@ export async function POST(request: NextRequest) {
       Key: objectKey,
       ContentType: mimeType,
       ContentLength: sizeBytes,
-      CacheControl: "public, max-age=31536000, immutable",
+      CacheControl: "private, no-store",
     });
     const uploadUrl = await getSignedUrl(getR2Client(), command, { expiresIn: 300 });
 
