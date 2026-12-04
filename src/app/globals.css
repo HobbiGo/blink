@@ -750,7 +750,7 @@ section {
   position: absolute;
   border: 1px solid rgba(112, 181, 255, 0.3);
   border-radius: 50%;
-  animation: BLIN9-orbit 35s linear infinite;
+  animation: blink-orbit 35s linear infinite;
 }
 
 .translation-orbit span {
@@ -871,7 +871,7 @@ section {
   font-weight: 650;
 }
 
-@keyframes BLIN9-orbit {
+@keyframes blink-orbit {
   from {
     transform: rotate(0deg);
   }
