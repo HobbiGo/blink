@@ -1,5 +1,6 @@
 
 import { auth, signOut } from "@/lib/auth";
+import Link from "next/link";
 
 const modules = [
   {
@@ -9,6 +10,7 @@ const modules = [
     icon: "◈",
     color: "blue",
     number: "01",
+    href: "/feed",
   },
   {
     name: "BLINK Market",
@@ -17,6 +19,7 @@ const modules = [
     icon: "◇",
     color: "cyan",
     number: "02",
+    href: "/modules/market",
   },
   {
     name: "BLINK Connect",
@@ -25,6 +28,7 @@ const modules = [
     icon: "⌘",
     color: "purple",
     number: "03",
+    href: "/modules/connect",
   },
   {
     name: "BLINK Circle",
@@ -33,6 +37,7 @@ const modules = [
     icon: "◎",
     color: "pink",
     number: "04",
+    href: "/modules/circle",
   },
   {
     name: "BLINK Hub",
@@ -41,6 +46,7 @@ const modules = [
     icon: "▦",
     color: "orange",
     number: "05",
+    href: "/modules/hub",
   },
   {
     name: "BLINK Chat",
@@ -49,6 +55,7 @@ const modules = [
     icon: "◌",
     color: "green",
     number: "06",
+    href: "/modules/chat",
   },
   {
     name: "BLINK Meet",
@@ -57,6 +64,7 @@ const modules = [
     icon: "◉",
     color: "blue",
     number: "07",
+    href: "/modules/meet",
   },
   {
     name: "BLINK Ads",
@@ -65,6 +73,7 @@ const modules = [
     icon: "✧",
     color: "pink",
     number: "08",
+    href: "/modules/ads",
   },
   {
     name: "BLINK Logistics",
@@ -73,6 +82,7 @@ const modules = [
     icon: "⇢",
     color: "cyan",
     number: "09",
+    href: "/modules/logistics",
   },
   {
     name: "BLINK Finance",
@@ -81,6 +91,7 @@ const modules = [
     icon: "▤",
     color: "purple",
     number: "10",
+    href: "/modules/finance",
   },
 ];
 
@@ -255,9 +266,11 @@ export default async function Home() {
 
         <div className="module-grid">
           {modules.map((module) => (
-            <article
+            <Link
+              href={module.href}
               className={`module-card ${module.color}`}
               key={module.number}
+              aria-label={`Open ${module.name}`}
             >
               <div className="module-top">
                 <span className="module-icon">
@@ -278,7 +291,7 @@ export default async function Home() {
               <p>{module.description}</p>
 
               <div className="module-arrow">↗</div>
-            </article>
+            </Link>
           ))}
         </div>
       </section>
