@@ -55,6 +55,7 @@ Apply these migrations in order on a disposable or Preview Neon branch before en
 14. `20261203_create_finance_invoices_ledger.sql`
 15. `20261203_add_global_search_indexes.sql`
 16. `20261204_create_product_media.sql`
+17. `20261204_enforce_ledger_append_only.sql`
 
 The category check permits `feed`, `product`, `company`, `avatar`, and `ad`. The Feed attachment migration detects and renames the legacy `feed_post_media` table when it has the old `object_path` column, preserving that legacy data before creating the media-assets relation.
 
