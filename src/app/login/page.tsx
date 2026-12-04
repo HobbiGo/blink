@@ -42,7 +42,7 @@ export default function LoginPage() {
       setError(
         err instanceof Error && err.message === "LOGIN_TIMEOUT"
           ? "Sign in is taking too long. Check your connection and try again."
-          : "We could not connect to BLINK. Please try again."
+          : "We could not connect to BLIN9. Please try again."
       );
       setLoading(false);
     }
@@ -53,15 +53,15 @@ export default function LoginPage() {
       <div className="auth-orb auth-orb-one" />
       <div className="auth-orb auth-orb-two" />
       <div className="auth-shell">
-        <Link href="/" className="auth-brand" aria-label="BLINK home">
+        <Link href="/" className="auth-brand" aria-label="BLIN9 home">
           <span className="auth-brand-mark">◇</span>
-          <span>BLINK<span className="auth-brand-dot">.</span></span>
+          <span>BLIN9<span className="auth-brand-dot">.</span></span>
         </Link>
 
         <section className="auth-card">
           <div className="auth-kicker"><span /> YOUR GLOBAL BUSINESS NETWORK</div>
           <h1>Welcome back.</h1>
-          <p className="auth-intro">Sign in to continue building connections across the BLINK ecosystem.</p>
+          <p className="auth-intro">Sign in to continue building connections across the BLIN9 ecosystem.</p>
 
           <form onSubmit={handleLogin} className="auth-form">
             <label htmlFor="login-email">Email address</label>
@@ -99,7 +99,7 @@ export default function LoginPage() {
           </form>
 
           <p className="auth-switch">
-            New to BLINK? <Link href="/register">Create an account</Link>
+            New to BLIN9? <Link href="/register">Create an account</Link>
           </p>
         </section>
 
