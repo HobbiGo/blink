@@ -1,10 +1,9 @@
-name: BLINK CI
+name: BLIN9 CI
 
 on:
   pull_request:
-    branches: [main]
   push:
-    branches: [main, feature/r2-media-upload]
+    branches: [main, feature/r2-media-upload, fix/r2-private-media-access, rebrand/blin9, feature/finalize-blin9-modules]
 
 concurrency:
   group: blink-ci-${{ github.ref }}
