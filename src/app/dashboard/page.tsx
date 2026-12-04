@@ -171,7 +171,7 @@ export default async function DashboardPage() {
                   </Link>
 
                   <Link
-                    href="/hub"
+                    href="/modules/hub"
                     className="rounded-xl border border-white/20 px-6 py-3 text-sm font-semibold transition hover:bg-white/10"
                   >
                     Open Business Hub
