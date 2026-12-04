@@ -120,7 +120,7 @@ export default async function ModulePage({
   const { slug } = await params;
   if (!(slug in modules)) notFound();
 
-  const module = modules[slug as ModuleSlug];
+  const moduleData = modules[slug as ModuleSlug];
 
   return (
     <main className="min-h-screen bg-[#070b14] px-5 py-8 text-white md:px-10 md:py-12">
@@ -139,10 +139,10 @@ export default async function ModulePage({
         <section className="relative mt-10 overflow-hidden rounded-3xl border border-blue-400/20 bg-gradient-to-br from-[#12264a] via-[#101c35] to-[#10131e] p-7 md:mt-14 md:p-12">
           <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-blue-500/10 blur-3xl" />
           <div className="relative">
-            <p className="text-xs font-bold tracking-[0.3em] text-blue-300">{module.category} · BLINK ECOSYSTEM</p>
-            <div className="mt-7 flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-300/30 bg-blue-400/10 text-3xl text-blue-200">{module.icon}</div>
-            <h1 className="mt-6 text-3xl font-black md:text-5xl">{module.name}</h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">{module.description}</p>
+            <p className="text-xs font-bold tracking-[0.3em] text-blue-300">{moduleData.category} · BLINK ECOSYSTEM</p>
+            <div className="mt-7 flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-300/30 bg-blue-400/10 text-3xl text-blue-200">{moduleData.icon}</div>
+            <h1 className="mt-6 text-3xl font-black md:text-5xl">{moduleData.name}</h1>
+            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">{moduleData.description}</p>
             <div className="mt-8 inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-amber-300/10 px-4 py-2 text-xs font-semibold text-amber-200">
               <span className="h-2 w-2 rounded-full bg-amber-300" />
               Module foundation · In development
@@ -154,7 +154,7 @@ export default async function ModulePage({
           <div className="rounded-2xl border border-white/10 bg-[#0d1422] p-6 md:p-8">
             <p className="text-xs font-bold tracking-[0.25em] text-blue-300">MODULE ROLE</p>
             <h2 className="mt-3 text-xl font-bold">How this module fits into BLINK</h2>
-            <p className="mt-4 text-sm leading-7 text-slate-300">{module.purpose}</p>
+            <p className="mt-4 text-sm leading-7 text-slate-300">{moduleData.purpose}</p>
             <p className="mt-5 text-xs leading-6 text-slate-500">This page is a working navigation foundation. It does not claim that unfinished tools, integrations, or transactions are already active.</p>
           </div>
 
@@ -162,7 +162,7 @@ export default async function ModulePage({
             <p className="text-xs font-bold tracking-[0.25em] text-blue-300">CONNECTED AREAS</p>
             <h2 className="mt-3 text-xl font-bold">Related BLINK modules</h2>
             <div className="mt-5 space-y-3">
-              {module.connections.map((item) => (
+              {moduleData.connections.map((item) => (
                 <Link key={item.href + item.label} href={item.href} className="group block rounded-xl border border-white/10 bg-white/[0.02] p-4 transition hover:border-blue-400/40 hover:bg-blue-400/[0.06]">
                   <span className="flex items-center justify-between text-sm font-semibold text-white">
                     {item.label}
