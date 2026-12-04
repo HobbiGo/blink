@@ -494,6 +494,27 @@ export default function FeedPage() {
         </div>
       </header>
 
+      <nav aria-label="BLINK ecosystem modules" className="border-b border-white/10 bg-[#0a1220] px-4 py-3 lg:hidden">
+        <div className="mx-auto flex max-w-[1500px] gap-2 overflow-x-auto pb-1">
+          {[
+            { name: "Feed", href: "/feed" },
+            { name: "Market", href: "/modules/market" },
+            { name: "Connect", href: "/modules/connect" },
+            { name: "Circle", href: "/modules/circle" },
+            { name: "Hub", href: "/modules/hub" },
+            { name: "Chat", href: "/modules/chat" },
+            { name: "Meet", href: "/modules/meet" },
+            { name: "Ads", href: "/modules/ads" },
+            { name: "Logistics", href: "/modules/logistics" },
+            { name: "Finance", href: "/modules/finance" },
+          ].map((item) => (
+            <Link key={item.href} href={item.href} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-semibold ${item.href === "/feed" ? "border-blue-400/30 bg-blue-500/10 text-blue-200" : "border-white/10 text-slate-400"}`}>
+              {item.name}
+            </Link>
+          ))}
+        </div>
+      </nav>
+
       <div className="mx-auto grid max-w-[1500px] gap-6 px-4 py-6 md:px-7 lg:grid-cols-[230px_minmax(0,1fr)_260px]">
         {/* LEFT SIDEBAR */}
         <aside className="hidden lg:block">
