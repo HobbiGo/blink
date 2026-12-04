@@ -344,20 +344,11 @@ export default function CompaniesPage() {
             BLINK<span className="text-blue-400">.</span>
           </Link>
 
-          <nav className="flex items-center gap-2 sm:gap-4">
-            <Link
-              href="/dashboard"
-              className="text-sm text-gray-400 transition hover:text-white"
-            >
-              Dashboard
-            </Link>
-
-            <Link
-              href="/account"
-              className="hidden text-sm text-gray-400 transition hover:text-white sm:block"
-            >
-              Personal Account
-            </Link>
+          <nav className="flex flex-wrap items-center justify-end gap-2 text-xs sm:gap-4 sm:text-sm">
+            <Link href="/dashboard" className="text-sm text-gray-400 transition hover:text-white">Dashboard</Link>
+            <Link href="/feed" className="text-gray-400 transition hover:text-white">Feed</Link>
+            <Link href="/account" className="text-gray-400 transition hover:text-white">Personal Account</Link>
+            <Link href="/invitations" className="text-gray-400 transition hover:text-white">Invitations</Link>
 
             <span className="rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-xs font-semibold text-blue-300 sm:text-sm">
               Company Accounts

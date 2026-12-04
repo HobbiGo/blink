@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -11,219 +10,104 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleLogin(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (loading) return;
-
     setError("");
     setLoading(true);
 
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
     try {
-      const loginRequest = signIn("credentials", {
-        email: email.trim().toLowerCase(),
-        password,
-        redirect: false,
-        callbackUrl: "/",
-      });
-
-      const timeoutRequest = new Promise<never>((_, reject) => {
-        timeoutId = setTimeout(() => {
-          reject(new Error("LOGIN_TIMEOUT"));
-        }, 15000);
-      });
-
       const result = await Promise.race([
-        loginRequest,
-        timeoutRequest,
+        signIn("credentials", {
+          email: email.trim().toLowerCase(),
+          password,
+          redirect: false,
+          callbackUrl: "/",
+        }),
+        new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(() => reject(new Error("LOGIN_TIMEOUT")), 15000);
+        }),
       ]);
-
       if (timeoutId) clearTimeout(timeoutId);
 
       if (!result || result.error || !result.ok) {
-        setError("Incorrect email or password. Please try again.");
+        setError("The email or password is incorrect. Please try again.");
         setLoading(false);
         return;
       }
-
       window.location.assign("/");
     } catch (err) {
       if (timeoutId) clearTimeout(timeoutId);
-
-      if (err instanceof Error && err.message === "LOGIN_TIMEOUT") {
-        setError(
-          "Login is taking too long. Please check your connection and try again."
-        );
-      } else {
-        setError("Unable to connect to the server. Please try again.");
-      }
-
+      setError(
+        err instanceof Error && err.message === "LOGIN_TIMEOUT"
+          ? "Sign in is taking too long. Check your connection and try again."
+          : "We could not connect to BLINK. Please try again."
+      );
       setLoading(false);
     }
   }
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "#07111f",
-        color: "#ffffff",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "30px 18px",
-        fontFamily: "Arial, sans-serif",
-      }}
-    >
-      <div style={{ width: "100%", maxWidth: "440px" }}>
-        <Link
-          href="/"
-          style={{
-            color: "#ffffff",
-            textDecoration: "none",
-            fontSize: "27px",
-            fontWeight: 800,
-            letterSpacing: "-1px",
-          }}
-        >
-          BLINK<span style={{ color: "#4f8cff" }}>.</span>
+    <main className="auth-page">
+      <div className="auth-orb auth-orb-one" />
+      <div className="auth-orb auth-orb-two" />
+      <div className="auth-shell">
+        <Link href="/" className="auth-brand" aria-label="BLINK home">
+          <span className="auth-brand-mark">◇</span>
+          <span>BLINK<span className="auth-brand-dot">.</span></span>
         </Link>
 
-        <div
-          style={{
-            marginTop: "35px",
-            padding: "32px 26px",
-            background: "#101e30",
-            border: "1px solid #263950",
-            borderRadius: "18px",
-          }}
-        >
-          <h1 style={{ fontSize: "29px", margin: "0 0 10px" }}>
-            Welcome back
-          </h1>
+        <section className="auth-card">
+          <div className="auth-kicker"><span /> YOUR GLOBAL BUSINESS NETWORK</div>
+          <h1>Welcome back.</h1>
+          <p className="auth-intro">Sign in to continue building connections across the BLINK ecosystem.</p>
 
-          <p style={{ color: "#9aacc2", marginBottom: "27px" }}>
-            Sign in to your BLINK account.
-          </p>
-
-          <form onSubmit={handleLogin}>
-            <label style={labelStyle}>Email address</label>
-
+          <form onSubmit={handleLogin} className="auth-form">
+            <label htmlFor="login-email">Email address</label>
             <input
+              id="login-email"
               required
               type="email"
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
-              style={inputStyle}
               disabled={loading}
             />
 
-            <label style={labelStyle}>Password</label>
-
+            <div className="auth-label-row">
+              <label htmlFor="login-password">Password</label>
+            </div>
             <input
+              id="login-password"
               required
               type="password"
               autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(event) => setPassword(event.target.value)}
               placeholder="Enter your password"
-              style={inputStyle}
               disabled={loading}
             />
 
-            {error && (
-              <p
-                role="alert"
-                style={{
-                  color: "#ff8585",
-                  fontSize: "13px",
-                  lineHeight: 1.5,
-                  marginTop: "16px",
-                }}
-              >
-                {error}
-              </p>
-            )}
+            {error && <p className="auth-error" role="alert">{error}</p>}
 
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                width: "100%",
-                marginTop: "22px",
-                padding: "14px",
-                border: "none",
-                borderRadius: "9px",
-                background: loading ? "#49658b" : "#4f8cff",
-                color: "#ffffff",
-                fontSize: "15px",
-                fontWeight: 700,
-                cursor: loading ? "wait" : "pointer",
-                opacity: loading ? 0.7 : 1,
-              }}
-            >
+            <button type="submit" className="auth-submit" disabled={loading}>
               {loading ? "Signing in..." : "Sign In"}
+              <span aria-hidden="true">↗</span>
             </button>
           </form>
 
-          <p
-            style={{
-              textAlign: "center",
-              color: "#9aacc2",
-              fontSize: "14px",
-              marginTop: "25px",
-            }}
-          >
-            Don&apos;t have an account?{" "}
-            <Link
-              href="/register"
-              style={{
-                color: "#65a0ff",
-                textDecoration: "none",
-                fontWeight: 700,
-              }}
-            >
-              Create account
-            </Link>
+          <p className="auth-switch">
+            New to BLINK? <Link href="/register">Create an account</Link>
           </p>
-        </div>
+        </section>
 
-        <p
-          style={{
-            textAlign: "center",
-            color: "#71849b",
-            fontSize: "12px",
-            marginTop: "22px",
-          }}
-        >
-          BLINK — Connect Beyond Boundaries.
-        </p>
+        <div className="auth-foot">
+          <span>SECURE ACCESS</span>
+          <span>CONNECT BEYOND BOUNDARIES</span>
+        </div>
       </div>
     </main>
   );
 }
-
-const labelStyle = {
-  display: "block",
-  fontSize: "13px",
-  fontWeight: 600,
-  marginBottom: "8px",
-  marginTop: "17px",
-  color: "#dce7f5",
-};
-
-const inputStyle = {
-  width: "100%",
-  boxSizing: "border-box" as const,
-  padding: "13px",
-  borderRadius: "8px",
-  border: "1px solid #354b65",
-  background: "#091727",
-  color: "#ffffff",
-  fontSize: "14px",
-  outline: "none",
-};

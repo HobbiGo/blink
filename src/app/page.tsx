@@ -3,12 +3,13 @@ import { auth, signOut } from "@/lib/auth";
 
 const modules = [
   {
-    name: "BLINK Feed",
+    name: "BLINK Business Feed",
     category: "DISCOVER",
     description: "Discover global business news, insights, updates, and opportunities.",
     icon: "◈",
     color: "blue",
     number: "01",
+    href: "/feed",
   },
   {
     name: "BLINK Market",
@@ -17,6 +18,7 @@ const modules = [
     icon: "◇",
     color: "cyan",
     number: "02",
+    href: "/market",
   },
   {
     name: "BLINK Connect",
@@ -25,6 +27,7 @@ const modules = [
     icon: "⌘",
     color: "purple",
     number: "03",
+    href: "/connect",
   },
   {
     name: "BLINK Circle",
@@ -33,6 +36,7 @@ const modules = [
     icon: "◎",
     color: "pink",
     number: "04",
+    href: "/circle",
   },
   {
     name: "BLINK Hub",
@@ -41,6 +45,7 @@ const modules = [
     icon: "▦",
     color: "orange",
     number: "05",
+    href: "/hub",
   },
   {
     name: "BLINK Chat",
@@ -49,14 +54,16 @@ const modules = [
     icon: "◌",
     color: "green",
     number: "06",
+    href: null,
   },
   {
     name: "BLINK Meet",
     category: "MEET",
-    description: "Experience real-time video meetings with up to 10 participants.",
+    description: "Host and join secure browser-based video meetings for up to 10 participants.",
     icon: "◉",
     color: "blue",
     number: "07",
+    href: "/meet",
   },
   {
     name: "BLINK Ads",
@@ -65,6 +72,7 @@ const modules = [
     icon: "✧",
     color: "pink",
     number: "08",
+    href: null,
   },
   {
     name: "BLINK Logistics",
@@ -73,6 +81,7 @@ const modules = [
     icon: "⇢",
     color: "cyan",
     number: "09",
+    href: null,
   },
   {
     name: "BLINK Finance",
@@ -81,6 +90,7 @@ const modules = [
     icon: "▤",
     color: "purple",
     number: "10",
+    href: null,
   },
 ];
 
@@ -276,6 +286,14 @@ export default async function Home() {
               <h3>{module.name}</h3>
 
               <p>{module.description}</p>
+
+              {module.href ? (
+                <a href={module.href} className="module-action">
+                  Explore module <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <span className="module-status">IN DEVELOPMENT</span>
+              )}
 
               <div className="module-arrow">↗</div>
             </article>

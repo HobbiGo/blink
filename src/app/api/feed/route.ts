@@ -45,8 +45,43 @@ export async function GET() {
         p.status,
         p.published_at,
         p.created_at,
+        COALESCE(
+          (
+            SELECT json_agg(
+              json_build_object(
+                'id', ma.id,
+                'url', ma.public_url,
+                'type', ma.media_type,
+                'mimeType', ma.mime_type,
+                'sizeBytes', ma.size_bytes
+              )
+              ORDER BY fpm.position
+            )
+            FROM feed_post_media fpm
+            JOIN media_assets ma ON ma.id = fpm.media_id
+            WHERE fpm.post_id = p.id
+          ),
+          '[]'::json
+        ) AS media,
         u.name AS author_name,
         publisher.company_name AS publisher_company_name,
+
+        (SELECT COUNT(*)::int FROM feed_likes l WHERE l.post_id = p.id) AS like_count,
+        (SELECT COUNT(*)::int FROM feed_comments c WHERE c.post_id = p.id AND c.status = 'active') AS comment_count,
+        (SELECT COUNT(*)::int FROM feed_shares s WHERE s.post_id = p.id) AS share_count,
+        EXISTS (
+          SELECT 1 FROM feed_likes l
+          WHERE l.post_id = p.id AND l.user_id = $1
+        ) AS viewer_liked,
+        EXISTS (
+          SELECT 1 FROM feed_follows f
+          WHERE f.follower_user_id = $1
+            AND (
+              (p.publisher_type = 'personal' AND f.target_type = 'personal' AND f.target_user_id = p.author_id)
+              OR
+              (p.publisher_type = 'company' AND f.target_type = 'company' AND f.target_company_id = p.company_id)
+            )
+        ) AS viewer_follows,
 
         COALESCE(
           (
@@ -159,16 +194,37 @@ export async function POST(request: NextRequest) {
         : null;
 
     const publisherType = body.publisherType;
+    const requestedMediaIds: unknown[] = Array.isArray(body.mediaIds)
+      ? body.mediaIds
+      : [];
+
+    if (requestedMediaIds.length > 5) {
+      return NextResponse.json(
+        { error: "A post can contain up to 5 media files." },
+        { status: 400 }
+      );
+    }
+
+    const mediaIds = requestedMediaIds.filter(
+      (id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)
+    );
+
+    if (mediaIds.length !== requestedMediaIds.length || new Set(mediaIds).size !== mediaIds.length) {
+      return NextResponse.json(
+        { error: "Invalid media attachment list." },
+        { status: 400 }
+      );
+    }
 
     const requestedDestinations: unknown[] =
       Array.isArray(body.destinations)
         ? body.destinations
         : [];
 
-    if (!content || content.length > 5000) {
+    if ((!content && mediaIds.length === 0) || content.length > 5000) {
       return NextResponse.json(
         {
-          error: "Post content must contain 1–5000 characters.",
+          error: "Add text or at least one media file. Post text cannot exceed 5000 characters.",
         },
         { status: 400 }
       );
@@ -353,7 +409,7 @@ export async function POST(request: NextRequest) {
         $3,
         $4,
         $5,
-        'text',
+        CASE WHEN $6 THEN 'media' ELSE 'text' END,
         'published',
         'approved',
         NOW()
@@ -367,10 +423,39 @@ export async function POST(request: NextRequest) {
         companyId,
         title || null,
         content,
+        mediaIds.length > 0,
       ]
     );
 
     const post = postResult.rows[0];
+
+    if (mediaIds.length > 0) {
+      const ownedMedia = await client.query(
+        `SELECT id
+         FROM media_assets
+         WHERE user_id = $1
+           AND id = ANY($2::uuid[])
+           AND category = 'feed'`,
+        [userId, mediaIds]
+      );
+
+      if (ownedMedia.rowCount !== mediaIds.length) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+        return NextResponse.json(
+          { error: "One or more media files are unavailable or do not belong to your account." },
+          { status: 403 }
+        );
+      }
+
+      for (let index = 0; index < mediaIds.length; index += 1) {
+        await client.query(
+          `INSERT INTO feed_post_media (post_id, media_id, position)
+           VALUES ($1, $2, $3)`,
+          [post.id, mediaIds[index], index]
+        );
+      }
+    }
 
     for (const destination of destinations) {
       await client.query(
