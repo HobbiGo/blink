@@ -296,7 +296,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 12px;
+  padding: 12px;
   border-radius: 12px;
   background: linear-gradient(145deg, rgba(13, 33, 70, 0.88), rgba(6, 16, 36, 0.95));
   border: 1px solid rgba(96, 165, 250, 0.24);
@@ -338,12 +338,11 @@
 }
 
 .blink-ref-card-body small {
-  display: block;
+  display: -webkit-box;
   margin-top: 2px;
   font-size: 10px;
   line-height: 1.3;
   color: #9fb2ce;
-  display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
