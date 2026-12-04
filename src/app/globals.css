@@ -2046,3 +2046,50 @@ section {
   .hero-scroll-cue span::after, .translation-orbit { animation: none; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+
+/* BLINK AGREED RESPONSIVE HOMEPAGE — FINAL LAYOUT RULES */
+.ecosystem-section {
+  width: min(1240px, calc(100% - 64px));
+  margin-inline: auto;
+}
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 17px;
+}
+.module-card {
+  min-width: 0;
+  min-height: 232px;
+}
+.module-card h3 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  .module-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .ecosystem-section {
+    width: calc(100% - 34px);
+    padding: 62px 0;
+  }
+  .module-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+  .module-card {
+    min-height: 218px;
+    padding: 15px 13px 16px;
+  }
+  .module-card h3 { font-size: 12px; }
+  .module-card p {
+    font-size: 10px;
+    line-height: 1.65;
+  }
+  .module-action { font-size: 8.5px; }
+}
+@media (max-width: 360px) {
+  .module-grid { gap: 8px; }
+  .module-card { padding-inline: 10px; min-height: 224px; }
+  .module-card p { font-size: 9px; }
+}
