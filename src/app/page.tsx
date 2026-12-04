@@ -179,9 +179,9 @@ export default async function Home() {
 
           <div className="hero-buttons">
             {isLoggedIn ? (
-              <span className="primary-button">
-                Welcome to BLINK <span>✦</span>
-              </span>
+              <Link href="/feed" className="primary-button">
+                Open BLINK Feed <span>↗</span>
+              </Link>
             ) : (
               <>
                 <a href="/register" className="primary-button">
