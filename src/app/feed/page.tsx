@@ -48,6 +48,18 @@ type FeedComment = {
   created_at: string;
   author_id: number | null;
   author_name: string;
+  publisher_type?: AccountType | null;
+  company_id?: string | null;
+  company_name?: string | null;
+  account_name?: string | null;
+};
+
+type FeedActor = {
+  user_id: number;
+  account_name: string;
+  publisher_type: AccountType | null;
+  company_id: string | null;
+  created_at: string;
 };
 
 type FeedPost = {
@@ -127,6 +139,9 @@ export default function FeedPage() {
 
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, FeedComment[]>>({});
+  const [likesByPost, setLikesByPost] = useState<Record<string, FeedActor[]>>({});
+  const [sharesByPost, setSharesByPost] = useState<Record<string, FeedActor[]>>({});
+  const [activityOpen, setActivityOpen] = useState<Record<string, boolean>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [openComments, setOpenComments] = useState<Record<string, boolean>>({});
   const [loadingComments, setLoadingComments] = useState<Record<string, boolean>>({});
@@ -437,13 +452,19 @@ export default function FeedPage() {
           throw new Error(prepareData.error || "Unable to prepare media upload.");
         }
 
-        const putResponse = await fetch(prepareData.upload.uploadUrl, {
-          method: "PUT",
-          headers: prepareData.upload.headers,
-          body: file,
-        });
+        let putResponse: Response;
+        try {
+          putResponse = await fetch(prepareData.upload.uploadUrl, {
+            method: "PUT",
+            mode: "cors",
+            headers: prepareData.upload.headers,
+            body: file,
+          });
+        } catch {
+          throw new Error("Browser could not reach Cloudflare R2. Check the R2 bucket CORS rules for this BLIN9 Preview domain, then retry the upload.");
+        }
         if (!putResponse.ok) {
-          throw new Error("A media file could not be uploaded to storage.");
+          throw new Error(`Cloudflare R2 upload failed (HTTP ${putResponse.status}). Check the bucket CORS and upload permissions.`);
         }
 
         const completeResponse = await fetch("/api/media/complete", {
@@ -480,19 +501,18 @@ export default function FeedPage() {
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
         throw new Error(
-          data.error || "Unable to publish your post."
+          data.error || `Publishing failed (HTTP ${response.status}). Please retry.`
         );
       }
 
       setContent("");
       setMediaFiles([]);
       setGuidelinesAccepted(false);
-      setMessage("Your post has been published.");
-
+      setMessage("Post published successfully. It is now visible in BLIN9 Feed.");
       await loadFeed();
     } catch (err) {
       setError(
@@ -515,6 +535,8 @@ export default function FeedPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to load comments.");
       setCommentsByPost((current) => ({ ...current, [postId]: Array.isArray(data.comments) ? data.comments : [] }));
+      setLikesByPost((current) => ({ ...current, [postId]: Array.isArray(data.likes) ? data.likes : [] }));
+      setSharesByPost((current) => ({ ...current, [postId]: Array.isArray(data.shares) ? data.shares : [] }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load comments.");
     } finally {
@@ -1202,6 +1224,10 @@ export default function FeedPage() {
                           className={`rounded-lg px-3 py-2 text-xs font-semibold transition hover:bg-white/5 ${post.viewer_liked ? "text-blue-300" : "text-slate-400"}`}>
                           {post.viewer_liked ? "♥ Liked" : "♡ Like"} · {post.like_count || 0}
                         </button>
+                        <button type="button" onClick={() => { setActivityOpen((v) => ({ ...v, [String(post.id)]: !v[String(post.id)] })); if (!commentsByPost[String(post.id)]) void loadComments(String(post.id)); }}
+                          className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 transition hover:bg-white/5 hover:text-blue-300">
+                          View activity
+                        </button>
                         <button type="button" onClick={() => void toggleComments(String(post.id))}
                           className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-white/5 hover:text-cyan-300">
                           ◌ Comment · {post.comment_count || 0}
@@ -1219,6 +1245,22 @@ export default function FeedPage() {
                       </div>
                     </div>
 
+                    {activityOpen[String(post.id)] && (
+                      <div className="border-t border-white/[0.07] bg-[#091321] px-4 py-4 sm:px-5">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">People who liked</h4>
+                            {(likesByPost[String(post.id)] || []).length === 0 ? <p className="text-xs text-slate-500">No likes yet.</p> : <div className="space-y-2">{(likesByPost[String(post.id)] || []).map((actor, i) => <div key={`like-${actor.user_id}-${i}`} className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.035] px-3 py-2"><span className="text-xs text-slate-200">{actor.account_name}</span><span className="text-[9px] uppercase text-cyan-300">{actor.publisher_type || "legacy"}</span></div>)}</div>}
+                          </div>
+                          <div>
+                            <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">People who shared</h4>
+                            {(sharesByPost[String(post.id)] || []).length === 0 ? <p className="text-xs text-slate-500">No shares yet.</p> : <div className="space-y-2">{(sharesByPost[String(post.id)] || []).map((actor, i) => <div key={`share-${actor.user_id}-${i}`} className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.035] px-3 py-2"><span className="text-xs text-slate-200">{actor.account_name}</span><span className="text-[9px] uppercase text-cyan-300">{actor.publisher_type || "legacy"}</span></div>)}</div>}
+                          </div>
+                        </div>
+                        <p className="mt-3 text-[10px] text-slate-600">Report identities are kept private and are available to authorized moderators only.</p>
+                      </div>
+                    )}
+
                     {openComments[String(post.id)] && (
                       <div className="border-t border-white/[0.07] bg-[#091321] px-4 py-4 sm:px-5">
                         <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">Discussion</h4>
@@ -1228,7 +1270,11 @@ export default function FeedPage() {
                               <p className="text-xs text-slate-500">No comments yet. Start the conversation.</p>
                             ) : (commentsByPost[String(post.id)] || []).map((comment) => (
                               <div key={comment.id} className={`rounded-xl bg-white/[0.035] p-3 ${comment.parent_id ? "ml-5 border-l border-blue-400/30" : ""}`}>
-                                <p className="text-xs font-semibold text-slate-200">{comment.author_name || "BLIN9 Member"}</p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="text-xs font-semibold text-slate-200">{comment.account_name || comment.author_name || "BLIN9 Member"}</p>
+                                  {comment.publisher_type && <span className="rounded-md border border-white/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-cyan-300">{comment.publisher_type}</span>}
+                                </div>
+                                {comment.publisher_type === "company" && comment.author_name && <p className="mt-0.5 text-[10px] text-slate-500">Posted by {comment.author_name}</p>}
                                 <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-slate-300">{comment.content}</p>
                                 <p className="mt-1 text-[10px] text-slate-600">{formatDate(comment.created_at)}</p>
                               </div>
