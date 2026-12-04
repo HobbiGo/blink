@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { signIn } from "next-auth/react";
 import Link from "next/link";
 
 export default function RegisterPage() {
@@ -44,7 +45,20 @@ export default function RegisterPage() {
         setLoading(false);
         return;
       }
-      window.location.assign("/login?registered=true");
+      const signInResult = await signIn("credentials", {
+        email: cleanEmail,
+        password,
+        redirect: false,
+        callbackUrl: "/feed",
+      });
+
+      if (signInResult?.ok && !signInResult.error) {
+        window.location.assign("/feed");
+        return;
+      }
+
+      setError("Your account was created, but automatic sign-in did not complete. Please sign in with your new account.");
+      setLoading(false);
     } catch {
       setError("We could not connect to BLIN9. Please try again.");
       setLoading(false);
