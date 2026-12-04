@@ -426,7 +426,7 @@ export default function CompanyProfilePage() {
             href="/"
             className="text-2xl font-black tracking-tight"
           >
-            BLINK<span className="text-blue-400">.</span>
+            BLIN9<span className="text-blue-400">.</span>
           </Link>
 
           <nav className="flex flex-wrap items-center justify-end gap-2 text-xs sm:gap-3 sm:text-sm">
@@ -458,7 +458,7 @@ export default function CompanyProfilePage() {
 
           <p className="mt-3 text-sm leading-6 text-gray-400">
             View and manage your company information across the
-            BLINK ecosystem.
+            BLIN9 ecosystem.
           </p>
         </div>
 
@@ -881,7 +881,7 @@ export default function CompanyProfilePage() {
 
         <footer className="mt-14 border-t border-white/10 py-7 text-center">
           <p className="text-xs text-gray-500">
-            BLINK. — Connect Beyond Boundaries.
+            BLIN9. — Connect Beyond Boundaries.
           </p>
           <p className="mt-2 text-[10px] tracking-widest text-gray-600">
             GLOBAL BUSINESS ECOSYSTEM
