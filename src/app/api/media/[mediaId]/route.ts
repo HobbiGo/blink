@@ -21,7 +21,9 @@ function getR2Client() {
   if (!r2Client) {
     r2Client = new S3Client({
       region: process.env.R2_REGION || "auto",
-      endpoint: process.env.R2_ENDPOINT || `https://${accountId}.r2.cloudflarestorage.com`,
+      endpoint:
+        process.env.R2_ENDPOINT ||
+        `https://${accountId}.r2.cloudflarestorage.com`,
       credentials: { accessKeyId, secretAccessKey },
     });
   }
@@ -46,16 +48,124 @@ export async function GET(
       return NextResponse.json({ error: "Media not found." }, { status: 404 });
     }
 
+    // R2 objects are private. Authorize access to the owning record before
+    // issuing a short-lived URL; possession of a media UUID is not permission.
     const result = await db.query(
-      `SELECT object_key, mime_type
-       FROM media_assets
-       WHERE id = $1
+      `SELECT
+         ma.object_key,
+         ma.mime_type,
+         CASE
+           WHEN ma.user_id = $2 THEN TRUE
+
+           WHEN ma.category = 'feed' THEN EXISTS (
+             SELECT 1
+             FROM feed_post_media fpm
+             JOIN feed_posts p ON p.id = fpm.post_id
+             JOIN feed_post_destinations d ON d.post_id = p.id
+             WHERE fpm.media_id = ma.id
+               AND p.status = 'published'
+               AND p.moderation_status = 'approved'
+               AND (
+                 d.destination_type = 'public'
+                 OR (
+                   d.destination_type = 'company'
+                   AND EXISTS (
+                     SELECT 1
+                     FROM company_members cm
+                     JOIN companies c ON c.id = cm.company_id
+                     WHERE cm.company_id = d.company_id
+                       AND cm.user_id = $2
+                       AND cm.membership_status = 'active'
+                       AND c.status = 'active'
+                   )
+                 )
+                 OR (
+                   d.destination_type = 'circle'
+                   AND EXISTS (
+                     SELECT 1
+                     FROM blink_circle_members bcm
+                     WHERE bcm.circle_id = d.circle_id
+                       AND bcm.user_id = $2
+                       AND bcm.status = 'active'
+                   )
+                 )
+               )
+           )
+
+           WHEN ma.category = 'product' THEN EXISTS (
+             SELECT 1
+             FROM blink_product_media bpm
+             JOIN blink_products p ON p.id = bpm.product_id
+             WHERE bpm.media_id = ma.id
+               AND (
+                 (
+                   p.status = 'published'
+                   AND (p.listing_expires_at IS NULL OR p.listing_expires_at > NOW())
+                 )
+                 OR EXISTS (
+                   SELECT 1
+                   FROM company_members cm
+                   JOIN companies c ON c.id = cm.company_id
+                   WHERE cm.company_id = p.company_id
+                     AND cm.user_id = $2
+                     AND cm.membership_status = 'active'
+                     AND c.status = 'active'
+                 )
+               )
+           )
+
+           WHEN ma.category = 'company' THEN EXISTS (
+             SELECT 1
+             FROM companies c
+             WHERE c.logo_url = ma.public_url
+               AND c.status = 'active'
+           )
+
+           WHEN ma.category = 'avatar' THEN EXISTS (
+             SELECT 1
+             FROM personal_profiles pp
+             WHERE pp.user_id = ma.user_id
+               AND pp.avatar_url = ma.public_url
+               AND (
+                 pp.visibility = 'public'
+                 OR (
+                   pp.visibility = 'connections'
+                   AND EXISTS (
+                     SELECT 1
+                     FROM user_connections uc
+                     WHERE uc.status = 'accepted'
+                       AND (
+                         (uc.requester_id = ma.user_id AND uc.recipient_id = $2)
+                         OR
+                         (uc.recipient_id = ma.user_id AND uc.requester_id = $2)
+                       )
+                   )
+                 )
+               )
+           )
+
+           WHEN ma.category = 'ad' THEN EXISTS (
+             SELECT 1
+             FROM blink_market_campaigns campaign
+             WHERE campaign.creative_media_id = ma.id
+               AND campaign.review_status = 'approved'
+               AND campaign.billing_status = 'paid'
+               AND campaign.status = 'active'
+               AND campaign.starts_at <= NOW()
+               AND campaign.ends_at > NOW()
+           )
+
+           ELSE FALSE
+         END AS can_access
+       FROM media_assets ma
+       WHERE ma.id = $1
        LIMIT 1`,
-      [mediaId]
+      [mediaId, userId]
     );
 
     const media = result.rows[0];
-    if (!media) {
+    if (!media || media.can_access !== true) {
+      // Use the same response for unknown and unauthorized IDs.
       return NextResponse.json({ error: "Media not found." }, { status: 404 });
     }
 
