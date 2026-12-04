@@ -70,7 +70,7 @@ function StatusPage({ title, message }: { title: string; message: string }) {
     <main className="flex min-h-screen items-center justify-center bg-[#07111f] px-6 text-white">
       <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#0d1b2d] p-9 text-center">
         <Link href="/" className="text-2xl font-black">
-          BLINK<span className="text-blue-400">.</span>
+          BLIN9<span className="text-blue-400">.</span>
         </Link>
         <h1 className="mt-8 text-2xl font-bold">{title}</h1>
         <p className="mt-3 leading-7 text-slate-400">{message}</p>
@@ -105,7 +105,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const { profile, status } = await getProfile(username, viewerId);
 
   if (status === 404) {
-    return <StatusPage title="Profile not found" message="This BLINK profile does not exist or may have been removed." />;
+    return <StatusPage title="Profile not found" message="This BLIN9 profile does not exist or may have been removed." />;
   }
   if (status === 403) {
     return <StatusPage title="Profile is private" message="This profile is visible only to its owner or accepted connections." />;
@@ -135,7 +135,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
     <main className="min-h-screen bg-[#07111f] px-5 py-8 text-white sm:px-8">
       <div className="mx-auto max-w-4xl">
         <header className="mb-10 flex items-center justify-between">
-          <Link href="/" className="text-2xl font-black tracking-tight">BLINK<span className="text-blue-400">.</span></Link>
+          <Link href="/" className="text-2xl font-black tracking-tight">BLIN9<span className="text-blue-400">.</span></Link>
           <Link href="/connect" className="rounded-full border border-white/10 px-5 py-2 text-sm text-slate-300 transition hover:border-blue-400 hover:text-white">Back to Connect</Link>
         </header>
 
@@ -150,7 +150,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
                 </>
               ) : <InitialAvatar name={displayName} />}
               <div className="min-w-0 flex-1 pb-1">
-                <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">BLINK Personal Profile</p>
+                <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">BLIN9 Personal Profile</p>
                 <h1 className="break-words text-3xl font-bold sm:text-4xl">{displayName}</h1>
                 <p className="mt-1 text-slate-400">@{profile.username}</p>
               </div>
@@ -180,7 +180,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
             </div>
           </div>
         </section>
-        <footer className="py-8 text-center text-xs text-slate-500">BLINK — Connect Beyond Boundaries.</footer>
+        <footer className="py-8 text-center text-xs text-slate-500">BLIN9 — Connect Beyond Boundaries.</footer>
       </div>
     </main>
   );

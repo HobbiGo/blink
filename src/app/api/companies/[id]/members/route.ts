@@ -132,7 +132,7 @@ export async function GET(
   }
 }
 
-// POST: Invite an existing BLINK user
+// POST: Invite an existing BLIN9 user
 export async function POST(
   request: Request,
   context: Context
@@ -227,7 +227,7 @@ export async function POST(
       return NextResponse.json(
         {
           error:
-            "No BLINK account was found with this email address",
+            "No BLIN9 account was found with this email address",
         },
         { status: 404 }
       );
