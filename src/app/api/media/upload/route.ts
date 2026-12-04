@@ -11,7 +11,7 @@ const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif
 const VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
 const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
-const CATEGORIES = new Set(["feed", "product", "company", "avatar"]);
+const CATEGORIES = new Set(["feed", "product", "company", "avatar", "ad"]);
 
 let r2Client: S3Client | null = null;
 
