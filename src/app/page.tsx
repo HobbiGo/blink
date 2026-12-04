@@ -54,7 +54,7 @@ const modules = [
     icon: "◌",
     color: "green",
     number: "06",
-    href: null,
+    href: "/chat",
   },
   {
     name: "BLIN9 Meet",
@@ -72,7 +72,7 @@ const modules = [
     icon: "✧",
     color: "pink",
     number: "08",
-    href: null,
+    href: "/ads",
   },
   {
     name: "BLIN9 Logistics",
@@ -81,7 +81,7 @@ const modules = [
     icon: "⇢",
     color: "cyan",
     number: "09",
-    href: null,
+    href: "/logistics",
   },
   {
     name: "BLIN9 Finance",
@@ -90,7 +90,7 @@ const modules = [
     icon: "▤",
     color: "purple",
     number: "10",
-    href: null,
+    href: "/finance",
   },
 ];
 
