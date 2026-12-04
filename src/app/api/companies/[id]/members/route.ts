@@ -333,3 +333,131 @@ export async function POST(
     );
   }
 }
+
+
+// PATCH: Change a member role. Company owners can assign admin/member;
+// company admins can only keep or assign the member role.
+export async function PATCH(
+  request: Request,
+  context: Context
+) {
+  try {
+    const userId = await getUserId();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const companyId = await getCompanyId(context);
+    if (!companyId) {
+      return NextResponse.json({ error: "Invalid company ID" }, { status: 400 });
+    }
+
+    const access = await getCompanyAccess(companyId, userId);
+    if (!access || !["owner", "admin"].includes(access.role)) {
+      return NextResponse.json({ error: "Company management permission denied" }, { status: 403 });
+    }
+
+    const body = await request.json().catch(() => null);
+    const membershipId = typeof body?.membershipId === "string" ? body.membershipId.trim() : "";
+    const role = typeof body?.role === "string" ? body.role.trim().toLowerCase() : "";
+
+    if (!UUID_REGEX.test(membershipId) || !["admin", "member"].includes(role)) {
+      return NextResponse.json({ error: "A valid membership ID and role are required" }, { status: 400 });
+    }
+
+    if (access.role === "admin" && role !== "member") {
+      return NextResponse.json({ error: "Admins can only assign the member role" }, { status: 403 });
+    }
+
+    const target = await db.query(
+      `SELECT id, role, membership_status
+       FROM company_members
+       WHERE id = $1 AND company_id = $2
+       LIMIT 1`,
+      [membershipId, companyId]
+    );
+
+    if (!target.rows[0] || target.rows[0].membership_status !== "active" || target.rows[0].role === "owner") {
+      return NextResponse.json({ error: "Active member not found or the company owner cannot be changed here" }, { status: 404 });
+    }
+
+    if (access.role === "admin" && target.rows[0].role !== "member") {
+      return NextResponse.json({ error: "Admins cannot change another admin's role" }, { status: 403 });
+    }
+
+    const updated = await db.query(
+      `UPDATE company_members
+       SET role = $3, updated_at = NOW()
+       WHERE id = $1 AND company_id = $2 AND membership_status = 'active'
+       RETURNING id, user_id, role, membership_status, updated_at`,
+      [membershipId, companyId, role]
+    );
+
+    return NextResponse.json({ success: true, member: updated.rows[0] });
+  } catch (error) {
+    console.error("PATCH company member:", error);
+    return NextResponse.json({ error: "Unable to update company member" }, { status: 500 });
+  }
+}
+
+// DELETE: Remove an active member or cancel a pending company invitation.
+export async function DELETE(
+  request: Request,
+  context: Context
+) {
+  try {
+    const userId = await getUserId();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const companyId = await getCompanyId(context);
+    if (!companyId) {
+      return NextResponse.json({ error: "Invalid company ID" }, { status: 400 });
+    }
+
+    const access = await getCompanyAccess(companyId, userId);
+    if (!access || !["owner", "admin"].includes(access.role)) {
+      return NextResponse.json({ error: "Company management permission denied" }, { status: 403 });
+    }
+
+    const body = await request.json().catch(() => null);
+    const membershipId = typeof body?.membershipId === "string" ? body.membershipId.trim() : "";
+    if (!UUID_REGEX.test(membershipId)) {
+      return NextResponse.json({ error: "A valid membership ID is required" }, { status: 400 });
+    }
+
+    const target = await db.query(
+      `SELECT id, role, membership_status
+       FROM company_members
+       WHERE id = $1 AND company_id = $2
+       LIMIT 1`,
+      [membershipId, companyId]
+    );
+
+    const row = target.rows[0];
+    if (!row || row.role === "owner") {
+      return NextResponse.json({ error: "Member not found or the company owner cannot be removed" }, { status: 404 });
+    }
+
+    if (access.role === "admin" && row.role !== "member") {
+      return NextResponse.json({ error: "Admins can only remove members" }, { status: 403 });
+    }
+
+    const removed = await db.query(
+      `DELETE FROM company_members
+       WHERE id = $1 AND company_id = $2
+       RETURNING id, user_id, membership_status`,
+      [membershipId, companyId]
+    );
+
+    if (!removed.rows[0]) {
+      return NextResponse.json({ error: "Member or invitation no longer exists" }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true, removed: removed.rows[0] });
+  } catch (error) {
+    console.error("DELETE company member:", error);
+    return NextResponse.json({ error: "Unable to remove company member" }, { status: 500 });
+  }
+}
