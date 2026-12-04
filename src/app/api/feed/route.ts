@@ -273,6 +273,19 @@ export async function POST(request: NextRequest) {
     await client.query("BEGIN");
     transactionStarted = true;
 
+    // New registrations may not have an account-settings row yet.
+    // Initialize the personal default without overwriting an existing company selection.
+    if (publisherType === "personal") {
+      await client.query(
+        `INSERT INTO user_account_settings (
+           user_id, active_account_type, active_company_id
+         )
+         VALUES ($1, 'personal', NULL)
+         ON CONFLICT (user_id) DO NOTHING`,
+        [userId]
+      );
+    }
+
     const settingsResult = await client.query(
       `
       SELECT
@@ -389,6 +402,34 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Verify media ownership before creating the post, and use one of the
+    // post_type values allowed by the database constraint: text, image, or video.
+    let postType: "text" | "image" | "video" = "text";
+
+    if (mediaIds.length > 0) {
+      const ownedMedia = await client.query(
+        `SELECT id, media_type
+         FROM media_assets
+         WHERE user_id = $1
+           AND id = ANY($2::uuid[])
+           AND category = 'feed'`,
+        [userId, mediaIds]
+      );
+
+      if (ownedMedia.rowCount !== mediaIds.length) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+        return NextResponse.json(
+          { error: "One or more media files are unavailable or do not belong to your account." },
+          { status: 403 }
+        );
+      }
+
+      postType = ownedMedia.rows.some((item) => item.media_type === "video")
+        ? "video"
+        : "image";
+    }
+
     const postResult = await client.query(
       `
       INSERT INTO feed_posts (
@@ -409,7 +450,7 @@ export async function POST(request: NextRequest) {
         $3,
         $4,
         $5,
-        CASE WHEN $6 THEN 'media' ELSE 'text' END,
+        $6,
         'published',
         'approved',
         NOW()
@@ -423,31 +464,13 @@ export async function POST(request: NextRequest) {
         companyId,
         title || null,
         content,
-        mediaIds.length > 0,
+        postType,
       ]
     );
 
     const post = postResult.rows[0];
 
     if (mediaIds.length > 0) {
-      const ownedMedia = await client.query(
-        `SELECT id
-         FROM media_assets
-         WHERE user_id = $1
-           AND id = ANY($2::uuid[])
-           AND category = 'feed'`,
-        [userId, mediaIds]
-      );
-
-      if (ownedMedia.rowCount !== mediaIds.length) {
-        await client.query("ROLLBACK");
-        transactionStarted = false;
-        return NextResponse.json(
-          { error: "One or more media files are unavailable or do not belong to your account." },
-          { status: 403 }
-        );
-      }
-
       for (let index = 0; index < mediaIds.length; index += 1) {
         await client.query(
           `INSERT INTO feed_post_media (post_id, media_id, position)
