@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "BLINK — Global Business Ecosystem",
+  title: "BLIN9 — Global Business Ecosystem",
   description:
     "Connect businesses, professionals, buyers, suppliers, and communities through one global ecosystem.",
 };

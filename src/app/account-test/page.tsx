@@ -25,7 +25,7 @@ export default function AccountTestPage() {
         body: JSON.stringify({
           full_name: "wen yong han",
           headline: "Building Global Business Connections",
-          bio: "Building and connecting businesses through BLINK.",
+          bio: "Building and connecting businesses through BLIN9.",
           country: "Indonesia",
           city: "Bekasi",
           visibility: "public",
@@ -58,7 +58,7 @@ export default function AccountTestPage() {
       <div className="max-w-xl mx-auto space-y-6">
         <div>
           <p className="text-sm tracking-[0.3em] text-blue-400">
-            BLINK ACCOUNT SYSTEM
+            BLIN9 ACCOUNT SYSTEM
           </p>
 
           <h1 className="text-3xl font-bold mt-3">
@@ -67,7 +67,7 @@ export default function AccountTestPage() {
 
           <p className="text-gray-400 mt-3">
             Test the Personal Account profile update API
-            using your current BLINK login session.
+            using your current BLIN9 login session.
           </p>
         </div>
 
@@ -116,7 +116,7 @@ export default function AccountTestPage() {
         )}
 
         <p className="text-xs text-gray-500">
-          Please sign in to BLINK before running this test.
+          Please sign in to BLIN9 before running this test.
         </p>
       </div>
     </main>

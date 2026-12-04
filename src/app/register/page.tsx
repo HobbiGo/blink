@@ -46,7 +46,7 @@ export default function RegisterPage() {
       }
       window.location.assign("/login?registered=true");
     } catch {
-      setError("We could not connect to BLINK. Please try again.");
+      setError("We could not connect to BLIN9. Please try again.");
       setLoading(false);
     }
   }
@@ -56,9 +56,9 @@ export default function RegisterPage() {
       <div className="auth-orb auth-orb-one" />
       <div className="auth-orb auth-orb-two" />
       <div className="auth-shell">
-        <Link href="/" className="auth-brand" aria-label="BLINK home">
+        <Link href="/" className="auth-brand" aria-label="BLIN9 home">
           <span className="auth-brand-mark">◇</span>
-          <span>BLINK<span className="auth-brand-dot">.</span></span>
+          <span>BLIN9<span className="auth-brand-dot">.</span></span>
         </Link>
 
         <section className="auth-card auth-card-register">

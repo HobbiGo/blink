@@ -3,7 +3,7 @@ import { auth, signOut } from "@/lib/auth";
 
 const modules = [
   {
-    name: "BLINK Business Feed",
+    name: "BLIN9 Business Feed",
     category: "DISCOVER",
     description: "Discover global business news, insights, updates, and opportunities.",
     icon: "◈",
@@ -12,7 +12,7 @@ const modules = [
     href: "/feed",
   },
   {
-    name: "BLINK Market",
+    name: "BLIN9 Market",
     category: "TRADE",
     description: "Connect buyers and suppliers. Discover products, samples, and RFQs.",
     icon: "◇",
@@ -21,7 +21,7 @@ const modules = [
     href: "/market",
   },
   {
-    name: "BLINK Connect",
+    name: "BLIN9 Connect",
     category: "NETWORK",
     description: "Build meaningful professional and business relationships worldwide.",
     icon: "⌘",
@@ -30,7 +30,7 @@ const modules = [
     href: "/connect",
   },
   {
-    name: "BLINK Circle",
+    name: "BLIN9 Circle",
     category: "COMMUNITY",
     description: "Join communities, share knowledge, and grow together.",
     icon: "◎",
@@ -39,7 +39,7 @@ const modules = [
     href: "/circle",
   },
   {
-    name: "BLINK Hub",
+    name: "BLIN9 Hub",
     category: "COLLABORATE",
     description: "Collaborate, exchange knowledge, and develop new ideas.",
     icon: "▦",
@@ -48,7 +48,7 @@ const modules = [
     href: "/hub",
   },
   {
-    name: "BLINK Chat",
+    name: "BLIN9 Chat",
     category: "COMMUNICATE",
     description: "Connect and communicate with people and businesses worldwide.",
     icon: "◌",
@@ -57,7 +57,7 @@ const modules = [
     href: null,
   },
   {
-    name: "BLINK Meet",
+    name: "BLIN9 Meet",
     category: "MEET",
     description: "Host and join secure browser-based video meetings for up to 10 participants.",
     icon: "◉",
@@ -66,7 +66,7 @@ const modules = [
     href: "/meet",
   },
   {
-    name: "BLINK Ads",
+    name: "BLIN9 Ads",
     category: "GROW",
     description: "Promote products, services, and business opportunities globally.",
     icon: "✧",
@@ -75,7 +75,7 @@ const modules = [
     href: null,
   },
   {
-    name: "BLINK Logistics",
+    name: "BLIN9 Logistics",
     category: "DELIVER",
     description: "Connect with logistics services and shipment solutions.",
     icon: "⇢",
@@ -84,7 +84,7 @@ const modules = [
     href: null,
   },
   {
-    name: "BLINK Finance",
+    name: "BLIN9 Finance",
     category: "FINANCE",
     description: "Manage billing, payments, transactions, and financial records.",
     icon: "▤",
@@ -106,10 +106,10 @@ export default async function Home() {
     <main>
       {/* HEADER */}
       <header className="site-header">
-        <a href="#home" className="brand" aria-label="BLINK Home">
+        <a href="#home" className="brand" aria-label="BLIN9 Home">
           <span className="brand-symbol">◇</span>
           <span>
-            BLINK<span className="brand-dot">.</span>
+            BLIN9<span className="brand-dot">.</span>
           </span>
         </a>
 
@@ -173,13 +173,13 @@ export default async function Home() {
           <p className="hero-description">
             One ecosystem. Endless possibilities.
             Connect businesses, people, ideas, and
-            opportunities across the world with BLINK.
+            opportunities across the world with BLIN9.
           </p>
 
           <div className="hero-buttons">
             {isLoggedIn ? (
               <span className="primary-button">
-                Welcome to BLINK <span>✦</span>
+                Welcome to BLIN9 <span>✦</span>
               </span>
             ) : (
               <>
@@ -209,7 +209,7 @@ export default async function Home() {
           <div className="visual-core">
             <div className="core-inner">
               <span className="core-b">◇</span>
-              <span className="core-name">BLINK</span>
+              <span className="core-name">BLIN9</span>
               <span className="core-caption">
                 GLOBAL CONNECTION
               </span>
@@ -246,7 +246,7 @@ export default async function Home() {
         <div className="section-heading">
           <div>
             <div className="section-label">
-              THE BLINK ECOSYSTEM
+              THE BLIN9 ECOSYSTEM
             </div>
 
             <h2>
@@ -315,7 +315,7 @@ export default async function Home() {
 
           <div className="translation-center">
             <span>文</span>
-            <strong>BLINK</strong>
+            <strong>BLIN9</strong>
             <small>GLOBAL LANGUAGE</small>
           </div>
         </div>
@@ -334,7 +334,7 @@ export default async function Home() {
           <p>
             A centralized translation experience designed
             to help people and businesses communicate
-            across languages throughout the BLINK ecosystem.
+            across languages throughout the BLIN9 ecosystem.
           </p>
 
           <div className="translation-tags">
@@ -358,7 +358,7 @@ export default async function Home() {
         </h2>
 
         <p>
-          BLINK brings business communication, discovery,
+          BLIN9 brings business communication, discovery,
           collaboration, and opportunities into one
           connected global environment.
         </p>
@@ -373,12 +373,12 @@ export default async function Home() {
         <a href="#home" className="brand">
           <span className="brand-symbol">◇</span>
           <span>
-            BLINK<span className="brand-dot">.</span>
+            BLIN9<span className="brand-dot">.</span>
           </span>
         </a>
 
         <span>
-          © 2026 BLINK. Building a connected business world.
+          © 2026 BLIN9. Building a connected business world.
         </span>
 
         <span>CONNECT BEYOND BOUNDARIES.</span>
