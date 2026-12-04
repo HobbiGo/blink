@@ -11,15 +11,15 @@ type ModuleSpec = { id: string; name: string; path: string; tables: string[] };
 
 const specs: ModuleSpec[] = [
   { id: "feed", name: "BLINK Feed", path: "/feed", tables: ["feed_posts", "feed_post_media", "feed_post_destinations"] },
-  { id: "market", name: "BLINK Market", path: "/market", tables: ["blink_products", "blink_rfqs", "blink_quotations", "blink_purchase_orders"] },
-  { id: "connect", name: "BLINK Connect", path: "/connect", tables: ["blink_connections"] },
+  { id: "market", name: "BLINK Market", path: "/market", tables: ["blink_products", "blink_rfqs", "blink_quotations", "blink_purchase_orders", "blink_purchase_order_items", "blink_sample_requests"] },
+  { id: "connect", name: "BLINK Connect", path: "/connect", tables: ["user_connections", "personal_profiles"] },
   { id: "circle", name: "BLINK Circle", path: "/circle", tables: ["blink_circles", "blink_circle_members", "blink_circle_posts"] },
   { id: "hub", name: "BLINK Hub", path: "/hub", tables: ["blink_hubs", "blink_hub_members", "blink_hub_projects", "blink_hub_tasks"] },
   { id: "chat", name: "BLINK Chat", path: "/chat", tables: ["blink_conversations", "blink_conversation_members", "blink_messages"] },
   { id: "meet", name: "BLINK Meet", path: "/meet", tables: ["blink_meetings", "blink_meet_participants", "blink_meet_signals"] },
   { id: "ads", name: "BLINK Ads", path: "/ads", tables: ["blink_market_campaigns"] },
   { id: "logistics", name: "BLINK Logistics", path: "/logistics", tables: ["blink_shipments", "blink_shipment_events"] },
-  { id: "finance", name: "BLINK Finance", path: "/finance", tables: ["blink_invoices", "blink_invoice_items", "blink_ledger_entries", "blink_payment_events"] },
+  { id: "finance", name: "BLINK Finance", path: "/finance", tables: ["blink_invoices", "blink_invoice_items", "blink_invoice_events", "blink_ledger_entries", "blink_ledger_transactions", "blink_payment_events"] },
 ];
 
 function envCheck(id: string, label: string, names: string[], required: boolean): Check {
