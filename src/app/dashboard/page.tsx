@@ -188,7 +188,8 @@ export default async function DashboardPage() {
 
           <nav className="workspace-mobile-nav" aria-label="Mobile navigation">
             <Link href="/dashboard" aria-current="page"><span>⌂</span>Home</Link>
-            <Link href="/feed"><span>◈</span>Feed</Link>\n            <Link href="/connect"><span>⌘</span>Connect</Link>
+            <Link href="/feed"><span>◈</span>Feed</Link>
+            <Link href="/connect"><span>⌘</span>Connect</Link>
             <Link href="/companies"><span>▦</span>Companies</Link>
             <Link href="/assistant"><span>✦</span>AI</Link>
             <Link href="/translate"><span>文</span>Translate</Link>
