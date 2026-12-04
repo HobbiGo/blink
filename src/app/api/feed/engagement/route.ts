@@ -230,7 +230,7 @@ export async function POST(request: NextRequest) {
     if (action === "like") {
       const publisher = await getPublisherContext(userId);
       await db.query(
-        "INSERT INTO feed_likes (post_id, user_id, publisher_type, company_id) VALUES ($1, $2, $3, $4) ON CONFLICT (post_id, user_id) DO NOTHING",
+        "INSERT INTO feed_likes (post_id, user_id, publisher_type, company_id) VALUES ($1, $2, $3, $4) ON CONFLICT (post_id, user_id) DO UPDATE SET publisher_type = EXCLUDED.publisher_type, company_id = EXCLUDED.company_id, created_at = NOW()",
         [postId, userId, publisher.publisherType, publisher.companyId],
       );
       return NextResponse.json({ success: true, liked: true });
@@ -297,7 +297,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unknown Feed action." }, { status: 400 });
   } catch (error) {
     console.error("POST /api/feed/engagement:", error);
-    return NextResponse.json({ error: "Unable to complete Feed action." }, { status: 500 });
+    const message = error instanceof Error ? error.message : "";
+    const safeContextError = /^(Select an active|You are not an active member)/.test(message);
+    return NextResponse.json(
+      { error: safeContextError ? message : "Unable to complete Feed action. Please try again." },
+      { status: safeContextError ? 400 : 500 },
+    );
   }
 }
 
