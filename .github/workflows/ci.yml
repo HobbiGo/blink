@@ -1,4 +1,4 @@
-name: BLIN9 CI
+name: BLINK CI
 
 on:
   pull_request:
