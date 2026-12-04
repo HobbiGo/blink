@@ -15,6 +15,7 @@ type Product = {
   company_name?: string;
   status?: string;
   listing_expires_at?: string | null;
+  images?: { id: string; url: string }[];
 };
 
 type Quotation = {
@@ -140,6 +141,12 @@ export default function MarketPage() {
   const [productCurrency, setProductCurrency] = useState("USD");
   const [productMoq, setProductMoq] = useState("1");
   const [productExpiry, setProductExpiry] = useState("");
+  const [productMediaFiles, setProductMediaFiles] = useState<File[]>([]);
+  const [productMediaPreviews, setProductMediaPreviews] = useState<string[]>([]);
+
+  useEffect(() => {
+    return () => productMediaPreviews.forEach((url) => URL.revokeObjectURL(url));
+  }, [productMediaPreviews]);
 
   const [rfqTitle, setRfqTitle] = useState("");
   const [rfqRequirements, setRfqRequirements] = useState("");
@@ -328,25 +335,88 @@ export default function MarketPage() {
     }
   }, []);
 
+  async function uploadProductMedia(file: File) {
+    const prepareResponse = await fetch("/api/media/upload", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fileName: file.name,
+        mimeType: file.type,
+        sizeBytes: file.size,
+        category: "product",
+      }),
+    });
+    const prepareData = await prepareResponse.json();
+    if (!prepareResponse.ok || !prepareData.success || !prepareData.upload) {
+      throw new Error(prepareData.error || "Unable to prepare product image upload.");
+    }
+
+    const putResponse = await fetch(prepareData.upload.uploadUrl, {
+      method: "PUT",
+      headers: prepareData.upload.headers,
+      body: file,
+    });
+    if (!putResponse.ok) throw new Error("A product image could not be uploaded to storage.");
+
+    const completeResponse = await fetch("/api/media/complete", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mediaId: prepareData.upload.mediaId,
+        objectKey: prepareData.upload.objectKey,
+        fileName: file.name,
+        mimeType: file.type,
+        sizeBytes: file.size,
+        category: "product",
+      }),
+    });
+    const completeData = await completeResponse.json();
+    if (!completeResponse.ok || !completeData.success || !completeData.media?.id) {
+      throw new Error(completeData.error || "Unable to verify product image upload.");
+    }
+    return completeData.media.id as string;
+  }
+
   async function createProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const ok = await postAction({
-      action: "createProduct",
-      name: productName,
-      description: productDescription,
-      category: productCategory,
-      price: productPrice,
-      currency: productCurrency,
-      moq: productMoq,
-      listingExpiresAt: productExpiry ? new Date(productExpiry).toISOString() : null,
-    });
-    if (ok) {
-      setProductName("");
-      setProductDescription("");
-      setProductCategory("");
-      setProductPrice("");
-      setProductMoq("1");
-      setProductExpiry("");
+    if (productMediaFiles.length > 5) {
+      setError("Attach no more than five product images.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const mediaIds: string[] = [];
+      for (const file of productMediaFiles) mediaIds.push(await uploadProductMedia(file));
+      setBusy(false);
+      const ok = await postAction({
+        action: "createProduct",
+        name: productName,
+        description: productDescription,
+        category: productCategory,
+        price: productPrice,
+        currency: productCurrency,
+        moq: productMoq,
+        listingExpiresAt: productExpiry ? new Date(productExpiry).toISOString() : null,
+        mediaIds,
+      });
+      if (ok) {
+        setProductName("");
+        setProductDescription("");
+        setProductCategory("");
+        setProductPrice("");
+        setProductMoq("1");
+        setProductExpiry("");
+        setProductMediaFiles([]);
+        setProductMediaPreviews([]);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to upload product images.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -448,7 +518,17 @@ export default function MarketPage() {
         {!loading && view === "products" && (
           products.length === 0 ? <p>No products match your search yet.</p> : products.map((product) => (
             <article className="module-list-item" key={product.id}>
+              {product.images?.[0]?.url && (
+                <img src={product.images[0].url} alt={product.name} loading="lazy" className="h-28 w-28 rounded-lg object-cover" />
+              )}
               <div className="min-w-0">
+                {product.images && product.images.length > 1 && (
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {product.images.slice(1).map((image) => (
+                      <img key={image.id} src={image.url} alt={product.name} loading="lazy" className="h-14 w-14 rounded-md object-cover" />
+                    ))}
+                  </div>
+                )}
                 <h3>{product.name}</h3>
                 <p>{product.description || "No product details provided."}</p>
                 <small>{product.company_name} · {product.category || "General"} · MOQ {product.moq}</small>
@@ -663,7 +743,17 @@ export default function MarketPage() {
         {!loading && view === "my-products" && (
           products.length === 0 ? <p>Your company has no product listings yet.</p> : products.map((product) => (
             <article className="module-list-item" key={product.id}>
+              {product.images?.[0]?.url && (
+                <img src={product.images[0].url} alt={product.name} loading="lazy" className="h-24 w-24 rounded-lg object-cover" />
+              )}
               <div>
+                {product.images && product.images.length > 1 && (
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {product.images.slice(1).map((image) => (
+                      <img key={image.id} src={image.url} alt={product.name} loading="lazy" className="h-12 w-12 rounded-md object-cover" />
+                    ))}
+                  </div>
+                )}
                 <h3>{product.name}</h3>
                 <p>{product.description || "No product details."}</p>
                 <small>Status: {product.status} · Listing expiry: {dateLabel(product.listing_expires_at)}</small>
@@ -682,6 +772,41 @@ export default function MarketPage() {
         <form onSubmit={(event) => void createProduct(event)}>
           <input aria-label="Product name" placeholder="Product name" value={productName} onChange={(event) => setProductName(event.target.value)} maxLength={180} required />
           <textarea aria-label="Product details" placeholder="Product details and specifications" value={productDescription} onChange={(event) => setProductDescription(event.target.value)} maxLength={4000} />
+          <label htmlFor="product-images">Product images (up to 5, JPG/PNG/WebP/GIF, max 10 MB each)</label>
+          <input
+            id="product-images"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            multiple
+            disabled={busy}
+            onChange={(event) => {
+              const selected = Array.from(event.target.files || []);
+              if (selected.length > 5) {
+                setError("Choose up to five product images.");
+                event.currentTarget.value = "";
+                return;
+              }
+              const invalid = selected.find((file) =>
+                !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type) ||
+                file.size <= 0 || file.size > 10 * 1024 * 1024
+              );
+              if (invalid) {
+                setError("Each image must be JPG, PNG, WebP or GIF and no larger than 10 MB.");
+                event.currentTarget.value = "";
+                return;
+              }
+              setError("");
+              setProductMediaFiles(selected);
+              setProductMediaPreviews(selected.map((file) => URL.createObjectURL(file)));
+            }}
+          />
+          {productMediaPreviews.length > 0 && (
+            <div className="flex flex-wrap gap-2" aria-label="Product image previews">
+              {productMediaPreviews.map((preview, index) => (
+                <img key={preview} src={preview} alt={`Product image preview ${index + 1}`} className="h-20 w-20 rounded-lg object-cover" />
+              ))}
+            </div>
+          )}
           <input aria-label="Product category" placeholder="Category" value={productCategory} onChange={(event) => setProductCategory(event.target.value)} maxLength={100} />
           <div className="module-inline-fields">
             <input aria-label="Price" type="number" min="0" step="0.01" placeholder="Price" value={productPrice} onChange={(event) => setProductPrice(event.target.value)} />
