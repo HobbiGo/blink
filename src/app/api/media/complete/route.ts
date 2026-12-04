@@ -10,6 +10,7 @@ const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif
 const VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
 const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
+const CATEGORIES = new Set(["feed", "product", "company", "avatar"]);
 
 function getR2Client() {
   const accountId = process.env.R2_ACCOUNT_ID;
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
       fileName.length > 255 ||
       !Number.isSafeInteger(sizeBytes) ||
       sizeBytes <= 0 ||
-      !["feed", "product", "company", "avatar", "ad"].includes(category)
+      !CATEGORIES.has(category)
     ) {
       return NextResponse.json({ error: "Invalid media metadata." }, { status: 400 });
     }
@@ -72,9 +73,8 @@ export async function POST(request: NextRequest) {
     }
 
     const bucket = process.env.R2_BUCKET_NAME;
-    const publicBaseUrl = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");
-    if (!bucket || !publicBaseUrl) {
-      return NextResponse.json({ error: "R2 bucket or public media URL is not configured." }, { status: 503 });
+    if (!bucket) {
+      return NextResponse.json({ error: "R2 bucket is not configured." }, { status: 503 });
     }
 
     const head = await getR2Client().send(
@@ -88,7 +88,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Uploaded object failed verification." }, { status: 422 });
     }
 
-    const publicUrl = `${publicBaseUrl}/${objectKey.split("/").map(encodeURIComponent).join("/")}`;
+    // Store an application URL. The private R2 object is only exposed through
+    // the authenticated route that issues a short-lived signed GET URL.
+    const mediaUrl = `/api/media/${mediaId}`;
     const result = await db.query(
       `INSERT INTO media_assets (
         id, user_id, category, object_key, public_url,
@@ -97,7 +99,7 @@ export async function POST(request: NextRequest) {
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       ON CONFLICT (id) DO NOTHING
       RETURNING id, public_url, category, media_type, mime_type, size_bytes, created_at`,
-      [mediaId, userId, category, objectKey, publicUrl, fileName, mimeType, isImage ? "image" : "video", sizeBytes]
+      [mediaId, userId, category, objectKey, mediaUrl, fileName, mimeType, isImage ? "image" : "video", sizeBytes]
     );
 
     if (!result.rows[0]) {
