@@ -19,6 +19,32 @@ function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
+async function getPublisherContext(userId: number) {
+  const result = await db.query(
+    `SELECT active_account_type, active_company_id
+     FROM user_account_settings WHERE user_id = $1 LIMIT 1`,
+    [userId],
+  );
+  const settings = result.rows[0];
+  if (!settings || !["personal", "company"].includes(settings.active_account_type)) {
+    throw new Error("Select an active Personal or Company Account first.");
+  }
+  if (settings.active_account_type === "company") {
+    if (!settings.active_company_id) throw new Error("Select an active company first.");
+    const member = await db.query(
+      `SELECT cm.id FROM company_members cm
+       JOIN companies c ON c.id = cm.company_id
+       WHERE cm.company_id = $1 AND cm.user_id = $2
+         AND cm.membership_status = 'active' AND c.status = 'active'
+       LIMIT 1`,
+      [settings.active_company_id, userId],
+    );
+    if (!member.rows[0]) throw new Error("You are not an active member of the selected company.");
+    return { publisherType: "company" as const, companyId: settings.active_company_id as string };
+  }
+  return { publisherType: "personal" as const, companyId: null };
+}
+
 async function canViewPost(postId: string, userId: number) {
   const result = await db.query(
     `SELECT p.id
@@ -64,12 +90,22 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Post not found or access denied." }, { status: 404 });
     }
 
-    const [comments, counts] = await Promise.all([
+    const [comments, counts, likes, shares] = await Promise.all([
       db.query(
         `SELECT c.id, c.parent_id, c.content, c.created_at, c.author_id,
-                COALESCE(u.name, 'BLINK Member') AS author_name
+                COALESCE(NULLIF(pp.full_name, ''), u.name, 'BLIN9 Member') AS author_name,
+                c.publisher_type,
+                c.company_id,
+                co.company_name,
+                CASE
+                  WHEN c.publisher_type = 'company' THEN COALESCE(co.company_name, 'Company Account')
+                  WHEN c.publisher_type = 'personal' THEN COALESCE(NULLIF(pp.full_name, ''), u.name, 'Personal Account')
+                  ELSE 'Legacy activity'
+                END AS account_name
          FROM feed_comments c
          LEFT JOIN users u ON u.id = c.author_id
+         LEFT JOIN personal_profiles pp ON pp.user_id = c.author_id
+         LEFT JOIN companies co ON co.id = c.company_id
          WHERE c.post_id = $1 AND c.status = 'active'
          ORDER BY c.created_at ASC
          LIMIT 100`,
@@ -83,10 +119,36 @@ export async function GET(request: NextRequest) {
            EXISTS (SELECT 1 FROM feed_likes WHERE post_id = $1 AND user_id = $2) AS viewer_liked`,
         [postId, userId],
       ),
+      db.query(
+        `SELECT l.user_id, l.publisher_type, l.company_id, l.created_at,
+                CASE WHEN l.publisher_type = 'company' THEN COALESCE(co.company_name, 'Company Account')
+                     WHEN l.publisher_type = 'personal' THEN COALESCE(NULLIF(pp.full_name, ''), u.name, 'Personal Account')
+                     ELSE 'Legacy activity' END AS account_name
+         FROM feed_likes l
+         LEFT JOIN users u ON u.id = l.user_id
+         LEFT JOIN personal_profiles pp ON pp.user_id = l.user_id
+         LEFT JOIN companies co ON co.id = l.company_id
+         WHERE l.post_id = $1 ORDER BY l.created_at DESC LIMIT 100`,
+        [postId],
+      ),
+      db.query(
+        `SELECT s.user_id, s.publisher_type, s.company_id, s.created_at,
+                CASE WHEN s.publisher_type = 'company' THEN COALESCE(co.company_name, 'Company Account')
+                     WHEN s.publisher_type = 'personal' THEN COALESCE(NULLIF(pp.full_name, ''), u.name, 'Personal Account')
+                     ELSE 'Legacy activity' END AS account_name
+         FROM feed_shares s
+         LEFT JOIN users u ON u.id = s.user_id
+         LEFT JOIN personal_profiles pp ON pp.user_id = s.user_id
+         LEFT JOIN companies co ON co.id = s.company_id
+         WHERE s.post_id = $1 ORDER BY s.created_at DESC LIMIT 100`,
+        [postId],
+      ),
     ]);
 
     return NextResponse.json({
       comments: comments.rows,
+      likes: likes.rows,
+      shares: shares.rows,
       engagement: counts.rows[0],
     });
   } catch (error) {
@@ -166,9 +228,10 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "like") {
+      const publisher = await getPublisherContext(userId);
       await db.query(
-        "INSERT INTO feed_likes (post_id, user_id) VALUES ($1, $2) ON CONFLICT (post_id, user_id) DO NOTHING",
-        [postId, userId],
+        "INSERT INTO feed_likes (post_id, user_id, publisher_type, company_id) VALUES ($1, $2, $3, $4) ON CONFLICT (post_id, user_id) DO NOTHING",
+        [postId, userId, publisher.publisherType, publisher.companyId],
       );
       return NextResponse.json({ success: true, liked: true });
     }
@@ -179,6 +242,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "comment") {
+      const publisher = await getPublisherContext(userId);
       const content = clean(body.content, 2000);
       const parentId = body.parentId ? clean(body.parentId, 36) : null;
       if (!content) return NextResponse.json({ error: "Comment cannot be empty." }, { status: 400 });
@@ -193,21 +257,23 @@ export async function POST(request: NextRequest) {
       }
 
       const result = await db.query(
-        "INSERT INTO feed_comments (post_id, author_id, parent_id, content) VALUES ($1, $2, $3, $4) RETURNING id, parent_id, content, created_at",
-        [postId, userId, parentId, content],
+        "INSERT INTO feed_comments (post_id, author_id, parent_id, content, publisher_type, company_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, parent_id, content, created_at, publisher_type, company_id",
+        [postId, userId, parentId, content, publisher.publisherType, publisher.companyId],
       );
       return NextResponse.json({ comment: { ...result.rows[0], author_id: userId }, success: true }, { status: 201 });
     }
 
     if (action === "share") {
+      const publisher = await getPublisherContext(userId);
       await db.query(
-        "INSERT INTO feed_shares (post_id, user_id, share_type) VALUES ($1, $2, 'external')",
-        [postId, userId],
+        "INSERT INTO feed_shares (post_id, user_id, share_type, publisher_type, company_id) VALUES ($1, $2, 'external', $3, $4)",
+        [postId, userId, publisher.publisherType, publisher.companyId],
       );
       return NextResponse.json({ success: true });
     }
 
     if (action === "report") {
+      const publisher = await getPublisherContext(userId);
       const reason = clean(body.reason, 40);
       const details = clean(body.details, 1000);
       const allowedReasons = ["spam", "harassment", "illegal", "misinformation", "other"];
@@ -222,8 +288,8 @@ export async function POST(request: NextRequest) {
       if (existing.rows[0]) return NextResponse.json({ success: true, alreadyReported: true });
 
       await db.query(
-        "INSERT INTO feed_reports (post_id, reporter_user_id, reason, details) VALUES ($1, $2, $3, $4)",
-        [postId, userId, reason, details || null],
+        "INSERT INTO feed_reports (post_id, reporter_user_id, reason, details, publisher_type, company_id) VALUES ($1, $2, $3, $4, $5, $6)",
+        [postId, userId, reason, details || null, publisher.publisherType, publisher.companyId],
       );
       return NextResponse.json({ success: true }, { status: 201 });
     }
