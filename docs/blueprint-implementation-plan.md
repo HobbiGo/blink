@@ -1,7 +1,7 @@
-# BLINK Master Blueprint — Delivery Tracker
+# BLIN9 Master Blueprint — Delivery Tracker
 
-**Source of truth:** BLINK Master Blueprint v1.0 (1 December 2026)  
-**Repository:** `HobbiGo/blink`  
+**Source of truth:** BLIN9 Master Blueprint v1.0 (1 December 2026)  
+**Repository:** `HobbiGo/BLIN9`  
 **Working branch:** `feature/r2-media-upload`  
 **Architecture:** Next.js modular monolith + Neon PostgreSQL + Cloudflare R2.
 
@@ -9,7 +9,7 @@ This tracker records implementation evidence and outstanding acceptance gates. I
 
 ## Locked product and engineering rules
 
-- BLINK is a separate product from VOIN and VOINNECT.
+- BLIN9 is a separate product from VOIN and VOINNECT.
 - One user identity can operate a personal profile and multiple company identities.
 - The ten first-class modules remain Feed, Market, Connect, Circle, Hub, Chat, Meet, Ads, Logistics and Finance.
 - Keep the current Next.js, TypeScript, NextAuth and Neon PostgreSQL architecture. Do not replace the stack without an explicit architecture decision.
@@ -44,7 +44,7 @@ This tracker records implementation evidence and outstanding acceptance gates. I
 | Ads | Campaign drafts and product promotions, R2 image/video creatives, fixed 1/3/7/14/30/90-day durations, scheduled start/end, separate listing expiry, review/billing lifecycle fields | Draft manager implemented on the working branch and CI-passing; review tooling, verified payments, ad serving, metrics and delivery integration remain. Drafts are not delivered or marked paid |
 | Logistics | Supplier-entered carrier/tracking references, manual shipment event history and buyer delivery confirmation linked to purchase orders | Manual tracking workspace is implemented; carrier API verification, label purchasing, partial shipments and automatic carrier webhooks remain |
 | Finance | Purchase-order invoice drafts/issue/void, due dates, outstanding receivables/payables and verified-ledger foundation | Invoice manager is implemented; payment collection, provider webhooks, reconciliation and ledger posting remain. No manual paid state or simulated wallet balance |
-| AI Assistant | Authenticated BLINK AI API through Neon AI Gateway, GPT model catalog check, per-user daily request limit and token accounting | Preview-only environment variables and scoped credential configured; actual GPT inference still awaits a fresh Preview deployment and live model/credit check |
+| AI Assistant | Authenticated BLIN9 AI API through Neon AI Gateway, GPT model catalog check, per-user daily request limit and token accounting | Preview-only environment variables and scoped credential configured; actual GPT inference still awaits a fresh Preview deployment and live model/credit check |
 | Translation | Authenticated Neon AI translation API and separate Translate workspace; source text is retained and not overwritten | Implemented on the working branch; live GPT translation awaits the latest Preview deployment and enabled-model/credit verification |
 | Global search | Authenticated cross-module search for people, companies, products, Feed, Circle and Hub projects with visibility/membership filters and trigram indexes | Implemented on the working branch; cross-account permission tests and deployed smoke tests remain |
 | Audit, analytics and workflows | Not yet verified across modules | Needs architecture and implementation |
@@ -127,7 +127,7 @@ Multi-currency, localization, document translation, international payment/carrie
 - Ads: campaign drafts, R2 creative upload category, fixed durations and scheduled windows are implemented. Campaigns remain pending review/unpaid and cannot be delivered automatically.
 - Logistics: supplier-entered shipment references, manual tracking events and buyer delivery confirmation are implemented. No carrier provider is connected.
 - Finance: invoice drafts, issue/void, due dates, outstanding receivables/payables and ledger foundation are implemented. No payment provider is connected and no payment can be marked paid manually.
-- BLINK AI and Translate use a Preview-only Neon credential scoped to `ai_gateway:invoke`, stored in Vercel encrypted/sensitive environment variables for `feature/r2-media-upload`. The credential expires 2027-03-03. Production AI credentials/environment variables were not changed.
+- BLIN9 AI and Translate use a Preview-only Neon credential scoped to `ai_gateway:invoke`, stored in Vercel encrypted/sensitive environment variables for `feature/r2-media-upload`. The credential expires 2027-03-03. Production AI credentials/environment variables were not changed.
 - Global Search API/UI and trigram indexes were added; the search index migration was applied only to Neon Preview. Search SQL plans were checked against Neon Preview.
 - The Chat, Ads, Market orders/samples, Logistics and Finance migrations were applied only to Neon Preview. No Production schema was changed.
 - R2 environment review found Production credentials but no `R2_PUBLIC_URL`; Preview has no R2 credentials or public URL. Do not copy Production secrets to Preview without an isolated bucket or explicit approval.

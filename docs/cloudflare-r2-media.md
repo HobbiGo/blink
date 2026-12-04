@@ -2,12 +2,12 @@
 
 ## Vercel environment variables
 
-Configure these values in the BLINK Vercel project for the environments that should accept uploads:
+Configure these values in the BLIN9 Vercel project for the environments that should accept uploads:
 
 - `R2_ACCOUNT_ID`: Cloudflare account ID.
 - `R2_ACCESS_KEY_ID`: R2 S3 API access key ID.
 - `R2_SECRET_ACCESS_KEY`: R2 S3 API secret access key. Keep server-side only.
-- `R2_BUCKET_NAME`: bucket name (currently planned as `blink-media`).
+- `R2_BUCKET_NAME`: bucket name (currently planned as `BLIN9-media`).
 - `R2_ENDPOINT`: `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`.
 - `R2_REGION`: `auto`.
 - `R2_PUBLIC_URL`: public custom domain mapped to the bucket, without a trailing slash.
@@ -16,14 +16,14 @@ Never add R2 credentials to variables prefixed with `NEXT_PUBLIC_`.
 
 ## Bucket CORS
 
-Add a bucket CORS policy that permits `PUT` from the actual BLINK production origin and any explicitly used development origin. Permit the `Content-Type` request header and expose `ETag` if the client needs it. Do not use a wildcard origin for production.
+Add a bucket CORS policy that permits `PUT` from the actual BLIN9 production origin and any explicitly used development origin. Permit the `Content-Type` request header and expose `ETag` if the client needs it. Do not use a wildcard origin for production.
 
-Example shape (replace the origins with the exact BLINK origins):
+Example shape (replace the origins with the exact BLIN9 origins):
 
 ```json
 [
   {
-    "AllowedOrigins": ["https://YOUR-BLINK-DOMAIN"],
+    "AllowedOrigins": ["https://YOUR-BLIN9-DOMAIN"],
     "AllowedMethods": ["PUT"],
     "AllowedHeaders": ["Content-Type"],
     "ExposeHeaders": ["ETag"],
@@ -34,11 +34,11 @@ Example shape (replace the origins with the exact BLINK origins):
 
 ## Database
 
-Apply the schema migrations to the BLINK Neon database in dependency order before enabling the related features:
+Apply the schema migrations to the BLIN9 Neon database in dependency order before enabling the related features:
 
 1. `database/migrations/20261203_create_media_assets.sql`
 2. `database/migrations/20261204_expand_media_asset_categories.sql`
-3. `database/migrations/20261203_create_circle_hub_market.sql` (creates `blink_products`)
+3. `database/migrations/20261203_create_circle_hub_market.sql` (creates `BLIN9_products`)
 4. `database/migrations/20261204_create_product_media.sql`
 5. `database/migrations/20261203_create_feed_post_media.sql`
 6. `database/migrations/20261203_add_company_logo_url.sql`
@@ -57,7 +57,7 @@ The category expansion allows the `ad` media category already accepted by the up
 Allowed images: JPEG, PNG, WebP, GIF (up to 10 MB).
 Allowed videos: MP4, WebM (up to 100 MB). Video duration must also be checked by the client before requesting an upload; the upload API currently validates MIME type and size, not duration.
 
-## BLINK Feed attachments
+## BLIN9 Feed attachments
 
 The Feed composer supports up to five images/videos per post. It requests signed uploads, sends each file directly to R2, confirms the object with the completion API, and sends the resulting media IDs to `POST /api/feed`.
 
@@ -76,9 +76,9 @@ Company owners and admins can upload a JPG, PNG, or WebP logo (up to 10 MB) from
 Run `database/migrations/20261203_add_company_logo_url.sql` before using the company logo editor.
 
 
-## BLINK Market product galleries
+## BLIN9 Market product galleries
 
-Product listing supports up to five images per product. Each image is uploaded through the authenticated `product` media category, verified by `POST /api/media/complete`, then attached to the product through `blink_product_media`. The Market API only attaches media records owned by the current user and marked with category `product`. Public product and company-owned listing responses return ordered image URLs for display.
+Product listing supports up to five images per product. Each image is uploaded through the authenticated `product` media category, verified by `POST /api/media/complete`, then attached to the product through `BLIN9_product_media`. The Market API only attaches media records owned by the current user and marked with category `product`. Public product and company-owned listing responses return ordered image URLs for display.
 
 Apply these migrations before enabling product image galleries:
 
