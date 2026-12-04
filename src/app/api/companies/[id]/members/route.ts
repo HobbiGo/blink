@@ -31,19 +31,10 @@ async function getCompanyAccess(
      FROM company_members cm
      JOIN companies c
        ON c.id = cm.company_id
-     JOIN user_account_settings uas
-       ON uas.user_id = cm.user_id
      WHERE cm.company_id = $1
        AND cm.user_id = $2
        AND cm.membership_status = 'active'
        AND c.status = 'active'
-       AND (
-         uas.active_account_type = 'personal'
-         OR (
-           uas.active_account_type = 'company'
-           AND uas.active_company_id = c.id
-         )
-       )
      LIMIT 1`,
     [companyId, userId]
   );
@@ -132,7 +123,7 @@ export async function GET(
   }
 }
 
-// POST: Invite an existing BLIN9 user
+// POST: Invite an existing BLINK user
 export async function POST(
   request: Request,
   context: Context
@@ -227,7 +218,7 @@ export async function POST(
       return NextResponse.json(
         {
           error:
-            "No BLIN9 account was found with this email address",
+            "No BLINK account was found with this email address",
         },
         { status: 404 }
       );
