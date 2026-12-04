@@ -6,55 +6,16 @@ import Link from "next/link";
 export const runtime = "nodejs";
 
 const modules = [
-  {
-    name: "BLINK Feed",
-    description: "Global business updates, news and discussions.",
-    icon: "◈",
-    href: "/feed",
-    category: "COMMUNICATION",
-  },
-  {
-    name: "BLINK Circle",
-    description: "Build communities and professional networks.",
-    icon: "◎",
-    href: "/circle",
-    category: "COMMUNITY",
-  },
-  {
-    name: "BLINK Hub",
-    description: "Connect people, teams and business opportunities.",
-    icon: "⌘",
-    href: "/hub",
-    category: "COLLABORATION",
-  },
-  {
-    name: "BLINK Meet",
-    description: "Connect through online business meetings.",
-    icon: "▣",
-    href: "/meet",
-    category: "MEETINGS",
-  },
-  {
-    name: "BLINK Market",
-    description: "Discover products, buyers and suppliers.",
-    icon: "◇",
-    href: "/market",
-    category: "COMMERCE",
-  },
-  {
-    name: "BLINK Logistics",
-    description: "Manage shipping and business logistics.",
-    icon: "⇢",
-    href: "/logistics",
-    category: "LOGISTICS",
-  },
-  {
-    name: "BLINK Finance",
-    description: "Manage transactions and financial records.",
-    icon: "＄",
-    href: "/finance",
-    category: "FINANCE",
-  },
+  { name: "BLINK Feed", description: "Global business updates, news and discussions.", icon: "◈", href: "/feed", category: "DISCOVER" },
+  { name: "BLINK Market", description: "Discover products, buyers, suppliers and RFQs.", icon: "◇", href: "/modules/market", category: "TRADE" },
+  { name: "BLINK Connect", description: "Build professional and business relationships.", icon: "⌘", href: "/modules/connect", category: "NETWORK" },
+  { name: "BLINK Circle", description: "Join communities and share knowledge.", icon: "◎", href: "/modules/circle", category: "COMMUNITY" },
+  { name: "BLINK Hub", description: "Collaborate, exchange knowledge and develop ideas.", icon: "▦", href: "/modules/hub", category: "COLLABORATE" },
+  { name: "BLINK Chat", description: "Communicate with people and businesses.", icon: "◌", href: "/modules/chat", category: "COMMUNICATE" },
+  { name: "BLINK Meet", description: "Connect through online business meetings.", icon: "◉", href: "/modules/meet", category: "MEETINGS" },
+  { name: "BLINK Ads", description: "Promote products, services and opportunities.", icon: "✧", href: "/modules/ads", category: "GROW" },
+  { name: "BLINK Logistics", description: "Connect with logistics and shipment solutions.", icon: "⇢", href: "/modules/logistics", category: "DELIVER" },
+  { name: "BLINK Finance", description: "Billing, payment integrations and financial records.", icon: "▤", href: "/modules/finance", category: "FINANCE" },
 ];
 
 export default async function DashboardPage() {
@@ -263,7 +224,7 @@ export default async function DashboardPage() {
               </div>
 
               <span className="hidden text-xs text-gray-500 sm:block">
-                7 Core Modules
+                10 Core Modules
               </span>
             </div>
 
