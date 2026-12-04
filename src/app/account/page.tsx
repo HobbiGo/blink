@@ -415,16 +415,14 @@ export default function PersonalAccountPage() {
             href="/"
             className="text-2xl font-black tracking-tight"
           >
-            BLINK<span className="text-blue-400">.</span>
+            BLIN9<span className="text-blue-400">.</span>
           </Link>
 
-          <nav className="flex items-center gap-4">
-            <Link
-              href="/dashboard"
-              className="text-sm text-gray-400 transition hover:text-white"
-            >
-              Dashboard
-            </Link>
+          <nav className="flex flex-wrap items-center justify-end gap-2 text-xs sm:gap-4 sm:text-sm">
+            <Link href="/dashboard" className="text-sm text-gray-400 transition hover:text-white">Dashboard</Link>
+            <Link href="/feed" className="text-gray-400 transition hover:text-white">Feed</Link>
+            <Link href="/companies" className="text-gray-400 transition hover:text-white">Companies</Link>
+            <Link href="/invitations" className="text-gray-400 transition hover:text-white">Invitations</Link>
 
             <span className="rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-sm text-blue-300">
               Personal Account
@@ -445,7 +443,7 @@ export default function PersonalAccountPage() {
 
           <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-400">
             Manage your personal identity, profile information,
-            contact details, and visibility across the BLINK ecosystem.
+            contact details, and visibility across the BLIN9 ecosystem.
           </p>
         </div>
 
@@ -534,7 +532,7 @@ export default function PersonalAccountPage() {
               {savedUsername ? (
                 <>
                   <p className="mt-3 text-xs leading-5 text-gray-400">
-                    Your personal BLINK profile address.
+                    Your personal BLIN9 profile address.
                   </p>
 
                   <div className="mt-3 break-all rounded-xl border border-white/10 bg-[#07111f] p-3 text-xs text-blue-300">
@@ -582,19 +580,19 @@ export default function PersonalAccountPage() {
                 </>
               ) : (
                 <p className="mt-3 text-xs leading-5 text-gray-400">
-                  Set and save a username to create your personal BLINK profile link.
+                  Set and save a username to create your personal BLIN9 profile link.
                 </p>
               )}
             </section>
 
             <section className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-5">
               <p className="text-sm font-semibold text-blue-300">
-                BLINK Identity
+                BLIN9 Identity
               </p>
 
               <p className="mt-2 text-xs leading-5 text-gray-400">
                 Your Personal Account is your individual identity
-                across the BLINK global business ecosystem.
+                across the BLIN9 global business ecosystem.
               </p>
             </section>
           </aside>
@@ -693,7 +691,7 @@ export default function PersonalAccountPage() {
                     onChange={(e) =>
                       updateField("bio", e.target.value)
                     }
-                    placeholder="Tell the BLINK community about yourself..."
+                    placeholder="Tell the BLIN9 community about yourself..."
                   />
                 </div>
               </div>
@@ -899,7 +897,7 @@ export default function PersonalAccountPage() {
         </div>
 
         <footer className="mt-12 border-t border-white/10 pt-6 text-center text-xs text-gray-600">
-          BLINK — Global Business Ecosystem
+          BLIN9 — Global Business Ecosystem
         </footer>
       </div>
     </main>

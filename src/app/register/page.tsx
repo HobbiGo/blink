@@ -1,7 +1,7 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { signIn } from "next-auth/react";
 import Link from "next/link";
 
 export default function RegisterPage() {
@@ -12,243 +12,146 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleRegister(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function handleRegister(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading) return;
     setError("");
 
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
-
     if (cleanName.length < 2) {
       setError("Please enter your full name.");
       return;
     }
-
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError("The passwords do not match.");
       return;
     }
-
     if (password.length < 8 || password.length > 128) {
-      setError("Password must contain 8 to 128 characters.");
+      setError("Your password must contain 8 to 128 characters.");
       return;
     }
 
     setLoading(true);
-
     try {
       const response = await fetch("/api/register", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: cleanName,
-          email: cleanEmail,
-          password,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: cleanName, email: cleanEmail, password }),
       });
-
       const data = await response.json();
-
       if (!response.ok) {
-        setError(data.error || "Registration failed.");
+        setError(data.error || "We could not create your account.");
         setLoading(false);
         return;
       }
+      const signInResult = await signIn("credentials", {
+        email: cleanEmail,
+        password,
+        redirect: false,
+        callbackUrl: "/feed",
+      });
 
-      window.location.assign("/login?registered=true");
+      if (signInResult?.ok && !signInResult.error) {
+        window.location.assign("/feed");
+        return;
+      }
+
+      setError("Your account was created, but automatic sign-in did not complete. Please sign in with your new account.");
+      setLoading(false);
     } catch {
-      setError("Connection failed. Please try again.");
+      setError("We could not connect to BLIN9. Please try again.");
       setLoading(false);
     }
   }
 
   return (
-    <main style={pageStyle}>
-      <div style={{ width: "100%", maxWidth: "440px" }}>
-        <Link href="/" style={brandStyle}>
-          BLINK<span style={{ color: "#4f8cff" }}>.</span>
+    <main className="auth-page">
+      <div className="auth-orb auth-orb-one" />
+      <div className="auth-orb auth-orb-two" />
+      <div className="auth-shell">
+        <Link href="/" className="auth-brand" aria-label="BLIN9 home">
+          <span className="auth-brand-mark">◇</span>
+          <span>BLIN9<span className="auth-brand-dot">.</span></span>
         </Link>
 
-        <div style={cardStyle}>
-          <h1 style={{ fontSize: "29px", margin: "0 0 10px" }}>
-            Create your account
-          </h1>
+        <section className="auth-card auth-card-register">
+          <div className="auth-kicker"><span /> START YOUR JOURNEY</div>
+          <h1>Create your account.</h1>
+          <p className="auth-intro">Join a connected ecosystem for business, people, ideas, and opportunities.</p>
 
-          <p style={{ color: "#9aacc2", marginBottom: "27px" }}>
-            Join the global business ecosystem.
-          </p>
-
-          <form onSubmit={handleRegister}>
-            <label style={labelStyle}>Full name</label>
+          <form onSubmit={handleRegister} className="auth-form">
+            <label htmlFor="register-name">Full name</label>
             <input
+              id="register-name"
               required
               minLength={2}
               maxLength={80}
               autoComplete="name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(event) => setName(event.target.value)}
               placeholder="Your full name"
-              style={inputStyle}
               disabled={loading}
             />
 
-            <label style={labelStyle}>Email address</label>
+            <label htmlFor="register-email">Email address</label>
             <input
+              id="register-email"
               required
               type="email"
               maxLength={254}
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
-              style={inputStyle}
               disabled={loading}
             />
 
-            <label style={labelStyle}>Password</label>
+            <label htmlFor="register-password">Password</label>
             <input
+              id="register-password"
               required
               type="password"
               minLength={8}
               maxLength={128}
               autoComplete="new-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 8 characters"
-              style={inputStyle}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="At least 8 characters"
               disabled={loading}
             />
 
-            <label style={labelStyle}>Confirm password</label>
+            <label htmlFor="register-confirm">Confirm password</label>
             <input
+              id="register-confirm"
               required
               type="password"
               maxLength={128}
               autoComplete="new-password"
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={(event) => setConfirmPassword(event.target.value)}
               placeholder="Enter your password again"
-              style={inputStyle}
               disabled={loading}
             />
 
-            {error && (
-              <p
-                role="alert"
-                style={{
-                  color: "#ff8585",
-                  fontSize: "13px",
-                  lineHeight: 1.5,
-                  marginTop: "16px",
-                }}
-              >
-                {error}
-              </p>
-            )}
+            {error && <p className="auth-error" role="alert">{error}</p>}
 
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                width: "100%",
-                marginTop: "20px",
-                padding: "14px",
-                border: "none",
-                borderRadius: "9px",
-                background: loading ? "#49658b" : "#4f8cff",
-                color: "#ffffff",
-                fontSize: "15px",
-                fontWeight: 700,
-                cursor: loading ? "wait" : "pointer",
-                opacity: loading ? 0.7 : 1,
-              }}
-            >
+            <button type="submit" className="auth-submit" disabled={loading}>
               {loading ? "Creating account..." : "Create Account"}
+              <span aria-hidden="true">↗</span>
             </button>
           </form>
 
-          <p style={footerTextStyle}>
-            Already have an account?{" "}
-            <Link href="/login" style={linkStyle}>
-              Sign in
-            </Link>
+          <p className="auth-switch">
+            Already have an account? <Link href="/login">Sign in</Link>
           </p>
-        </div>
+        </section>
 
-        <p style={bottomTextStyle}>
-          BLINK — Connect Beyond Boundaries.
-        </p>
+        <div className="auth-foot">
+          <span>ONE CONNECTED ECOSYSTEM</span>
+          <span>CONNECT BEYOND BOUNDARIES</span>
+        </div>
       </div>
     </main>
   );
 }
-
-const pageStyle = {
-  minHeight: "100vh",
-  background: "#07111f",
-  color: "#ffffff",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: "30px 18px",
-  fontFamily: "Arial, sans-serif",
-};
-
-const brandStyle = {
-  color: "#ffffff",
-  textDecoration: "none",
-  fontSize: "27px",
-  fontWeight: 800,
-  letterSpacing: "-1px",
-};
-
-const cardStyle = {
-  marginTop: "35px",
-  padding: "32px 26px",
-  background: "#101e30",
-  border: "1px solid #263950",
-  borderRadius: "18px",
-};
-
-const labelStyle = {
-  display: "block",
-  fontSize: "13px",
-  fontWeight: 600,
-  marginBottom: "8px",
-  marginTop: "17px",
-  color: "#dce7f5",
-};
-
-const inputStyle = {
-  width: "100%",
-  boxSizing: "border-box" as const,
-  padding: "13px",
-  borderRadius: "8px",
-  border: "1px solid #354b65",
-  background: "#091727",
-  color: "#ffffff",
-  fontSize: "14px",
-  outline: "none",
-};
-
-const footerTextStyle = {
-  textAlign: "center" as const,
-  color: "#9aacc2",
-  fontSize: "14px",
-  marginTop: "25px",
-};
-
-const linkStyle = {
-  color: "#65a0ff",
-  textDecoration: "none",
-  fontWeight: 700,
-};
-
-const bottomTextStyle = {
-  textAlign: "center" as const,
-  color: "#71849b",
-  fontSize: "12px",
-  marginTop: "22px",
-};

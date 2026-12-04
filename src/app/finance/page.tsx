@@ -1,0 +1,312 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+
+type Invoice = {
+  id: string;
+  invoice_number: string;
+  status: string;
+  currency: string;
+  subtotal: string;
+  tax_amount: string;
+  total_amount: string;
+  due_at: string;
+  created_at: string;
+  issued_at: string | null;
+  buyer_company: string;
+  supplier_company: string;
+  viewer_side: "buyer" | "supplier";
+};
+
+type ReadyOrder = {
+  id: string;
+  status: string;
+  currency: string;
+  total_amount: string;
+  buyer_company: string;
+  item_count: number;
+};
+
+type InvoiceItem = {
+  id: string;
+  description: string;
+  quantity: number;
+  unit_price: string;
+  currency: string;
+  line_total: string;
+};
+
+type InvoiceEvent = {
+  id: number;
+  from_status: string | null;
+  to_status: string;
+  note: string;
+  changed_by_name: string;
+  created_at: string;
+};
+
+type LedgerEntry = {
+  id: number;
+  account_code: string;
+  debit_amount: string;
+  credit_amount: string;
+  currency: string;
+  description: string;
+  created_at: string;
+  source_type: string;
+  source_reference: string;
+};
+
+function localDateTimeValue(date: Date) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0,16);
+}
+
+function dateLabel(value: string | null) {
+  if (!value) return "Not recorded";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
+}
+
+export default function FinancePage() {
+  const [view,setView]=useState<"invoices"|"ready"|"ledger">("invoices");
+  const [invoices,setInvoices]=useState<Invoice[]>([]);
+  const [readyOrders,setReadyOrders]=useState<ReadyOrder[]>([]);
+  const [ledgerEntries,setLedgerEntries]=useState<LedgerEntry[]>([]);
+  const [receivables,setReceivables]=useState("0");
+  const [payables,setPayables]=useState("0");
+  const [selectedInvoice,setSelectedInvoice]=useState<Invoice|null>(null);
+  const [invoiceItems,setInvoiceItems]=useState<InvoiceItem[]>([]);
+  const [invoiceEvents,setInvoiceEvents]=useState<InvoiceEvent[]>([]);
+  const [taxByOrder,setTaxByOrder]=useState<Record<string,string>>({});
+  const [dueByOrder,setDueByOrder]=useState<Record<string,string>>({});
+  const [termsByOrder,setTermsByOrder]=useState<Record<string,string>>({});
+  const [busy,setBusy]=useState(false);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+
+  const load=useCallback(async()=>{
+    setLoading(true);
+    setError("");
+    try {
+      const [invoiceResponse,orderResponse,ledgerResponse]=await Promise.all([
+        fetch("/api/finance",{credentials:"same-origin",cache:"no-store"}),
+        fetch("/api/finance?view=orders-to-invoice",{credentials:"same-origin",cache:"no-store"}),
+        fetch("/api/finance?view=ledger",{credentials:"same-origin",cache:"no-store"}),
+      ]);
+      const [invoiceData,orderData,ledgerData]=await Promise.all([
+        invoiceResponse.json(),orderResponse.json(),ledgerResponse.json(),
+      ]);
+      if(!invoiceResponse.ok)throw new Error(invoiceData.error||"Unable to load invoices.");
+      if(!orderResponse.ok)throw new Error(orderData.error||"Unable to load eligible orders.");
+      if(!ledgerResponse.ok)throw new Error(ledgerData.error||"Unable to load ledger.");
+      setInvoices(Array.isArray(invoiceData.invoices)?invoiceData.invoices:[]);
+      setReadyOrders(Array.isArray(orderData.orders)?orderData.orders:[]);
+      setLedgerEntries(Array.isArray(ledgerData.entries)?ledgerData.entries:[]);
+      setReceivables(String(ledgerData.outstandingReceivables||"0"));
+      setPayables(String(ledgerData.outstandingPayables||"0"));
+    } catch(err) {
+      setError(err instanceof Error?err.message:"Unable to load Finance.");
+    } finally {
+      setLoading(false);
+    }
+  },[]);
+
+  useEffect(()=>{void load();},[load]);
+
+  async function openInvoice(invoice:Invoice) {
+    setBusy(true);
+    setError("");
+    try {
+      const response=await fetch("/api/finance?invoiceId="+encodeURIComponent(invoice.id),{
+        credentials:"same-origin",cache:"no-store",
+      });
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"Unable to load invoice.");
+      setSelectedInvoice(data.invoice);
+      setInvoiceItems(Array.isArray(data.items)?data.items:[]);
+      setInvoiceEvents(Array.isArray(data.events)?data.events:[]);
+    } catch(err) {
+      setError(err instanceof Error?err.message:"Unable to load invoice.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createInvoice(event:FormEvent<HTMLFormElement>,order:ReadyOrder) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const dueAt=dueByOrder[order.id]||localDateTimeValue(new Date(Date.now()+30*24*60*60*1000));
+      const response=await fetch("/api/finance",{
+        method:"POST",credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          action:"createInvoice",
+          orderId:order.id,
+          taxAmount:taxByOrder[order.id]||"0",
+          dueAt:new Date(dueAt).toISOString(),
+          terms:termsByOrder[order.id]||"",
+        }),
+      });
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"Unable to create invoice.");
+      setNotice(data.notice||"Invoice draft created.");
+      await load();
+    } catch(err) {
+      setError(err instanceof Error?err.message:"Unable to create invoice.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function invoiceAction(invoiceId:string,action:"issueInvoice"|"voidInvoice") {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response=await fetch("/api/finance",{
+        method:"PATCH",credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({invoiceId,action}),
+      });
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"Unable to update invoice.");
+      setNotice(action==="issueInvoice"?"Invoice issued to the buyer.":"Invoice voided.");
+      await load();
+    } catch(err) {
+      setError(err instanceof Error?err.message:"Unable to update invoice.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="module-page">
+      <header className="module-page-header">
+        <a href="/dashboard">← Workspace</a>
+        <span>INVOICES & FINANCIAL RECORDS</span>
+        <h1>BLINK Finance<span>.</span></h1>
+        <p>Prepare invoices from purchase orders, track outstanding balances, and review verified ledger entries.</p>
+      </header>
+
+      <section className="module-panel">
+        <p className="text-sm leading-6 text-amber-200/80">Payment collection and provider verification are not connected yet. Invoices are never marked paid manually, and no wallet balance is simulated. Ledger entries appear only after verified payment integration is enabled.</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
+            <small className="text-slate-400">Outstanding receivables</small>
+            <h2 className="mt-2 text-2xl text-white">{receivables}</h2>
+            <small className="text-slate-500">Issued / overdue invoices owed to this company</small>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
+            <small className="text-slate-400">Outstanding payables</small>
+            <h2 className="mt-2 text-2xl text-white">{payables}</h2>
+            <small className="text-slate-500">Issued / overdue invoices owed by this company</small>
+          </div>
+        </div>
+      </section>
+
+      <section className="module-panel">
+        <div className="module-toolbar" role="tablist" aria-label="Finance sections">
+          <button type="button" className="module-chip" aria-pressed={view==="invoices"} onClick={()=>setView("invoices")}>Invoices</button>
+          <button type="button" className="module-chip" aria-pressed={view==="ready"} onClick={()=>setView("ready")}>Ready to invoice</button>
+          <button type="button" className="module-chip" aria-pressed={view==="ledger"} onClick={()=>setView("ledger")}>Ledger</button>
+        </div>
+
+        {loading ? <p>Loading Finance…</p> : null}
+
+        {!loading && view==="invoices" && (
+          invoices.length===0?<p>No invoices yet.</p>:invoices.map((invoice)=>(
+            <article className="module-list-item" key={invoice.id}>
+              <div className="min-w-0">
+                <h3>{invoice.invoice_number}</h3>
+                <p>{invoice.viewer_side==="buyer"?"From: "+invoice.supplier_company:"To: "+invoice.buyer_company}</p>
+                <small>{invoice.currency} {invoice.total_amount} · {invoice.status}</small>
+                <small>Due: {dateLabel(invoice.due_at)} · Issued: {dateLabel(invoice.issued_at)}</small>
+              </div>
+              <div className="flex flex-col items-end gap-2">
+                <button type="button" className="module-chip" disabled={busy} onClick={()=>void openInvoice(invoice)}>Details</button>
+                {invoice.viewer_side==="supplier"&&invoice.status==="draft"&&(
+                  <button disabled={busy} onClick={()=>void invoiceAction(invoice.id,"issueInvoice")}>Issue invoice</button>
+                )}
+                {invoice.viewer_side==="supplier"&&["draft","issued","overdue","disputed"].includes(invoice.status)&&(
+                  <button type="button" className="module-chip" disabled={busy} onClick={()=>void invoiceAction(invoice.id,"voidInvoice")}>Void</button>
+                )}
+              </div>
+            </article>
+          ))
+        )}
+
+        {!loading && view==="ready" && (
+          readyOrders.length===0?<p>No eligible purchase orders are waiting for an invoice.</p>:readyOrders.map((order)=>(
+            <article className="module-list-item" key={order.id}>
+              <div className="min-w-0">
+                <h3>Order {order.id.slice(0,8).toUpperCase()}</h3>
+                <p>Buyer: {order.buyer_company}</p>
+                <small>{order.currency} {order.total_amount} · {order.item_count} item(s) · {order.status.replaceAll("_"," ")}</small>
+              </div>
+              <form onSubmit={(event)=>void createInvoice(event,order)} className="grid w-full gap-2">
+                <div className="module-inline-fields">
+                  <input aria-label="Tax amount" type="number" min="0" step="0.01" placeholder="Tax amount" value={taxByOrder[order.id]||"0"} onChange={(event)=>setTaxByOrder((current)=>({...current,[order.id]:event.target.value}))}/>
+                  <input aria-label="Invoice due date" type="datetime-local" value={dueByOrder[order.id]||""} onChange={(event)=>setDueByOrder((current)=>({...current,[order.id]:event.target.value}))}/>
+                </div>
+                <textarea aria-label="Invoice terms" placeholder="Invoice terms (optional)" value={termsByOrder[order.id]||""} onChange={(event)=>setTermsByOrder((current)=>({...current,[order.id]:event.target.value}))} maxLength={3000} rows={2}/>
+                <button disabled={busy}>Create invoice draft</button>
+              </form>
+            </article>
+          ))
+        )}
+
+        {!loading && view==="ledger" && (
+          ledgerEntries.length===0?<p>No verified ledger entries yet. Entries will appear after payment provider verification is connected.</p>:ledgerEntries.map((entry)=>(
+            <article className="module-list-item" key={entry.id}>
+              <div>
+                <h3>{entry.account_code.replaceAll("_"," ")}</h3>
+                <p>{entry.description||entry.source_reference}</p>
+                <small>{entry.source_type} · {dateLabel(entry.created_at)}</small>
+              </div>
+              <strong>{entry.debit_amount!=="0"?`DR ${entry.currency} ${entry.debit_amount}`:`CR ${entry.currency} ${entry.credit_amount}`}</strong>
+            </article>
+          ))
+        )}
+      </section>
+
+      {selectedInvoice&&(
+        <section className="module-panel">
+          <div className="module-toolbar">
+            <div>
+              <h2>{selectedInvoice.invoice_number}</h2>
+              <p>{selectedInvoice.buyer_company} → {selectedInvoice.supplier_company}</p>
+            </div>
+            <button type="button" className="module-chip" onClick={()=>setSelectedInvoice(null)}>Close</button>
+          </div>
+          <p className="text-sm">Status: {selectedInvoice.status} · Due: {dateLabel(selectedInvoice.due_at)}</p>
+          {invoiceItems.map((item)=>(
+            <article className="module-list-item" key={item.id}>
+              <div><strong>{item.description}</strong><small>Quantity {item.quantity} · {item.currency} {item.unit_price} each</small></div>
+              <strong>{item.currency} {item.line_total}</strong>
+            </article>
+          ))}
+          <div className="module-list-item"><span>Subtotal</span><strong>{selectedInvoice.currency} {selectedInvoice.subtotal}</strong></div>
+          <div className="module-list-item"><span>Tax</span><strong>{selectedInvoice.currency} {selectedInvoice.tax_amount}</strong></div>
+          <div className="module-list-item"><span>Total</span><strong>{selectedInvoice.currency} {selectedInvoice.total_amount}</strong></div>
+          <h3>Invoice history</h3>
+          {invoiceEvents.map((event)=>(
+            <article className="module-list-item" key={event.id}>
+              <div><strong>{event.to_status}</strong><small>{event.changed_by_name} · {dateLabel(event.created_at)}</small><p>{event.note}</p></div>
+            </article>
+          ))}
+          {selectedInvoice.viewer_side==="buyer"&&selectedInvoice.status!=="paid"&&(
+            <p className="text-xs text-slate-500">Payment is not available in this Preview. Do not treat this invoice as paid until an approved payment provider confirms it.</p>
+          )}
+        </section>
+      )}
+
+      {error&&<p role="alert" className="text-sm text-rose-300">{error}</p>}
+      {notice&&<p role="status" className="text-sm text-emerald-300">{notice}</p>}
+    </main>
+  );
+}
