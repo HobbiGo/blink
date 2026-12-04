@@ -168,7 +168,7 @@ export default function CompanyMembersPage() {
       <div className="mx-auto max-w-6xl">
 
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
-          <Link href="/dashboard" className="text-xl font-black tracking-tight text-white">BLINK<span className="text-blue-400">.</span></Link>
+          <Link href="/dashboard" className="text-xl font-black tracking-tight text-white">BLIN9<span className="text-blue-400">.</span></Link>
           <nav className="flex flex-wrap items-center gap-3 text-xs sm:gap-4 sm:text-sm" aria-label="Workspace navigation">
             <Link href="/dashboard" className="text-slate-400 transition hover:text-white">Dashboard</Link>
             <Link href="/feed" className="text-slate-400 transition hover:text-white">Feed</Link>
@@ -184,7 +184,7 @@ export default function CompanyMembersPage() {
 
         <div className="mb-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-cyan-400">
-            BLINK COMPANY MANAGEMENT
+            BLIN9 COMPANY MANAGEMENT
           </p>
 
           <h1 className="mt-3 text-3xl font-bold sm:text-4xl">
@@ -251,7 +251,7 @@ export default function CompanyMembersPage() {
             </h2>
 
             <p className="mt-2 text-sm leading-6 text-slate-400">
-              Invite an existing BLINK user using their registered
+              Invite an existing BLIN9 user using their registered
               email address.
             </p>
           </div>
@@ -313,7 +313,7 @@ export default function CompanyMembersPage() {
           </form>
 
           <p className="mt-4 text-xs leading-5 text-slate-500">
-            Invitations can only be sent to registered BLINK accounts.
+            Invitations can only be sent to registered BLIN9 accounts.
             The recipient must accept the invitation before becoming
             an active member.
           </p>
@@ -389,7 +389,7 @@ export default function CompanyMembersPage() {
 
                           <div className="min-w-0">
                             <p className="font-medium text-white">
-                              {member.name || "BLINK User"}
+                              {member.name || "BLIN9 User"}
                             </p>
                             <p className="mt-1 text-xs text-slate-500">
                               {member.email || "Email unavailable"}
@@ -464,7 +464,7 @@ export default function CompanyMembersPage() {
 
         <div className="mt-8 border-t border-white/10 pt-5">
           <p className="text-xs text-slate-500">
-            BLINK · Company Membership Management
+            BLIN9 · Company Membership Management
           </p>
         </div>
       </div>

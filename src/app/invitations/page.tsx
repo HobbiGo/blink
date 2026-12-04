@@ -117,7 +117,7 @@ export default function InvitationsPage() {
     <main className="min-h-screen bg-[#07111f] px-4 py-10 text-white sm:px-6">
       <div className="mx-auto max-w-5xl">
         <header className="mb-9 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
-          <Link href="/" className="text-2xl font-black tracking-tight text-white">BLINK<span className="text-blue-400">.</span></Link>
+          <Link href="/" className="text-2xl font-black tracking-tight text-white">BLIN9<span className="text-blue-400">.</span></Link>
           <nav className="flex flex-wrap items-center gap-3 text-xs sm:gap-5 sm:text-sm" aria-label="Account navigation">
             <Link href="/dashboard" className="text-slate-400 transition hover:text-white">Dashboard</Link>
             <Link href="/feed" className="text-slate-400 transition hover:text-white">Feed</Link>
@@ -131,7 +131,7 @@ export default function InvitationsPage() {
         <div className="mb-8">
 
           <p className="mt-7 text-xs font-semibold uppercase tracking-[0.25em] text-cyan-400">
-            BLINK ACCOUNT
+            BLIN9 ACCOUNT
           </p>
 
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
@@ -139,7 +139,7 @@ export default function InvitationsPage() {
           </h1>
 
           <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">
-            Review invitations to join companies on BLINK.
+            Review invitations to join companies on BLIN9.
             Accept an invitation to become an active company member.
           </p>
         </div>
@@ -170,7 +170,7 @@ export default function InvitationsPage() {
               Received Invitations
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Invitations sent to your BLINK account
+              Invitations sent to your BLIN9 account
             </p>
           </div>
 
@@ -320,7 +320,7 @@ export default function InvitationsPage() {
         {/* Footer */}
         <div className="mt-8 border-t border-white/10 pt-5">
           <p className="text-xs leading-5 text-slate-500">
-            BLINK Company Membership · Invitations and account access
+            BLIN9 Company Membership · Invitations and account access
           </p>
         </div>
       </div>

@@ -166,7 +166,7 @@ export default function FeedPage() {
       : profile?.full_name || "Personal Account";
 
   const authorName =
-    profile?.full_name || "BLINK Member";
+    profile?.full_name || "BLIN9 Member";
 
   const loadFeed = useCallback(async () => {
     const response = await fetch("/api/feed", {
@@ -184,7 +184,7 @@ export default function FeedPage() {
 
     if (!response.ok || !data.success) {
       throw new Error(
-        data.error || "Unable to load BLINK Feed."
+        data.error || "Unable to load BLIN9 Feed."
       );
     }
 
@@ -633,7 +633,7 @@ export default function FeedPage() {
         <div className="text-center">
           <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
           <p className="text-sm text-slate-400">
-            Loading BLINK Feed...
+            Loading BLIN9 Feed...
           </p>
         </div>
       </main>
@@ -652,7 +652,7 @@ export default function FeedPage() {
             <span className="grid h-9 w-9 place-items-center rounded-xl border border-blue-400/40 bg-blue-500/10 text-xl text-blue-300">
               ◇
             </span>
-            BLINK<span className="text-blue-400">.</span>
+            BLIN9<span className="text-blue-400">.</span>
           </Link>
 
           <div className="hidden flex-1 justify-center md:flex">
@@ -662,7 +662,7 @@ export default function FeedPage() {
               </span>
               <input
                 disabled
-                placeholder="Search BLINK (coming soon)"
+                placeholder="Search BLIN9 (coming soon)"
                 className="w-full rounded-full border border-white/10 bg-white/[0.035] py-2.5 pl-10 pr-4 text-sm text-slate-400 outline-none"
               />
             </div>
@@ -702,7 +702,7 @@ export default function FeedPage() {
                   className="flex items-center gap-3 rounded-xl border border-blue-400/20 bg-blue-500/10 px-3 py-3 text-sm font-semibold text-blue-200"
                 >
                   <span>◈</span>
-                  BLINK Feed
+                  BLIN9 Feed
                 </Link>
 
                 <Link
@@ -733,7 +733,7 @@ export default function FeedPage() {
 
             <section className="rounded-2xl border border-blue-400/15 bg-gradient-to-br from-blue-500/10 to-transparent p-4">
               <p className="text-sm font-bold text-blue-200">
-                BLINK Ecosystem
+                BLIN9 Ecosystem
               </p>
               <p className="mt-2 text-xs leading-6 text-slate-400">
                 Discover business updates, connect with
@@ -751,12 +751,12 @@ export default function FeedPage() {
             </p>
 
             <h1 className="mt-2 text-3xl font-black tracking-tight md:text-4xl">
-              BLINK <span className="text-blue-400">Feed.</span>
+              BLIN9 <span className="text-blue-400">Feed.</span>
             </h1>
 
             <p className="mt-2 text-sm leading-6 text-slate-400">
               Discover updates, insights, and opportunities
-              from the BLINK ecosystem.
+              from the BLIN9 ecosystem.
             </p>
           </div>
 
@@ -805,7 +805,7 @@ export default function FeedPage() {
                   {publisherName}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  Create a post on BLINK
+                  Create a post on BLIN9
                 </p>
               </div>
             </div>
@@ -919,7 +919,7 @@ export default function FeedPage() {
                         }
                         URL.revokeObjectURL(objectUrl);
                         if (!Number.isFinite(duration) || duration > 30) {
-                          setError("BLINK Feed videos must be 30 seconds or shorter.");
+                          setError("BLIN9 Feed videos must be 30 seconds or shorter.");
                           return;
                         }
                       }
@@ -1010,7 +1010,7 @@ export default function FeedPage() {
 
                   <span>
                     I have read and agree to follow the
-                    BLINK Community Guidelines.
+                    BLIN9 Community Guidelines.
                   </span>
                 </label>
               </div>
@@ -1084,7 +1084,7 @@ export default function FeedPage() {
 
               <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-400">
                 There are no published posts available
-                yet. Share the first update with the BLINK
+                yet. Share the first update with the BLIN9
                 community.
               </p>
             </div>
@@ -1095,7 +1095,7 @@ export default function FeedPage() {
                   post.publisher_type === "company"
                     ? post.publisher_company_name ||
                       "Company Account"
-                    : post.author_name || "BLINK Member";
+                    : post.author_name || "BLIN9 Member";
 
                 const initials = getInitials(postPublisher);
 
@@ -1166,7 +1166,7 @@ export default function FeedPage() {
                                 <video src={media.url} controls playsInline preload="metadata" className="max-h-[420px] w-full bg-black object-contain" />
                               ) : (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src={media.url} alt="BLINK Feed attachment" loading="lazy" className="max-h-[420px] w-full object-contain" />
+                                <img src={media.url} alt="BLIN9 Feed attachment" loading="lazy" className="max-h-[420px] w-full object-contain" />
                               )}
                             </div>
                           ))}
@@ -1228,7 +1228,7 @@ export default function FeedPage() {
                               <p className="text-xs text-slate-500">No comments yet. Start the conversation.</p>
                             ) : (commentsByPost[String(post.id)] || []).map((comment) => (
                               <div key={comment.id} className={`rounded-xl bg-white/[0.035] p-3 ${comment.parent_id ? "ml-5 border-l border-blue-400/30" : ""}`}>
-                                <p className="text-xs font-semibold text-slate-200">{comment.author_name || "BLINK Member"}</p>
+                                <p className="text-xs font-semibold text-slate-200">{comment.author_name || "BLIN9 Member"}</p>
                                 <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-slate-300">{comment.content}</p>
                                 <p className="mt-1 text-[10px] text-slate-600">{formatDate(comment.created_at)}</p>
                               </div>
@@ -1278,7 +1278,7 @@ export default function FeedPage() {
           )}
 
           <p className="py-8 text-center text-[10px] tracking-wide text-slate-600">
-            BLINK · CONNECT BEYOND BOUNDARIES
+            BLIN9 · CONNECT BEYOND BOUNDARIES
           </p>
         </section>
 
@@ -1315,7 +1315,7 @@ export default function FeedPage() {
 
             <section className="rounded-2xl border border-white/10 bg-[#0c1422] p-5">
               <p className="text-sm font-bold">
-                About BLINK Feed
+                About BLIN9 Feed
               </p>
 
               <p className="mt-2 text-xs leading-6 text-slate-400">
@@ -1344,7 +1344,7 @@ export default function FeedPage() {
 
             <section className="px-2 text-[10px] leading-5 text-slate-600">
               Respect other members. Share responsibly.
-              Follow the BLINK Community Guidelines.
+              Follow the BLIN9 Community Guidelines.
             </section>
           </div>
         </aside>
