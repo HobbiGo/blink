@@ -38,11 +38,12 @@ Apply the schema migrations to the BLINK Neon database in dependency order befor
 
 1. `database/migrations/20261203_create_media_assets.sql`
 2. `database/migrations/20261204_expand_media_asset_categories.sql`
-3. `database/migrations/20261204_create_product_media.sql`
-4. `database/migrations/20261203_create_feed_post_media.sql`
-5. `database/migrations/20261203_add_company_logo_url.sql`
-6. `database/migrations/20261203_create_user_connections.sql`
-7. `database/migrations/20261203_create_notifications.sql`
+3. `database/migrations/20261203_create_circle_hub_market.sql` (creates `blink_products`)
+4. `database/migrations/20261204_create_product_media.sql`
+5. `database/migrations/20261203_create_feed_post_media.sql`
+6. `database/migrations/20261203_add_company_logo_url.sql`
+7. `database/migrations/20261203_create_user_connections.sql`
+8. `database/migrations/20261203_create_notifications.sql`
 
 The category expansion allows the `ad` media category already accepted by the upload API. Run each migration once and record the applied filename and timestamp in your deployment checklist. Do not run production migrations until a backup and a clean test-database migration check are complete.
 
@@ -83,6 +84,7 @@ Apply these migrations before enabling product image galleries:
 
 1. `20261203_create_media_assets.sql`
 2. `20261204_expand_media_asset_categories.sql`
-3. `20261204_create_product_media.sql`
+3. `20261203_create_circle_hub_market.sql`
+4. `20261204_create_product_media.sql`
 
 The product media relation cascades when a product is deleted and prevents deleting an asset while it is still attached. Add a controlled media cleanup workflow before enabling user-facing deletion of product images.
