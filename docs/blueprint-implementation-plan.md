@@ -2,7 +2,7 @@
 
 **Source of truth:** BLIN9 Master Blueprint v1.0 (1 December 2026)  
 **Repository:** `HobbiGo/BLIN9`  
-**Working branch:** `feature/r2-media-upload`  
+**Working branch:** `feature/finalize-blin9-modules`  
 **Architecture:** Next.js modular monolith + Neon PostgreSQL + Cloudflare R2.
 
 This tracker records implementation evidence and outstanding acceptance gates. It does not replace the approved Master Blueprint.
@@ -32,7 +32,7 @@ This tracker records implementation evidence and outstanding acceptance gates. I
 | Authentication | NextAuth Credentials and GitHub provider, login/register and session-aware dashboard | Partial: verify email recovery, verification, OAuth callbacks, rate limits and session lifecycle |
 | Personal profile | Personal account/profile route and profile schema exist | Partial: inspect field completeness, privacy and edit/save journeys |
 | Company identity | Company profiles, active account switching, memberships and invitations | Partial: verify every role and invitation state end-to-end |
-| Media / R2 | Authenticated R2 upload and completion APIs, media metadata and Feed/Ads creative categories | Partial: Production credentials exist but `R2_PUBLIC_URL` is missing; Preview has no R2 credentials/public URL. Real upload/read is not verified |
+| Media / R2 | Authenticated signed R2 uploads, object verification, private signed delivery and viewer authorization for Feed, Market, Company, Profile and Ads media | Partial: Production credentials exist; Preview still needs a separate isolated test bucket and branch-scoped R2 credentials. Real upload/read is not verified |
 | Feed | Authenticated feed reads, immediate text/media publishing, public/company destinations, up to five R2 media attachments; likes, comments, shares, follow controls and post reports added to the working branch | Partial: latest engagement changes await CI; verify real R2 upload, video constraints, moderation reminders and Live |
 | Connect | Directory, incoming/outgoing requests, accept/decline, cancel, accepted-connection views; profile visibility now checks accepted connection state | Partial: block/report, introductions, privacy edge cases, notifications and cross-account testing remain |
 | Notifications | Notification schema/API, center and initial Connect/company invitation hooks | Partial: verify all event hooks, unread/read state, deduplication and delivery |
@@ -44,7 +44,7 @@ This tracker records implementation evidence and outstanding acceptance gates. I
 | Ads | Campaign drafts and product promotions, R2 image/video creatives, fixed 1/3/7/14/30/90-day durations, scheduled start/end, separate listing expiry, review/billing lifecycle fields | Draft manager implemented on the working branch and CI-passing; review tooling, verified payments, ad serving, metrics and delivery integration remain. Drafts are not delivered or marked paid |
 | Logistics | Supplier-entered carrier/tracking references, manual shipment event history and buyer delivery confirmation linked to purchase orders | Manual tracking workspace is implemented; carrier API verification, label purchasing, partial shipments and automatic carrier webhooks remain |
 | Finance | Purchase-order invoice drafts/issue/void, due dates, outstanding receivables/payables and verified-ledger foundation | Invoice manager is implemented; payment collection, provider webhooks, reconciliation and ledger posting remain. No manual paid state or simulated wallet balance |
-| AI Assistant | Authenticated BLIN9 AI API through Neon AI Gateway, GPT model catalog check, per-user daily request limit and token accounting | Preview-only environment variables and scoped credential configured; actual GPT inference still awaits a fresh Preview deployment and live model/credit check |
+| AI Assistant | Authenticated BLIN9 AI API through Neon AI Gateway, GPT model catalog check, per-user daily request limit and token accounting | Existing scoped token is attached only to the earlier `feature/r2-media-upload` Preview branch; the finalization branch needs its own Preview token and live model/credit check |
 | Translation | Authenticated Neon AI translation API and separate Translate workspace; source text is retained and not overwritten | Implemented on the working branch; live GPT translation awaits the latest Preview deployment and enabled-model/credit verification |
 | Global search | Authenticated cross-module search for people, companies, products, Feed, Circle and Hub projects with visibility/membership filters and trigram indexes | Implemented on the working branch; cross-account permission tests and deployed smoke tests remain |
 | Audit, analytics and workflows | Not yet verified across modules | Needs architecture and implementation |
@@ -135,3 +135,17 @@ Multi-currency, localization, document translation, international payment/carrie
 - Vercel Preview `dpl_GiC3CHDqdiNXJoKbgqNyi7Tf4XtM` for commit `c5f76af` is Ready. The homepage and Market, Chat, Ads, Logistics, Finance and AI pages returned HTTP 200; unauthenticated API requests returned the expected 401 responses.
 - The Chat polling dependency fix in `22bbc5a` is not in that deployment. A new deployment was blocked by Vercel's Free API deployment quota (more than 100 deployments in 24 hours; retry after 24 hours). No Vercel CLI is installed for a local fallback.
 - Production has not been deployed or modified.
+
+
+## Finalization work log — 4 December 2026
+
+- Created the isolated Git branch `feature/finalize-blin9-modules` from the latest approved BLIN9 rebrand branch. Production was not deployed.
+- Activated the homepage links for Chat, Ads, Logistics and Finance. Fixed a literal escaped newline that was appearing in the dashboard mobile navigation.
+- Updated CI so validation runs on every pull request and on the active feature branches, rather than only pull requests targeting `main`.
+- Created Neon branch `preview/finalize-blin9-modules` from the Production baseline and applied the complete 16-file migration set in dependency order. The branch now contains the Feed media, Connect, Notifications, Circle, Hub, Market, Meet, AI usage, Ads, Logistics, Finance, search-index and product-media schemas. No Production schema was changed.
+- Configured branch-scoped Preview `DATABASE_URL` and a dedicated `AUTH_SECRET` for `feature/finalize-blin9-modules`; secret values are not stored in this repository.
+- Fixed private media delivery so a signed R2 GET URL is issued only after checking the media owner or the linked Feed destination, Market listing, active company logo, profile visibility/accepted connection, or approved-and-paid active Ads campaign. Unknown and unauthorized media IDs return the same 404 response.
+- Updated the R2 deployment guide: the current private-media flow does not require `R2_PUBLIC_URL`; Preview must use a separate private test bucket and credentials, never the Production bucket.
+- Remaining external environment gates: Preview R2 credentials and CORS for an isolated test bucket; a branch-scoped Neon AI Gateway invoke token; email/OAuth verification; and real provider credentials for payments and carrier integrations.
+- Payment, payout, refund, ad delivery and carrier outcomes remain disabled until verified, appropriately licensed provider integrations are configured. No successful external transaction is simulated.
+- The latest full CI run before the media-authorization patch passed TypeScript, ESLint and production build. A fresh run is in progress for the media and documentation changes.
