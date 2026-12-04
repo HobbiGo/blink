@@ -40,6 +40,9 @@ export default async function DashboardPage() {
             <Link href="/dashboard" className="workspace-nav-link active">
               <span>⌂</span> Overview
             </Link>
+            <Link href="/system-check" className="workspace-nav-link">
+              <span>◎</span> System Check
+            </Link>
             <Link href="/feed" className="workspace-nav-link">
               <span>◈</span> BLIN9 Business Feed
             </Link>
