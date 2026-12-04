@@ -2093,3 +2093,180 @@ section {
   .module-card { padding-inline: 10px; min-height: 224px; }
   .module-card p { font-size: 9px; }
 }
+
+
+/* ==========================================
+   BLINK GLOBAL GLOBE — HOMEPAGE VISUAL
+========================================== */
+.hero-visual {
+  min-height: 490px;
+  isolation: isolate;
+}
+.visual-grid {
+  position: absolute;
+  inset: 4% -4%;
+  opacity: .25;
+  background-image:
+    linear-gradient(rgba(104, 166, 255, .08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(104, 166, 255, .08) 1px, transparent 1px);
+  background-size: 34px 34px;
+  mask-image: radial-gradient(ellipse, #000 15%, transparent 72%);
+}
+.hero-visual-halo {
+  width: 430px;
+  height: 430px;
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(36, 115, 255, .2), rgba(20, 75, 160, .08) 48%, transparent 72%);
+  filter: blur(18px);
+  z-index: -1;
+}
+.globe-shell {
+  width: clamp(245px, 31vw, 340px);
+  aspect-ratio: 1;
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  border: 1px solid rgba(132, 190, 255, .68);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 34% 27%, rgba(118, 190, 255, .4), transparent 18%),
+    radial-gradient(ellipse at 48% 48%, rgba(29, 116, 231, .5), rgba(8, 31, 69, .94) 60%, #061326 78%);
+  box-shadow:
+    inset -28px -18px 55px rgba(0, 5, 20, .72),
+    inset 15px 10px 35px rgba(127, 193, 255, .18),
+    0 0 42px rgba(45, 131, 255, .25),
+    0 0 115px rgba(35, 111, 245, .15);
+}
+.globe-map {
+  position: absolute;
+  inset: 7%;
+  border-radius: 50%;
+  opacity: .88;
+  background:
+    radial-gradient(ellipse 13% 20% at 28% 30%, rgba(105, 202, 221, .95) 0 48%, transparent 53%),
+    radial-gradient(ellipse 8% 15% at 37% 49%, rgba(79, 177, 208, .9) 0 48%, transparent 54%),
+    radial-gradient(ellipse 17% 11% at 56% 26%, rgba(91, 195, 215, .88) 0 48%, transparent 54%),
+    radial-gradient(ellipse 12% 22% at 61% 48%, rgba(80, 177, 207, .92) 0 48%, transparent 54%),
+    radial-gradient(ellipse 8% 13% at 75% 60%, rgba(89, 194, 213, .8) 0 48%, transparent 54%),
+    radial-gradient(ellipse 7% 12% at 47% 72%, rgba(91, 183, 209, .85) 0 48%, transparent 54%);
+  filter: drop-shadow(0 0 7px rgba(86, 214, 235, .3));
+  transform: rotate(-17deg);
+}
+.globe-latitudes,
+.globe-longitudes {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.globe-latitudes {
+  background: repeating-linear-gradient(0deg, transparent 0 38px, rgba(124, 193, 255, .19) 39px 40px, transparent 41px 78px);
+  mask-image: radial-gradient(ellipse, #000 30%, transparent 74%);
+}
+.globe-longitudes {
+  inset: -4% 18%;
+  border: 1px solid rgba(134, 197, 255, .24);
+  box-shadow: 0 0 0 24px rgba(134, 197, 255, .055), 0 0 0 52px rgba(134, 197, 255, .045);
+}
+.globe-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(118deg, rgba(255,255,255,.22), transparent 27% 66%, rgba(0,8,25,.45));
+  pointer-events: none;
+}
+.globe-orbit {
+  position: absolute;
+  z-index: 1;
+  border: 1px solid rgba(105, 177, 255, .28);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.globe-orbit-a { width: 115%; height: 54%; transform: rotate(-25deg); }
+.globe-orbit-b { width: 122%; height: 66%; transform: rotate(48deg); border-style: dashed; opacity: .65; }
+.globe-orbit-c { width: 92%; height: 116%; transform: rotate(68deg); border-color: rgba(76, 220, 235, .18); }
+.globe-brand {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -50%);
+  text-shadow: 0 2px 14px rgba(0, 12, 34, .9);
+}
+.globe-brand-mark { color: #e2f2ff; font-size: 34px; line-height: 1; }
+.globe-brand strong { margin-top: 5px; color: white; font-size: 23px; font-weight: 900; letter-spacing: 3px; }
+.globe-brand small { margin-top: 6px; color: #d0e7ff; font-size: 7px; font-weight: 800; letter-spacing: 1.5px; white-space: nowrap; }
+.globe-node {
+  width: 43px;
+  height: 43px;
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(141, 197, 255, .55);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(25, 62, 108, .96), rgba(7, 22, 43, .96));
+  color: #c9e6ff;
+  box-shadow: 0 0 25px rgba(58, 146, 255, .24);
+}
+.globe-node-one { top: 12%; right: 13%; }
+.globe-node-two { right: 1%; bottom: 26%; }
+.globe-node-three { left: 9%; bottom: 13%; }
+.globe-node-four { left: 1%; top: 27%; }
+.globe-label {
+  position: absolute;
+  z-index: 6;
+  padding: 9px 13px;
+  border: 1px solid rgba(111, 177, 255, .26);
+  border-radius: 99px;
+  background: rgba(7, 19, 38, .8);
+  color: #b8d8ff;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 1.6px;
+  backdrop-filter: blur(12px);
+}
+.globe-label-top { top: 5%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.globe-label-top i {
+  width: 6px; height: 6px; display: inline-block; margin-right: 7px;
+  border-radius: 50%; background: #49d8df; box-shadow: 0 0 9px #49d8df;
+}
+.globe-label-bottom { bottom: 5%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.globe-label-bottom span { color: #54d6e6; padding: 0 4px; }
+.hero-visual .visual-footnote {
+  position: absolute;
+  z-index: 5;
+  bottom: -1%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #718eaf;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+  white-space: nowrap;
+}
+@media (max-width: 1050px) {
+  .hero-visual { min-height: 410px; }
+  .globe-shell { width: clamp(235px, 34vw, 300px); }
+}
+@media (max-width: 760px) {
+  .hero-visual { min-height: 360px; }
+  .hero-visual-halo { width: 340px; height: 340px; }
+  .globe-shell { width: min(74vw, 300px); }
+}
+@media (max-width: 480px) {
+  .hero-visual { min-height: 290px; }
+  .globe-shell { width: min(70vw, 245px); }
+  .globe-node { width: 35px; height: 35px; border-radius: 11px; font-size: 15px; }
+  .globe-label { font-size: 7px; padding: 7px 9px; letter-spacing: 1px; }
+  .globe-brand-mark { font-size: 27px; }
+  .globe-brand strong { font-size: 19px; }
+  .globe-brand small { font-size: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .globe-shell { scroll-behavior: auto; }
+}
