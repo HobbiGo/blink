@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
+import CompanyMembersPanel from "@/components/CompanyMembersPanel";
 
 type Company = {
   id: string;
@@ -341,7 +342,7 @@ export default function CompaniesPage() {
             href="/"
             className="text-2xl font-black tracking-tight"
           >
-            BLIN9<span className="text-blue-400">.</span>
+            BLINK<span className="text-blue-400">.</span>
           </Link>
 
           <nav className="flex flex-wrap items-center justify-end gap-2 text-xs sm:gap-4 sm:text-sm">
@@ -369,7 +370,7 @@ export default function CompaniesPage() {
 
           <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-400">
             Manage your business identity, company information,
-            memberships, and access across the BLIN9 ecosystem.
+            memberships, and access across the BLINK ecosystem.
           </p>
         </div>
 
@@ -544,7 +545,7 @@ export default function CompaniesPage() {
 
               <p className="mt-3 text-xs leading-5 text-gray-400">
                 Your Company Account represents your business
-                identity across the BLIN9 global business ecosystem.
+                identity across the BLINK global business ecosystem.
               </p>
 
               <p className="mt-3 text-xs leading-5 text-gray-500">
@@ -590,7 +591,7 @@ export default function CompaniesPage() {
 
                   <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-gray-500">
                     Create your first company to establish a
-                    business identity on BLIN9.
+                    business identity on BLINK.
                   </p>
 
                   <button
@@ -684,6 +685,12 @@ export default function CompaniesPage() {
                           ID: {company.id.slice(0, 8)}
                         </span>
                       </div>
+
+                      <CompanyMembersPanel
+                        companyId={company.id}
+                        companyName={company.company_name}
+                        currentRole={company.role}
+                      />
                     </div>
                   ))}
                 </div>
@@ -974,7 +981,7 @@ export default function CompaniesPage() {
 
         <footer className="mt-14 border-t border-white/10 py-7 text-center">
           <p className="text-xs text-gray-500">
-            BLIN9. — Connect Beyond Boundaries.
+            BLINK. — Connect Beyond Boundaries.
           </p>
           <p className="mt-2 text-[10px] tracking-widest text-gray-600">
             GLOBAL BUSINESS ECOSYSTEM
