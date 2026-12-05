@@ -56,11 +56,15 @@ For Ads campaign billing, send `campaignId` instead of `invoiceId`. Exactly one 
 
 A gateway-specific adapter is still required if the chosen provider signs events differently or sends a different event schema. Do not mark an order paid from a browser redirect or client-side callback.
 
-## 3. Carrier tracking webhook
+## 3. Carrier tracking and Finance-linked shipment costs
 
-Migration `database/migrations/20261205_carrier_webhook_events.sql` has been applied to the isolated Neon Preview branch. It creates the idempotency/audit table used by the signed webhook. Production has not been changed.
+Migrations `database/migrations/20261205_carrier_webhook_events.sql`, `database/migrations/20261205_logistics_finance_charges.sql`, and `database/migrations/20261205_logistics_finance_charge_counterparty.sql` have been applied to the isolated Neon Preview branch. They provide idempotent carrier webhook receipts and provider-neutral shipment cost records visible to both companies in Finance. Production has not been changed.
 
-A carrier/aggregator provider has not yet been selected, so no provider-specific adapter or webhook credentials are active. Once selected, map its signed event payload and status names to the normalized contract below.
+The Logistics module supports manual shipment creation and tracking updates now. It also records shipping, insurance, customs, handling, and other charges with payer, counterparty, payee, amount, currency, source, and payment status. Finance exposes these records at `/finance` → `Logistics costs` through `GET /api/finance?view=logistics-costs`. Recording a cost does not mark it paid or post ledger entries; a verified Finance settlement flow must do that separately.
+
+A carrier/aggregator provider has not yet been selected, so no provider-specific adapter or webhook credentials are active. Later, Indonesian and global providers will be connected through adapters that map provider-specific API/webhook fields into BLIN9's normalized event contract. The core Logistics workflow and database must remain provider-neutral.
+
+See `docs/modules/LOGISTICS_FINANCE_INTEGRATION.md` for the end-to-end workflow, normalized event schema, adapter boundary, Finance reconciliation contract, and future API checklist.
 
 - Endpoint: `POST /api/webhooks/carriers`
 - Signature header: `x-blink-carrier-signature`
