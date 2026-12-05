@@ -8,9 +8,11 @@ export const dynamic = "force-dynamic";
 
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
+const DOCUMENT_TYPES = new Set(["application/pdf", "application/vnd.openxmlformats-officedocument.presentationml.presentation"]);
+const DOCUMENT_MAX_BYTES = 25 * 1024 * 1024;
 const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
-const CATEGORIES = new Set(["feed", "product", "company", "avatar", "ad"]);
+const CATEGORIES = new Set(["feed", "product", "company", "avatar", "ad", "meet"]);
 
 function getR2Client() {
   const accountId = process.env.R2_ACCOUNT_ID;
@@ -62,8 +64,9 @@ export async function POST(request: NextRequest) {
 
     const isImage = IMAGE_TYPES.has(mimeType);
     const isVideo = VIDEO_TYPES.has(mimeType);
-    const maxBytes = isImage ? IMAGE_MAX_BYTES : VIDEO_MAX_BYTES;
-    if ((!isImage && !isVideo) || sizeBytes > maxBytes) {
+    const isDocument = DOCUMENT_TYPES.has(mimeType) && category === "meet";
+    const maxBytes = isImage ? IMAGE_MAX_BYTES : isVideo ? VIDEO_MAX_BYTES : DOCUMENT_MAX_BYTES;
+    if ((!isImage && !isVideo && !isDocument) || sizeBytes > maxBytes) {
       return NextResponse.json({ error: "Media type or file size is not allowed." }, { status: 400 });
     }
 
@@ -99,7 +102,7 @@ export async function POST(request: NextRequest) {
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       ON CONFLICT (id) DO NOTHING
       RETURNING id, public_url, category, media_type, mime_type, size_bytes, created_at`,
-      [mediaId, userId, category, objectKey, mediaUrl, fileName, mimeType, isImage ? "image" : "video", sizeBytes]
+      [mediaId, userId, category, objectKey, mediaUrl, fileName, mimeType, isImage ? "image" : isVideo ? "video" : "document", sizeBytes]
     );
 
     if (!result.rows[0]) {

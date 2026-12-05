@@ -9,9 +9,11 @@ export const dynamic = "force-dynamic";
 
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
+const DOCUMENT_TYPES = new Set(["application/pdf", "application/vnd.openxmlformats-officedocument.presentationml.presentation"]);
+const DOCUMENT_MAX_BYTES = 25 * 1024 * 1024;
 const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
-const CATEGORIES = new Set(["feed", "product", "company", "avatar", "ad"]);
+const CATEGORIES = new Set(["feed", "product", "company", "avatar", "ad", "meet"]);
 
 let r2Client: S3Client | null = null;
 
@@ -45,6 +47,8 @@ function extensionFor(mimeType: string) {
     "image/gif": "gif",
     "video/mp4": "mp4",
     "video/webm": "webm",
+    "application/pdf": "pdf",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
   };
   return extensions[mimeType];
 }
@@ -74,6 +78,7 @@ export async function POST(request: NextRequest) {
     const category = typeof body.category === "string" ? body.category : "feed";
     const isImage = IMAGE_TYPES.has(mimeType);
     const isVideo = VIDEO_TYPES.has(mimeType);
+    const isDocument = DOCUMENT_TYPES.has(mimeType);
 
     if (!fileName || fileName.length > 255 || !Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) {
       return NextResponse.json({ error: "Invalid file name or size." }, { status: 400 });
@@ -81,17 +86,17 @@ export async function POST(request: NextRequest) {
     if (!CATEGORIES.has(category)) {
       return NextResponse.json({ error: "Invalid media category." }, { status: 400 });
     }
-    if (!isImage && !isVideo) {
+    if (!isImage && !isVideo && !(category === "meet" && isDocument)) {
       return NextResponse.json(
-        { error: "Only JPG, PNG, WebP, GIF, MP4, and WebM files are allowed." },
+        { error: "Supported files: JPG, PNG, WebP, GIF, MP4, WebM, PDF, and PPTX (documents for Meet only)." },
         { status: 415 }
       );
     }
 
-    const maxBytes = isImage ? IMAGE_MAX_BYTES : VIDEO_MAX_BYTES;
+    const maxBytes = isImage ? IMAGE_MAX_BYTES : isVideo ? VIDEO_MAX_BYTES : DOCUMENT_MAX_BYTES;
     if (sizeBytes > maxBytes) {
       return NextResponse.json(
-        { error: isImage ? "Images must be 10 MB or smaller." : "Videos must be 100 MB or smaller." },
+        { error: isImage ? "Images must be 10 MB or smaller." : isVideo ? "Videos must be 100 MB or smaller." : "PDF and PPTX files must be 25 MB or smaller." },
         { status: 413 }
       );
     }

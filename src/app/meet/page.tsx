@@ -22,6 +22,16 @@ type Room = {
   hostId: number;
 };
 
+type MeetFile = {
+  media_id: string;
+  original_filename: string;
+  mime_type: string;
+  media_type: "image" | "video" | "document";
+  size_bytes: number;
+  added_by_name: string;
+  added_at: string;
+};
+
 type MeetMessage = {
   id: number;
   user_id: number;
@@ -49,6 +59,10 @@ export default function MeetPage() {
   const [targetLanguage, setTargetLanguage] = useState("Indonesian");
   const [translations, setTranslations] = useState<Record<number, string>>({});
   const [translatingId, setTranslatingId] = useState<number | null>(null);
+  const [meetFiles, setMeetFiles] = useState<MeetFile[]>([]);
+  const [selectedPresentation, setSelectedPresentation] = useState<string | null>(null);
+  const [fileBusy, setFileBusy] = useState(false);
+  const [fileNotice, setFileNotice] = useState("");
 
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -393,6 +407,141 @@ export default function MeetPage() {
     afterMessageId.current = 0;
   }
 
+  const refreshMeetFiles = useCallback(async (meetingId: string) => {
+    const response = await fetch(`/api/meet/files?meetingId=${encodeURIComponent(meetingId)}`, {
+      credentials: "same-origin", cache: "no-store",
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to load meeting files.");
+    setMeetFiles((data.files || []) as MeetFile[]);
+    setSelectedPresentation(data.presentation?.media_id || null);
+  }, []);
+
+  useEffect(() => {
+    if (!room) {
+      setMeetFiles([]);
+      setSelectedPresentation(null);
+      return;
+    }
+    let active = true;
+    const refresh = async () => {
+      try {
+        const response = await fetch(`/api/meet/files?meetingId=${encodeURIComponent(room.id)}`, {
+          credentials: "same-origin", cache: "no-store",
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to load meeting files.");
+        if (active) {
+          setMeetFiles((data.files || []) as MeetFile[]);
+          setSelectedPresentation(data.presentation?.media_id || null);
+        }
+      } catch (error) {
+        if (active) setFileNotice(error instanceof Error ? error.message : "Meeting files unavailable.");
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 4000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [room]);
+
+  async function uploadMeetFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !room || fileBusy) return;
+    const allowed = [
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "image/jpeg", "image/png", "image/webp", "image/gif",
+      "video/mp4", "video/webm",
+    ];
+    if (!allowed.includes(file.type)) {
+      setFileNotice("Choose a PDF, PPTX, image, or MP4/WebM video.");
+      return;
+    }
+    const isDocument = file.type === "application/pdf" ||
+      file.type === "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+    const maxBytes = isDocument ? 25 * 1024 * 1024 : file.type.startsWith("image/") ? 10 * 1024 * 1024 : 100 * 1024 * 1024;
+    if (file.size <= 0 || file.size > maxBytes) {
+      setFileNotice(isDocument ? "PDF/PPTX maximum size is 25 MB." : file.type.startsWith("image/") ? "Image maximum size is 10 MB." : "Video maximum size is 100 MB.");
+      return;
+    }
+    setFileBusy(true);
+    setFileNotice("Uploading file securely…");
+    try {
+      const prepare = await fetch("/api/media/upload", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileName: file.name, mimeType: file.type, sizeBytes: file.size, category: "meet" }),
+      });
+      const prepared = await prepare.json();
+      if (!prepare.ok) throw new Error(prepared.error || "Unable to prepare upload.");
+      const put = await fetch(prepared.upload.uploadUrl, {
+        method: "PUT", headers: prepared.upload.headers, body: file,
+      });
+      if (!put.ok) throw new Error("The file could not be uploaded to private storage.");
+      const completed = await fetch("/api/media/complete", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mediaId: prepared.upload.mediaId, objectKey: prepared.upload.objectKey,
+          fileName: file.name, mimeType: file.type, sizeBytes: file.size, category: "meet",
+        }),
+      });
+      const completeData = await completed.json();
+      if (!completed.ok) throw new Error(completeData.error || "Unable to verify uploaded file.");
+      const attached = await fetch("/api/meet/files", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "attach", meetingId: room.id, mediaId: prepared.upload.mediaId }),
+      });
+      const attachedData = await attached.json();
+      if (!attached.ok) throw new Error(attachedData.error || "Upload succeeded but the file could not be attached.");
+      await refreshMeetFiles(room.id);
+      setFileNotice("File uploaded and shared with this meeting.");
+    } catch (error) {
+      setFileNotice(error instanceof Error ? error.message : "Unable to share this file.");
+    } finally {
+      setFileBusy(false);
+    }
+  }
+
+  async function attachExistingFile(mediaId: string) {
+    if (!room || fileBusy) return;
+    setFileBusy(true);
+    try {
+      const response = await fetch("/api/meet/files", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "attach", meetingId: room.id, mediaId }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to attach this file.");
+      await refreshMeetFiles(room.id);
+      setFileNotice("Feed/Market file added to this meeting.");
+    } catch (error) {
+      setFileNotice(error instanceof Error ? error.message : "Unable to attach file.");
+    } finally {
+      setFileBusy(false);
+    }
+  }
+
+  async function setPresentation(mediaId: string | null) {
+    if (!room) return;
+    try {
+      const response = await fetch("/api/meet/files", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "present", meetingId: room.id, mediaId }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Only the host can control the presentation.");
+      setSelectedPresentation(mediaId);
+      setFileNotice(mediaId ? "Presentation is now shared with the room." : "Presentation stopped.");
+    } catch (error) {
+      setFileNotice(error instanceof Error ? error.message : "Unable to update presentation.");
+    }
+  }
+
   async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!room || !messageDraft.trim() || messageBusy) return;
@@ -521,6 +670,55 @@ export default function MeetPage() {
             <button type="button" className="meet-leave" onClick={() => void exit(me === room.hostId)}>{me === room.hostId ? "End meeting" : "Leave meeting"}</button>
           </div>
 
+          <section className="meet-files" aria-label="Meeting files and presentation">
+            <div className="meet-files-heading">
+              <div>
+                <h3>Presentation &amp; shared files</h3>
+                <p>Upload PDF, PPTX, images or videos, or attach available Feed/Market media.</p>
+              </div>
+              <label className="meet-upload-button">
+                {fileBusy ? "Uploading…" : "Upload from device"}
+                <input type="file" accept=".pdf,.pptx,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" disabled={fileBusy} onChange={(event) => void uploadMeetFile(event)} />
+              </label>
+            </div>
+            <div className="meet-file-list">
+              {meetFiles.length === 0 ? <p className="meet-chat-empty">No shared files yet. Upload a presentation or attach a file.</p> : meetFiles.map((file) => (
+                <article className="meet-file-item" key={file.media_id}>
+                  <div>
+                    <strong>{file.original_filename}</strong>
+                    <span>{file.media_type.toUpperCase()} · {(Number(file.size_bytes) / (1024 * 1024)).toFixed(1)} MB · {file.added_by_name}</span>
+                  </div>
+                  <div className="meet-file-actions">
+                    <a href={`/api/media/${file.media_id}`} target="_blank" rel="noreferrer">Open</a>
+                    {me === room.hostId && <button type="button" onClick={() => void setPresentation(file.media_id)}>{selectedPresentation === file.media_id ? "Shared" : "Present"}</button>}
+                  </div>
+                </article>
+              ))}
+            </div>
+            {fileNotice && <p className="meet-chat-footnote" role="status">{fileNotice}</p>}
+            {selectedPresentation && meetFiles.some((file) => file.media_id === selectedPresentation) && (
+              <div className="meet-presentation">
+                <div className="meet-presentation-heading">
+                  <strong>Now presenting: {meetFiles.find((file) => file.media_id === selectedPresentation)?.original_filename}</strong>
+                  {me === room.hostId && <button type="button" onClick={() => void setPresentation(null)}>Stop presentation</button>}
+                </div>
+                {meetFiles.find((file) => file.media_id === selectedPresentation)?.mime_type === "application/pdf" ? (
+                  <iframe title="Shared PDF presentation" src={`/api/media/${selectedPresentation}#toolbar=1&navpanes=0`} />
+                ) : meetFiles.find((file) => file.media_id === selectedPresentation)?.media_type === "image" ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/api/media/${selectedPresentation}`} alt="Shared presentation" />
+                ) : meetFiles.find((file) => file.media_id === selectedPresentation)?.media_type === "video" ? (
+                  <video controls playsInline src={`/api/media/${selectedPresentation}`} />
+                ) : (
+                  <div className="meet-pptx-note">
+                    <p>PowerPoint file shared. Open it in a presentation app or use Share screen to present the slides.</p>
+                    <a href={`/api/media/${selectedPresentation}`} target="_blank" rel="noreferrer">Open PowerPoint file</a>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+
           <section className="meet-chat" aria-label="Meeting text chat">
             <div className="meet-chat-heading">
               <div>
@@ -596,6 +794,26 @@ export default function MeetPage() {
         .meet-controls .is-off { border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.12); color: #fecaca; }
         .meet-controls .is-active { border-color: rgba(32,214,173,.35); background: rgba(32,214,173,.12); color: #9ff3df; }
         .meet-controls .meet-leave { border-color: rgba(248,113,113,.4); background: #7f1d1d; color: white; }
+        .meet-files { margin-top: 24px; border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 16px; background: rgba(2,8,18,.45); }
+        .meet-files-heading, .meet-file-item, .meet-file-actions, .meet-presentation-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .meet-files-heading h3 { color: white; font-size: 16px; font-weight: 800; }
+        .meet-files-heading p { color: #8192aa; font-size: 11px; margin-top: 4px; }
+        .meet-upload-button { position: relative; display: inline-flex; align-items: center; border: 1px solid rgba(79,140,255,.3); border-radius: 10px; background: rgba(79,140,255,.16); color: #dceaff; padding: 10px 13px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .meet-upload-button input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+        .meet-file-list { display: grid; gap: 8px; margin-top: 14px; }
+        .meet-file-item { border: 1px solid rgba(255,255,255,.08); border-radius: 11px; background: rgba(255,255,255,.025); padding: 10px 12px; }
+        .meet-file-item > div:first-child { display: grid; gap: 4px; min-width: 0; }
+        .meet-file-item strong { color: #e6efff; font-size: 12px; overflow-wrap: anywhere; }
+        .meet-file-item span { color: #8192aa; font-size: 10px; }
+        .meet-file-actions { justify-content: flex-end; }
+        .meet-file-actions a, .meet-file-actions button, .meet-presentation-heading button, .meet-pptx-note a { color: #9dc2ff; font-size: 11px; text-decoration: underline; }
+        .meet-presentation { margin-top: 14px; border: 1px solid rgba(79,140,255,.24); border-radius: 12px; overflow: hidden; background: #020812; }
+        .meet-presentation-heading { padding: 10px 12px; background: rgba(79,140,255,.08); }
+        .meet-presentation-heading strong { color: #dceaff; font-size: 11px; overflow-wrap: anywhere; }
+        .meet-presentation iframe { display: block; width: 100%; height: min(68vh, 720px); background: white; }
+        .meet-presentation img, .meet-presentation video { display: block; width: 100%; max-height: 68vh; object-fit: contain; background: #020812; }
+        .meet-pptx-note { padding: 28px; text-align: center; color: #cbd5e1; font-size: 13px; }
+        .meet-pptx-note a { display: inline-block; margin-top: 12px; }
         .meet-chat { margin-top: 24px; border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 16px; background: rgba(2,8,18,.45); }
         .meet-chat-heading, .meet-chat-message-top, .meet-chat-form { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
         .meet-chat-heading h3 { color: white; font-size: 16px; font-weight: 800; }

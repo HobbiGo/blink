@@ -144,6 +144,18 @@ export async function GET(
                )
            )
 
+           WHEN ma.category = 'meet' THEN EXISTS (
+             SELECT 1
+             FROM blink_meet_files mf
+             JOIN blink_meet_participants mp ON mp.meeting_id = mf.meeting_id
+             JOIN blink_meetings mm ON mm.id = mf.meeting_id
+             WHERE mf.media_id = ma.id
+               AND mp.user_id = $2
+               AND mp.left_at IS NULL
+               AND mp.last_seen_at > NOW() - INTERVAL '45 seconds'
+               AND mm.status = 'active'
+           )
+
            WHEN ma.category = 'ad' THEN EXISTS (
              SELECT 1
              FROM blink_market_campaigns campaign
