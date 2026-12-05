@@ -63,6 +63,7 @@ Apply the SQL files in `database/migrations/` only after the repository's pre-ex
 - `20261204_enforce_ledger_append_only.sql` (depends on Finance ledger tables)
 - `20261205_ads_review_billing.sql` (depends on Ads campaign table)
 - `20261205_carrier_webhook_events.sql` (depends on Logistics shipment table)
+- `20261205_finance_ads_ledger.sql` (depends on Finance ledger tables and adds Ads expense posting)
 
 Migrations are intended to be safe to re-run where they use `IF NOT EXISTS`; review any `ALTER TABLE` constraints against the target database before applying. Do not apply schema changes to production merely to make a preview check green.
 
