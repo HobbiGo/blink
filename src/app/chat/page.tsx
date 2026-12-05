@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 
 type Conversation = {
   id: string;
@@ -51,6 +52,7 @@ function timeLabel(value: string | null) {
 }
 
 export default function ChatPage() {
+  const { t } = useGlobalLanguage();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -297,7 +299,7 @@ export default function ChatPage() {
       <header className="module-page-header">
         <a href="/dashboard">← Workspace</a>
         <span>BUSINESS MESSAGING</span>
-        <h1>BLINK Chat<span>.</span></h1>
+        <h1>BLIN9 {t("chat")}<span>.</span></h1>
         <p>Private direct messages, group conversations, and company-wide communication.</p>
       </header>
 
