@@ -140,7 +140,7 @@ export default function ManualPaymentsPage() {
       {reviewer && (
         <section className="module-panel">
           <h2 className="text-lg font-semibold">Manual payment review queue</h2>
-          <p className="mt-1 text-sm text-slate-400">Verify the transfer against the receiving bank statement before approving. Never rely on the payer's statement alone.</p>
+          <p className="mt-1 text-sm text-slate-400">Verify the transfer against the receiving bank statement before approving. Never rely on the payer statement alone.</p>
           {queue.length === 0 ? <p className="mt-3 text-slate-400">No pending payments.</p> : queue.map((payment) => (
             <article className="module-list-item" key={payment.id}>
               <div className="grid w-full gap-2">
