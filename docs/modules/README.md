@@ -1,0 +1,76 @@
+# BLINK — Ten-module implementation map
+
+This document is the shared implementation map for the ten BLINK workspaces. It records the current route and service boundaries so future work extends the same ecosystem instead of creating parallel, disconnected features.
+
+## Shared platform foundation
+
+- Authentication and session: `src/lib/auth.ts`, `src/lib/auth.config.ts`, and `src/middleware.ts`.
+- Database access: `src/lib/db.ts` (PostgreSQL through the shared pool).
+- Shared media: `src/app/api/media/*` and the `media_assets` table.
+- Notifications: `src/lib/notifications.ts` and `src/app/api/notifications/route.ts`.
+- Account and company context: `src/app/api/account/switch/route.ts`, `src/app/api/companies/*`, and profile endpoints.
+- Workspace entry points: `src/app/page.tsx` and `src/app/dashboard/page.tsx`.
+
+Every module uses the same authenticated user identity. Company-owned actions must validate the caller's active company membership and role on the server; client-supplied company IDs are never authority by themselves.
+
+## Module map
+
+| # | Module | Workspace page | Primary API | Main data area |
+|---:|---|---|---|---|
+| 01 | Feed | `/feed` | `/api/feed`, `/api/feed/engagement` | Feed posts, destinations, media, reactions and comments |
+| 02 | Market | `/market` | `/api/market`, `/api/market/orders`, `/api/market/samples` | Products, RFQs, quotations, purchase orders and samples |
+| 03 | Connect | `/connect` | `/api/connect` | Professional connection requests and relationships |
+| 04 | Circle | `/circle` | `/api/circle` | Public/private circles, memberships and posts |
+| 05 | Hub | `/hub` | `/api/hub` | Workspaces, invitations, projects, members and tasks |
+| 06 | Chat | `/chat` | `/api/chat` | Conversations, members, messages, reactions and safety reports |
+| 07 | Meet | `/meet` | `/api/meet` | Meeting rooms, participants and WebRTC signaling |
+| 08 | Ads | `/ads` | `/api/ads` | Campaign drafts, product promotions, creative media and review/billing states |
+| 09 | Logistics | `/logistics` | `/api/logistics` | Shipments and shipment event history |
+| 10 | Finance | `/finance` | `/api/finance` | Purchase-order invoices, invoice events and append-only ledger |
+
+## Cross-module business flow
+
+1. A company publishes a product or responds to a buyer request in **Market**.
+2. Buyer and supplier actions create a purchase order and status history in **Market**.
+3. An eligible purchase order can be converted into an invoice in **Finance**. Invoice issue and payment are separate states.
+4. A shipment can be recorded against an eligible purchase order in **Logistics**. Manually entered tracking is explicitly identified as manual, not carrier-verified.
+5. **Ads** can promote a Market product using shared media assets. A campaign remains a draft/scheduled item until its review and billing requirements are satisfied.
+6. **Connect**, **Circle**, **Hub**, and **Chat** use the same user/company identity and shared notification service to support discovery, communities, collaboration and communication.
+7. **Meet** uses authenticated meeting membership and server-mediated signaling; media connectivity depends on browser permissions and configured ICE/TURN infrastructure.
+
+## Database migration inventory
+
+Apply the SQL files in `database/migrations/` in chronological filename order, after the repository's pre-existing identity and company schema is present:
+
+- `20261203_create_media_assets.sql`
+- `20261203_create_feed_post_media.sql`
+- `20261203_create_circle_hub_market.sql`
+- `20261203_create_market_orders_samples.sql`
+- `20261203_create_user_connections.sql`
+- `20261203_create_chat.sql`
+- `20261203_create_hub_invitations.sql`
+- `20261203_create_meet.sql`
+- `20261203_create_ads_campaigns.sql`
+- `20261203_create_logistics_shipments.sql`
+- `20261203_create_finance_invoices_ledger.sql`
+- `20261203_create_notifications.sql`
+- `20261203_create_ai_usage_limits.sql`
+- Remaining `20261204_*.sql` migrations, in filename order.
+
+Migrations are intended to be safe to re-run where they use `IF NOT EXISTS`; review any `ALTER TABLE` constraints against the target database before applying. Do not apply schema changes to production merely to make a preview check green.
+
+## External-service boundaries
+
+The application code must not pretend that an external service is connected when credentials or provider callbacks are absent:
+
+- Video media connectivity needs a reachable TURN service for reliable calls across restrictive networks; STUN-only connectivity is best-effort.
+- Ad delivery and billing require a configured review/billing workflow and must not silently mark campaigns approved or paid.
+- Carrier verification requires a carrier API integration; user-entered tracking updates remain manual.
+- Payment settlement and ledger posting require a verified, idempotent payment-provider webhook. A user-facing action must never mark an invoice paid by itself.
+- Object uploads require the configured object-storage credentials and bucket.
+
+These are explicit integration gates, not reasons to replace working database-backed workflows with demo data.
+
+## Completion discipline
+
+Keep all ten modules on the same feature branch until implementation work is complete. Before merging to `main`, run the repository CI checks, apply pending migrations to the intended environment, exercise each module while authenticated, verify cross-module purchase-order → invoice → shipment flow, and confirm that required external services are configured. Do not describe a module as production-ready solely because its page returns HTTP 200.
