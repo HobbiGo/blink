@@ -169,9 +169,9 @@ export async function POST(request:NextRequest) {
       }
       const inserted=await db.query(
         `INSERT INTO blink_shipment_charges
-          (shipment_id,payer_company_id,payee_name,charge_type,amount,currency,source,external_reference,created_by)
-         VALUES($1,$2,$3,$4,$5,$6,'manual',$7,$8) RETURNING *`,
-        [shipmentId,payerCompanyId,payeeName,chargeType,amount.toFixed(2),currency,externalReference||null,userId],
+          (shipment_id,payer_company_id,counterparty_company_id,payee_name,charge_type,amount,currency,source,external_reference,created_by)
+         VALUES($1,$2,$9,$3,$4,$5,$6,'manual',$7,$8) RETURNING *`,
+        [shipmentId,payerCompanyId,payeeName,chargeType,amount.toFixed(2),currency,externalReference||null,userId,payerCompanyId===row.buyer_company_id?row.supplier_company_id:row.buyer_company_id],
       );
       return NextResponse.json({charge:inserted.rows[0],notice:"Shipment charge recorded for Finance reconciliation. It is not marked paid."},{status:201});
     }
