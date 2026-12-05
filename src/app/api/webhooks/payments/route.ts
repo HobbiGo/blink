@@ -20,6 +20,11 @@ function validUuid(value: unknown): value is string {
 function validMoney(value: unknown) {
   return typeof value === "string" && /^(0|[1-9]\d{0,14})(\.\d{1,2})?$/.test(value);
 }
+function toMinorUnits(value: string | number): bigint | null {
+  const match = String(value).match(/^(0|[1-9]\d{0,14})(?:\.(\d{1,2}))?$/);
+  if (!match) return null;
+  return BigInt(match[1]) * 100n + BigInt((match[2] || "").padEnd(2, "0"));
+}
 
 export async function POST(request: NextRequest) {
   const secret = process.env.BLINK_PAYMENT_WEBHOOK_SECRET;
@@ -67,7 +72,7 @@ export async function POST(request: NextRequest) {
       const result = await client.query("SELECT * FROM blink_invoices WHERE id=$1 FOR UPDATE", [invoiceId]);
       const invoice = result.rows[0];
       if (!invoice || !["issued", "overdue"].includes(invoice.status) ||
-          invoice.currency.trim() !== currency || Number(invoice.total_amount) !== Number(amount)) {
+          invoice.currency.trim() !== currency || toMinorUnits(invoice.total_amount) !== toMinorUnits(amount)) {
         await client.query(
           "UPDATE blink_payment_events SET processing_status='ignored',processed_at=NOW() WHERE provider=$1 AND provider_event_id=$2",
           [provider, eventId],
@@ -124,7 +129,7 @@ export async function POST(request: NextRequest) {
       const result = await client.query("SELECT * FROM blink_market_campaigns WHERE id=$1 FOR UPDATE", [campaignId]);
       const campaign = result.rows[0];
       if (!campaign || campaign.review_status === "rejected" || campaign.status === "cancelled" ||
-          campaign.currency.trim() !== currency || Number(campaign.budget_amount) !== Number(amount) ||
+          campaign.currency.trim() !== currency || toMinorUnits(campaign.budget_amount) !== toMinorUnits(amount) ||
           !["unpaid", "pending"].includes(campaign.billing_status)) {
         await client.query(
           "UPDATE blink_ads_payment_events SET processing_status='ignored',processed_at=NOW() WHERE provider=$1 AND provider_event_id=$2",
