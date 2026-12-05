@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { createNotification } from "@/lib/notifications";
+import { createNotification } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -290,6 +291,190 @@ export async function POST(request: NextRequest) {
       );
       await notifyPostAuthor(postId, userId, "feed.post_commented", "New comment on your post", "Someone commented on your Feed post.", result.rows[0].id);
       return NextResponse.json({ comment: { ...result.rows[0], author_id: userId }, success: true }, { status: 201 });
+    }
+
+    if (action === "shareToInbox") {
+      const recipientType = clean(body.recipientType, 12);
+      const publisher = await getPublisherContext(userId);
+      const postResult = await db.query(
+        "SELECT id, title, content FROM feed_posts WHERE id = $1 AND status = 'published' AND moderation_status = 'approved'",
+        [postId],
+      );
+      const post = postResult.rows[0];
+      if (!post) return NextResponse.json({ error: "Post is unavailable." }, { status: 404 });
+
+      const client = await db.connect();
+      let conversationId = "";
+      let messageId = "";
+      let recipientIds: number[] = [];
+      try {
+        await client.query("BEGIN");
+
+        if (recipientType === "personal") {
+          const username = clean(body.username, 30).toLowerCase();
+          if (!/^[a-z0-9_]{3,30}$/.test(username)) {
+            await client.query("ROLLBACK");
+            return NextResponse.json({ error: "Enter a valid BLIN9 username." }, { status: 400 });
+          }
+          const target = await client.query(
+            "SELECT user_id FROM personal_profiles WHERE LOWER(username) = $1 LIMIT 1",
+            [username],
+          );
+          const targetId = Number(target.rows[0]?.user_id);
+          if (!targetId || targetId === userId) {
+            await client.query("ROLLBACK");
+            return NextResponse.json({ error: "Personal connection not found." }, { status: 404 });
+          }
+          const connection = await client.query(
+            `SELECT 1 FROM user_connections
+             WHERE status = 'accepted'
+               AND ((requester_id = $1 AND recipient_id = $2) OR (requester_id = $2 AND recipient_id = $1))
+             LIMIT 1`,
+            [userId, targetId],
+          );
+          if (!connection.rows[0]) {
+            await client.query("ROLLBACK");
+            return NextResponse.json({ error: "You can send Feed posts only to an accepted Connect connection." }, { status: 403 });
+          }
+          const blocked = await client.query(
+            `SELECT 1 FROM blink_conversation_blocks
+             WHERE (blocker_user_id = $1 AND blocked_user_id = $2)
+                OR (blocker_user_id = $2 AND blocked_user_id = $1)
+             LIMIT 1`,
+            [userId, targetId],
+          );
+          if (blocked.rows[0]) {
+            await client.query("ROLLBACK");
+            return NextResponse.json({ error: "Messaging is unavailable because one account has blocked the other." }, { status: 403 });
+          }
+
+          const directKey = [userId, targetId].sort((a, b) => a - b).join(":");
+          const created = await client.query(
+            `INSERT INTO blink_conversations(conversation_type, direct_key, created_by)
+             VALUES ('direct', $1, $2)
+             ON CONFLICT(direct_key) WHERE conversation_type = 'direct' DO NOTHING
+             RETURNING id`,
+            [directKey, userId],
+          );
+          const existing = created.rows[0] ? null : await client.query(
+            "SELECT id FROM blink_conversations WHERE direct_key = $1 AND conversation_type = 'direct' LIMIT 1",
+            [directKey],
+          );
+          conversationId = created.rows[0]?.id || existing?.rows[0]?.id;
+          if (!conversationId) throw new Error("Unable to open the personal inbox.");
+          await client.query(
+            "INSERT INTO blink_conversation_members(conversation_id,user_id,role) VALUES($1,$2,'owner'),($1,$3,'member') ON CONFLICT DO NOTHING",
+            [conversationId, userId, targetId],
+          );
+          recipientIds = [targetId];
+        } else if (recipientType === "company") {
+          const companyKey = clean(body.company, 80);
+          if (!companyKey) {
+            await client.query("ROLLBACK");
+            return NextResponse.json({ error: "Enter a company slug or company ID." }, { status: 400 });
+          }
+          const company = await client.query(
+            `SELECT id, company_name FROM companies
+             WHERE status = 'active' AND (LOWER(slug) = LOWER($1) OR id::text = $1)
+             LIMIT 1`,
+            [companyKey],
+          );
+          if (!company.rows[0]) {
+            await client.query("ROLLBACK");
+            return NextResponse.json({ error: "Active company not found." }, { status: 404 });
+          }
+          const admins = await client.query(
+            `SELECT cm.user_id
+             FROM company_members cm
+             WHERE cm.company_id = $1 AND cm.membership_status = 'active'
+               AND cm.role IN ('owner', 'admin')
+             ORDER BY CASE cm.role WHEN 'owner' THEN 0 ELSE 1 END, cm.created_at ASC`,
+            [company.rows[0].id],
+          );
+          recipientIds = admins.rows.map((row: { user_id: number }) => Number(row.user_id))
+            .filter((id: number) => id !== userId);
+          const available: number[] = [];
+          for (const recipientId of recipientIds) {
+            const blocked = await client.query(
+              `SELECT 1 FROM blink_conversation_blocks
+               WHERE (blocker_user_id = $1 AND blocked_user_id = $2)
+                  OR (blocker_user_id = $2 AND blocked_user_id = $1)
+               LIMIT 1`,
+              [userId, recipientId],
+            );
+            if (!blocked.rows[0]) available.push(recipientId);
+          }
+          recipientIds = available;
+          if (recipientIds.length === 0) {
+            await client.query("ROLLBACK");
+            return NextResponse.json({ error: "This company has no available owner/admin inbox recipient." }, { status: 404 });
+          }
+
+          const created = await client.query(
+            "INSERT INTO blink_conversations(conversation_type,title,created_by) VALUES('group',$1,$2) RETURNING id",
+            ["BLIN9 · " + company.rows[0].company_name + " inbox", userId],
+          );
+          conversationId = created.rows[0].id;
+          await client.query(
+            "INSERT INTO blink_conversation_members(conversation_id,user_id,role) VALUES($1,$2,'owner') ON CONFLICT DO NOTHING",
+            [conversationId, userId],
+          );
+          for (const recipientId of recipientIds) {
+            await client.query(
+              "INSERT INTO blink_conversation_members(conversation_id,user_id,role) VALUES($1,$2,'member') ON CONFLICT DO NOTHING",
+              [conversationId, recipientId],
+            );
+          }
+        } else {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ error: "Choose Personal connection or Company inbox." }, { status: 400 });
+        }
+
+        const excerpt = clean(post.content, 700);
+        const sharedText = "Shared a BLIN9 Feed post" +
+          (post.title ? ": " + clean(post.title, 160) : "") +
+          (excerpt ? "\\n" + excerpt : "") +
+          "\\nOpen post: /feed?postId=" + postId;
+        const sent = await client.query(
+          "INSERT INTO blink_messages(conversation_id,sender_id,content) VALUES($1,$2,$3) RETURNING id",
+          [conversationId, userId, sharedText],
+        );
+        messageId = sent.rows[0].id;
+        await client.query(
+          "UPDATE blink_conversations SET last_message_at = NOW(), updated_at = NOW() WHERE id = $1",
+          [conversationId],
+        );
+        await client.query(
+          "INSERT INTO feed_shares(post_id,user_id,share_type,publisher_type,company_id) VALUES($1,$2,'chat',$3,$4)",
+          [postId, userId, publisher.publisherType, publisher.companyId],
+        );
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+
+      for (const recipientId of recipientIds) {
+        try {
+          await createNotification({
+            recipientId,
+            actorId: userId,
+            eventType: "feed.post_shared_in_chat",
+            title: "A Feed post was shared with you",
+            body: "Open your BLIN9 inbox to view the shared post.",
+            actionUrl: "/chat?conversationId=" + conversationId,
+            entityType: "chat_message",
+            entityId: messageId,
+            idempotencyKey: "feed-share-chat:" + messageId + ":" + recipientId,
+          });
+        } catch (notificationError) {
+          console.error("Feed inbox share notification:", notificationError);
+        }
+      }
+
+      return NextResponse.json({ success: true, conversationId, messageId }, { status: 201 });
     }
 
     if (action === "share") {
