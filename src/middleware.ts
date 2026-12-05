@@ -1,4 +1,3 @@
-
 import NextAuth from "next-auth";
 import authConfig from "@/lib/auth.config";
 
@@ -8,8 +7,29 @@ export default auth((request) => {
   const isLoggedIn = !!request.auth;
   const pathname = request.nextUrl.pathname;
 
+  // Keep the legacy workspace paths protected while also covering the
+  // current first-class BLINK module routes.
   const protectedRoutes = [
     "/dashboard",
+    "/account",
+    "/account-test",
+    "/companies",
+    "/invitations",
+    "/system-check",
+    "/feed",
+    "/market",
+    "/connect",
+    "/circle",
+    "/hub",
+    "/chat",
+    "/meet",
+    "/ads",
+    "/logistics",
+    "/finance",
+    "/notifications",
+    "/search",
+    "/assistant",
+    "/translate",
     "/company",
     "/business-feed",
     "/v-chat",
