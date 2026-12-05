@@ -1,6 +1,7 @@
 import { auth, signOut } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { GlobalLanguageText } from "@/components/GlobalLanguageProvider";
 
 export const runtime = "nodejs";
 
@@ -192,7 +193,7 @@ export default async function DashboardPage() {
           <nav className="workspace-mobile-nav" aria-label="Mobile navigation">
             <Link href="/dashboard" aria-current="page"><span>⌂</span>Home</Link>
             <Link href="/feed"><span>◈</span>Feed</Link>
-            <Link href="/market"><span>◇</span>Market</Link>
+            <Link href="/market"><span>◇</span><GlobalLanguageText k="market" fallback="Market" /></Link>
             <Link href="/chat"><span>✉</span>Chat</Link>
             <Link href="/account"><span>◎</span>Account</Link>
           </nav>
