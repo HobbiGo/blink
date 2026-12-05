@@ -113,7 +113,7 @@ export default function FinancePage() {
     setLoading(true);
     setError("");
     try {
-      const [invoiceResponse,orderResponse,ledgerResponse]=await Promise.all([
+      const [invoiceResponse,orderResponse,ledgerResponse,logisticsResponse]=await Promise.all([
         fetch("/api/finance",{credentials:"same-origin",cache:"no-store"}),
         fetch("/api/finance?view=orders-to-invoice",{credentials:"same-origin",cache:"no-store"}),
         fetch("/api/finance?view=ledger",{credentials:"same-origin",cache:"no-store"}),
