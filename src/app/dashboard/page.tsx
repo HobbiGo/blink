@@ -5,23 +5,23 @@ import Link from "next/link";
 export const runtime = "nodejs";
 
 const destinations = [
-  { title: "BLIN9 Business Feed", eyebrow: "DISCOVER & CONNECT", description: "Explore business updates, share insights, and join conversations.", icon: "◈", href: "/feed", number: "01", accent: "blue", status: "available" },
-  { title: "BLIN9 Market", eyebrow: "GLOBAL TRADE", description: "Discover products, publish listings, and exchange RFQs with suppliers.", icon: "◇", href: "/market", number: "02", accent: "cyan", status: "available" },
-  { title: "BLIN9 Connect", eyebrow: "NETWORK", description: "Discover professionals and manage your connection requests.", icon: "⌘", href: "/connect", number: "03", accent: "cyan", status: "available" },
-  { title: "BLIN9 Circle", eyebrow: "COMMUNITIES", description: "Join public and private communities and share knowledge.", icon: "◎", href: "/circle", number: "04", accent: "violet", status: "available" },
-  { title: "BLIN9 Hub", eyebrow: "COLLABORATION", description: "Create shared workspaces, projects, member invitations, and team tasks.", icon: "▦", href: "/hub", number: "05", accent: "amber", status: "available" },
-  { title: "BLIN9 Chat", eyebrow: "MESSAGING", description: "Direct, group, and company conversations with message reactions and safety controls.", icon: "✉", href: "/chat", number: "06", accent: "blue", status: "available" },
-  { title: "BLIN9 Meet", eyebrow: "VIDEO CONFERENCING", description: "Host or join real-time video meetings with up to 10 participants.", icon: "◉", href: "/meet", number: "07", accent: "blue", status: "available" },
-  { title: "BLIN9 Ads", eyebrow: "GROWTH & PROMOTION", description: "Create scheduled ad drafts and product promotions with fixed durations.", icon: "✦", href: "/ads", number: "08", accent: "violet", status: "available" },
-  { title: "BLIN9 Logistics", eyebrow: "SHIPPING & TRACKING", description: "Record shipment references, manual tracking events, and delivery confirmation.", icon: "⇢", href: "/logistics", number: "09", accent: "cyan", status: "available" },
-  { title: "BLIN9 Finance", eyebrow: "INVOICES & LEDGER", description: "Create and issue purchase-order invoices, review outstanding balances, and view verified ledger records.", icon: "◫", href: "/finance", number: "10", accent: "amber", status: "available" },
+  { title: "BLINK Business Feed", eyebrow: "DISCOVER & CONNECT", description: "Explore business updates, share insights, and join conversations.", icon: "◈", href: "/feed", number: "01", accent: "blue", status: "available" },
+  { title: "BLINK Market", eyebrow: "GLOBAL TRADE", description: "Discover products, publish listings, and exchange RFQs with suppliers.", icon: "◇", href: "/market", number: "02", accent: "cyan", status: "available" },
+  { title: "BLINK Connect", eyebrow: "NETWORK", description: "Discover professionals and manage your connection requests.", icon: "⌘", href: "/connect", number: "03", accent: "cyan", status: "available" },
+  { title: "BLINK Circle", eyebrow: "COMMUNITIES", description: "Join public and private communities and share knowledge.", icon: "◎", href: "/circle", number: "04", accent: "violet", status: "available" },
+  { title: "BLINK Hub", eyebrow: "COLLABORATION", description: "Create shared workspaces, projects, member invitations, and team tasks.", icon: "▦", href: "/hub", number: "05", accent: "amber", status: "available" },
+  { title: "BLINK Chat", eyebrow: "MESSAGING", description: "Direct, group, and company conversations with message reactions and safety controls.", icon: "✉", href: "/chat", number: "06", accent: "blue", status: "available" },
+  { title: "BLINK Meet", eyebrow: "VIDEO CONFERENCING", description: "Host or join real-time video meetings with up to 10 participants.", icon: "◉", href: "/meet", number: "07", accent: "blue", status: "available" },
+  { title: "BLINK Ads", eyebrow: "GROWTH & PROMOTION", description: "Create scheduled ad drafts and product promotions with fixed durations.", icon: "✦", href: "/ads", number: "08", accent: "violet", status: "available" },
+  { title: "BLINK Logistics", eyebrow: "SHIPPING & TRACKING", description: "Record shipment references, manual tracking events, and delivery confirmation.", icon: "⇢", href: "/logistics", number: "09", accent: "cyan", status: "available" },
+  { title: "BLINK Finance", eyebrow: "INVOICES & LEDGER", description: "Create and issue purchase-order invoices, review outstanding balances, and view verified ledger records.", icon: "◫", href: "/finance", number: "10", accent: "amber", status: "available" },
 ];
 
 export default async function DashboardPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const userName = session.user.name || "BLIN9 Member";
+  const userName = session.user.name || "BLINK Member";
   const userEmail = session.user.email || "";
   const initial = userName.trim().charAt(0).toUpperCase() || "B";
 
@@ -31,7 +31,7 @@ export default async function DashboardPage() {
         <aside className="workspace-sidebar">
           <Link href="/" className="workspace-brand">
             <span className="workspace-brand-mark">◇</span>
-            <span>BLIN9<span>.</span></span>
+            <span>BLINK<span>.</span></span>
           </Link>
           <p className="workspace-brand-caption">CONNECT BEYOND BOUNDARIES</p>
 
@@ -44,7 +44,7 @@ export default async function DashboardPage() {
               <span>◎</span> System Check
             </Link>
             <Link href="/feed" className="workspace-nav-link">
-              <span>◈</span> BLIN9 Business Feed
+              <span>◈</span> BLINK Business Feed
             </Link>
             <Link href="/market" className="workspace-nav-link"><span>◇</span> Market</Link>
             <Link href="/circle" className="workspace-nav-link"><span>◎</span> Circle</Link>
@@ -56,10 +56,10 @@ export default async function DashboardPage() {
             <Link href="/finance" className="workspace-nav-link"><span>◫</span> Finance</Link>
             <Link href="/search" className="workspace-nav-link"><span>⌕</span> Search</Link>
             <Link href="/connect" className="workspace-nav-link">
-              <span>⌘</span> BLIN9 Connect
+              <span>⌘</span> BLINK Connect
             </Link>
             <Link href="/assistant" className="workspace-nav-link">
-              <span>✦</span> BLIN9 AI Assistant
+              <span>✦</span> BLINK AI Assistant
             </Link>
             <Link href="/translate" className="workspace-nav-link">
               <span>文</span> Translate
@@ -83,7 +83,7 @@ export default async function DashboardPage() {
               <div className="workspace-avatar">{initial}</div>
               <div className="workspace-user-copy">
                 <strong>{userName}</strong>
-                <span>{userEmail || "BLIN9 Member"}</span>
+                <span>{userEmail || "BLINK Member"}</span>
               </div>
             </div>
             <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}>
@@ -101,7 +101,7 @@ export default async function DashboardPage() {
             <div className="workspace-topbar-actions">
               <Link href="/invitations" className="workspace-top-link">Invitations</Link>
               <Link href="/notifications" className="workspace-top-link">Notifications</Link>
-              <Link href="/assistant" className="workspace-top-link">BLIN9 AI</Link>
+              <Link href="/assistant" className="workspace-top-link">BLINK AI</Link>
               <Link href="/translate" className="workspace-top-link">Translate</Link>
               <Link href="/account" className="workspace-top-profile">
                 <span>{initial}</span><span className="workspace-profile-name">{userName}</span>
@@ -121,7 +121,7 @@ export default async function DashboardPage() {
                 </p>
                 <div className="workspace-welcome-actions">
                   <Link href="/feed" className="workspace-primary-action">Explore Business Feed <span>↗</span></Link>
-                  <Link href="/assistant" className="workspace-secondary-action">Ask BLIN9 AI</Link>
+                  <Link href="/assistant" className="workspace-secondary-action">Ask BLINK AI</Link>
                 </div>
               </div>
               <div className="workspace-welcome-art" aria-hidden="true">
@@ -138,7 +138,7 @@ export default async function DashboardPage() {
             <section className="workspace-section">
               <div className="workspace-section-heading">
                 <div>
-                  <p>YOUR BLIN9 ACCESS</p>
+                  <p>YOUR BLINK ACCESS</p>
                   <h2>Workspace shortcuts</h2>
                 </div>
                 <span>10 MODULE WORKSPACES · ALL ACCESSIBLE</span>
@@ -177,25 +177,23 @@ export default async function DashboardPage() {
               <div>
                 <span className="workspace-account-status"><i /> SESSION ACTIVE</span>
                 <h2>Signed in as {userName}</h2>
-                <p>{userEmail || "Your BLIN9 account is ready."}</p>
+                <p>{userEmail || "Your BLINK account is ready."}</p>
               </div>
               <Link href="/account">Account settings <span>↗</span></Link>
             </section>
 
             <footer className="workspace-footer">
-              <Link href="/" className="workspace-footer-brand">BLIN9<span>.</span></Link>
+              <Link href="/" className="workspace-footer-brand">BLINK<span>.</span></Link>
               <span>CONNECT BEYOND BOUNDARIES</span>
-              <span>© {new Date().getFullYear()} BLIN9</span>
+              <span>© {new Date().getFullYear()} BLINK</span>
             </footer>
           </div>
 
           <nav className="workspace-mobile-nav" aria-label="Mobile navigation">
             <Link href="/dashboard" aria-current="page"><span>⌂</span>Home</Link>
             <Link href="/feed"><span>◈</span>Feed</Link>
-            <Link href="/connect"><span>⌘</span>Connect</Link>
-            <Link href="/companies"><span>▦</span>Companies</Link>
-            <Link href="/assistant"><span>✦</span>AI</Link>
-            <Link href="/translate"><span>文</span>Translate</Link>
+            <Link href="/market"><span>◇</span>Market</Link>
+            <Link href="/chat"><span>✉</span>Chat</Link>
             <Link href="/account"><span>◎</span>Account</Link>
           </nav>
         </section>
