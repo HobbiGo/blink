@@ -126,7 +126,7 @@ export default function ManualPaymentsPage() {
               <p className="text-xs text-slate-400">Enter one ID only: either an invoice or an Ads campaign. Campaigns still require Ads review approval before they can run.</p>
               <input required minLength={4} maxLength={160} aria-label="Bank transfer reference" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Bank transfer reference / transaction ID" />
               <textarea maxLength={1000} rows={3} aria-label="Payment note" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Optional note for the reviewer" />
-              <button disabled={busy || !bank} type="submit">Submit for verification</button>
+              <button disabled={busy || !bank || (Boolean(invoiceId.trim()) === Boolean(campaignId.trim()))} type="submit">Submit for verification</button>
             </form>
             <p className="mt-3 text-xs text-slate-400">Submitting a reference does not mark an invoice as paid. A reviewer must independently confirm the funds in the receiving bank account.</p>
           </section>
