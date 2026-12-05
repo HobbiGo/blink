@@ -4,7 +4,9 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 
 type Payment = {
   id: string;
-  invoice_id: string;
+  invoice_id?: string;
+  campaign_id?: string;
+  record_type: "invoice" | "ad_campaign";
   invoice_number: string;
   currency: string;
   total_amount: string;
@@ -31,6 +33,7 @@ export default function ManualPaymentsPage() {
   const [bank, setBank] = useState<BankInstructions>(null);
   const [reviewer, setReviewer] = useState(false);
   const [invoiceId, setInvoiceId] = useState("");
+  const [campaignId, setCampaignId] = useState("");
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
@@ -62,29 +65,29 @@ export default function ManualPaymentsPage() {
       const response = await fetch("/api/finance/manual-payments", {
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ invoiceId, transferReference: reference, payerNote: note }),
+        body: JSON.stringify({ invoiceId: invoiceId.trim() || undefined, campaignId: campaignId.trim() || undefined, transferReference: reference, payerNote: note }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to submit transfer reference.");
       setNotice(data.message || "Payment submitted for review.");
-      setInvoiceId(""); setReference(""); setNote("");
+      setInvoiceId(""); setCampaignId(""); setReference(""); setNote("");
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to submit payment.");
     } finally { setBusy(false); }
   }
 
-  async function review(paymentId: string, action: "verify" | "reject") {
+  async function review(paymentId: string, recordType: "invoice" | "ad_campaign", action: "verify" | "reject") {
     setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch("/api/finance/manual-payments", {
         method: "PATCH", credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paymentId, action, reviewerNote: reviewNotes[paymentId] || "" }),
+        body: JSON.stringify({ paymentId, recordType, action, reviewerNote: reviewNotes[paymentId] || "" }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to review payment.");
-      setNotice(action === "verify" ? "Transfer verified. Invoice marked paid and ledger posted." : "Payment submission rejected.");
+      setNotice(action === "verify" ? "Transfer verified. The invoice or campaign billing is marked paid and the ledger is posted." : "Payment submission rejected.");
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to review payment.");
@@ -118,7 +121,9 @@ export default function ManualPaymentsPage() {
           <section className="module-panel">
             <h2 className="text-lg font-semibold">Submit a transfer</h2>
             <form onSubmit={submit} className="mt-3 grid gap-3">
-              <input required aria-label="Invoice ID" value={invoiceId} onChange={(event) => setInvoiceId(event.target.value.trim())} placeholder="Invoice ID (UUID from invoice details)" />
+              <input aria-label="Invoice ID" value={invoiceId} onChange={(event) => setInvoiceId(event.target.value.trim())} placeholder="Invoice ID (UUID, if paying an invoice)" />
+              <input aria-label="Ads campaign ID" value={campaignId} onChange={(event) => setCampaignId(event.target.value.trim())} placeholder="Ads campaign ID (UUID, if paying a campaign)" />
+              <p className="text-xs text-slate-400">Enter one ID only: either an invoice or an Ads campaign. Campaigns still require Ads review approval before they can run.</p>
               <input required minLength={4} maxLength={160} aria-label="Bank transfer reference" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Bank transfer reference / transaction ID" />
               <textarea maxLength={1000} rows={3} aria-label="Payment note" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Optional note for the reviewer" />
               <button disabled={busy || !bank} type="submit">Submit for verification</button>
@@ -129,7 +134,7 @@ export default function ManualPaymentsPage() {
             <h2 className="text-lg font-semibold">Payment submissions</h2>
             {payments.length === 0 ? <p className="mt-3 text-slate-400">No manual payment submissions yet.</p> : payments.map((payment) => (
               <article className="module-list-item" key={payment.id}>
-                <div><strong>{payment.invoice_number}</strong><p>{payment.currency} {payment.total_amount} · {payment.transfer_reference}</p><small>{payment.status} · {new Date(payment.created_at).toLocaleString()}</small></div>
+                <div><strong>{payment.record_type === "ad_campaign" ? "Ads campaign: " : "Invoice: "}{payment.invoice_number}</strong><p>{payment.currency} {payment.total_amount} · {payment.transfer_reference}</p><small>{payment.status} · {new Date(payment.created_at).toLocaleString()}</small></div>
                 <span>{payment.status}</span>
               </article>
             ))}
@@ -144,15 +149,15 @@ export default function ManualPaymentsPage() {
           {queue.length === 0 ? <p className="mt-3 text-slate-400">No pending payments.</p> : queue.map((payment) => (
             <article className="module-list-item" key={payment.id}>
               <div className="grid w-full gap-2">
-                <strong>{payment.invoice_number} · {payment.currency} {payment.total_amount}</strong>
+                <strong>{payment.record_type === "ad_campaign" ? "Ads campaign: " : "Invoice: "}{payment.invoice_number} · {payment.currency} {payment.total_amount}</strong>
                 <p>From: {payment.payer_company} · Supplier: {payment.supplier_company}</p>
                 <p>Transfer reference: <strong>{payment.transfer_reference}</strong></p>
                 <small>Submitted by {payment.submitted_by_name} · {new Date(payment.created_at).toLocaleString()}</small>
                 {payment.payer_note && <p>{payment.payer_note}</p>}
                 <textarea rows={2} maxLength={1000} aria-label="Reviewer note" placeholder="Required when rejecting; optional when verifying" value={reviewNotes[payment.id] || ""} onChange={(event) => setReviewNotes((current) => ({ ...current, [payment.id]: event.target.value }))} />
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={busy} onClick={() => void review(payment.id, "verify")}>Verify bank transfer</button>
-                  <button type="button" className="module-chip" disabled={busy || !(reviewNotes[payment.id] || "").trim()} onClick={() => void review(payment.id, "reject")}>Reject</button>
+                  <button type="button" disabled={busy} onClick={() => void review(payment.id, payment.record_type, "verify")}>Verify bank transfer</button>
+                  <button type="button" className="module-chip" disabled={busy || !(reviewNotes[payment.id] || "").trim()} onClick={() => void review(payment.id, payment.record_type, "reject")}>Reject</button>
                 </div>
               </div>
             </article>
