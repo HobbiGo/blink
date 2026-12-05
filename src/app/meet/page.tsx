@@ -184,7 +184,7 @@ export default function MeetPage() {
       setMe(mode === "create" ? Number(data.meeting.hostId) : Number(data.participant.userId));
       setNotice(audioOnly
         ? "You joined with microphone audio. Camera access was unavailable; you can continue audio-only."
-        : (turnConfigured ? "You joined the meeting. TURN relay is configured for better network reachability." : "You joined the meeting. STUN is available, but TURN is not configured; some restrictive networks may prevent video connections. Share the meeting code with invited participants."));
+        : "You joined the meeting. Network relay readiness is shown in the meeting room. Share the meeting code with invited participants.");
     } catch (error) {
       stopLocalMedia();
       setNotice(error instanceof Error ? error.message : "Unable to start BLINK Meet.");
