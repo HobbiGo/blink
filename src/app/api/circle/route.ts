@@ -82,8 +82,23 @@ export async function GET(request: NextRequest) {
   }
 
   const circleId = clean(request.nextUrl.searchParams.get("circleId"), 64);
+  const view = request.nextUrl.searchParams.get("view");
 
   try {
+    if (view === "invitations") {
+      const invitations = await db.query(
+        `SELECT i.id, i.circle_id, c.name AS circle_name, i.created_at,
+                COALESCE(pp.full_name, u.name, 'BLIN9 Member') AS inviter_name
+         FROM blink_circle_invitations i
+         JOIN blink_circles c ON c.id = i.circle_id
+         JOIN users u ON u.id = i.inviter_id
+         LEFT JOIN personal_profiles pp ON pp.user_id = i.inviter_id
+         WHERE i.invitee_id = $1 AND i.status = 'pending'
+         ORDER BY i.created_at DESC LIMIT 50`,
+        [userId],
+      );
+      return NextResponse.json({ invitations: invitations.rows });
+    }
     if (circleId) {
       const result = await db.query(
         `SELECT c.*, m.role, m.status AS membership_status
@@ -172,6 +187,55 @@ export async function POST(request: NextRequest) {
   const action = clean(body.action, 30);
 
   try {
+    if (action === "invite") {
+      const circleId = clean(body.circleId, 64);
+      const username = clean(body.username, 30).toLowerCase();
+      if (!/^[0-9a-f-]{36}$/i.test(circleId) || !/^[a-z0-9_]{3,30}$/.test(username)) {
+        return NextResponse.json({ error: "Enter a valid Circle and username." }, { status: 400 });
+      }
+      const owner = await db.query(
+        `SELECT c.id, c.name FROM blink_circles c
+         JOIN blink_circle_members m ON m.circle_id = c.id AND m.user_id = $2
+         WHERE c.id = $1 AND c.owner_id = $2 AND m.status = 'active'`,
+        [circleId, userId],
+      );
+      if (!owner.rows[0]) return NextResponse.json({ error: "Only the Circle owner can invite members." }, { status: 403 });
+      const target = await db.query("SELECT user_id FROM personal_profiles WHERE username = $1", [username]);
+      const inviteeId = Number(target.rows[0]?.user_id);
+      if (!inviteeId || inviteeId === userId) return NextResponse.json({ error: "Member not found." }, { status: 404 });
+      const connected = await db.query(
+        `SELECT 1 FROM user_connections
+         WHERE user_low_id = LEAST($1,$2) AND user_high_id = GREATEST($1,$2)
+           AND status = 'accepted' LIMIT 1`,
+        [userId, inviteeId],
+      );
+      if (!connected.rows[0]) return NextResponse.json({ error: "You can invite only an accepted Connect connection." }, { status: 403 });
+      const existing = await db.query(
+        `SELECT status FROM blink_circle_members WHERE circle_id = $1 AND user_id = $2`,
+        [circleId, inviteeId],
+      );
+      if (existing.rows[0]?.status === "banned") return NextResponse.json({ error: "This member is blocked from the Circle." }, { status: 403 });
+      const invitation = await db.query(
+        `INSERT INTO blink_circle_invitations(circle_id,inviter_id,invitee_id,status)
+         VALUES($1,$2,$3,'pending')
+         ON CONFLICT(circle_id,invitee_id) DO UPDATE
+           SET inviter_id=EXCLUDED.inviter_id,status='pending',created_at=NOW(),responded_at=NULL
+         WHERE blink_circle_invitations.status IN ('declined','cancelled')
+         RETURNING id`,
+        [circleId,userId,inviteeId],
+      );
+      if (!invitation.rows[0]) return NextResponse.json({ error: "An invitation is already pending or this member already joined." }, { status: 409 });
+      try {
+        await createNotification({
+          recipientId: inviteeId, actorId: userId, eventType: "circle.invitation_received",
+          title: "Circle invitation", body: "You were invited to join " + owner.rows[0].name + ".",
+          actionUrl: "/circle?view=invitations", entityType: "circle_invitation",
+          entityId: invitation.rows[0].id, idempotencyKey: "circle-invite:" + invitation.rows[0].id,
+        });
+      } catch (notificationError) { console.error("Circle invite notification:", notificationError); }
+      return NextResponse.json({ success: true, invitationId: invitation.rows[0].id }, { status: 201 });
+    }
+
     if (action === "create") {
       const name = clean(body.name, 120);
       const description = clean(body.description, 2000);
@@ -320,6 +384,46 @@ export async function PATCH(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => null);
+  if (body?.action === "respondInvitation") {
+    const invitationId = clean(body.invitationId, 36);
+    const decision = clean(body.decision, 12);
+    if (!/^[0-9a-f-]{36}$/i.test(invitationId) || !["accept","decline"].includes(decision)) {
+      return NextResponse.json({ error: "Invalid Circle invitation response." }, { status: 400 });
+    }
+    const client = await db.connect();
+    try {
+      await client.query("BEGIN");
+      const invitation = await client.query(
+        "SELECT id,circle_id,status FROM blink_circle_invitations WHERE id=$1 AND invitee_id=$2 FOR UPDATE",
+        [invitationId,userId],
+      );
+      const row = invitation.rows[0];
+      if (!row || row.status !== "pending") {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "Pending invitation not found." }, { status: 404 });
+      }
+      if (decision === "accept") {
+        await client.query(
+          `INSERT INTO blink_circle_members(circle_id,user_id,role,status,joined_at)
+           VALUES($1,$2,'member','active',NOW())
+           ON CONFLICT(circle_id,user_id) DO UPDATE
+             SET status='active',joined_at=COALESCE(blink_circle_members.joined_at,NOW())
+           WHERE blink_circle_members.status <> 'banned'`,
+          [row.circle_id,userId],
+        );
+      }
+      await client.query(
+        "UPDATE blink_circle_invitations SET status=$2,responded_at=NOW() WHERE id=$1",
+        [invitationId,decision === "accept" ? "accepted" : "declined"],
+      );
+      await client.query("COMMIT");
+      return NextResponse.json({ success: true, status: decision === "accept" ? "accepted" : "declined" });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally { client.release(); }
+  }
+
   const circleId = clean(body?.circleId, 64);
   const targetUserId = Number(body?.userId);
   const action = clean(body?.action, 20);
