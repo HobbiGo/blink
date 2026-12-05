@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -25,6 +26,7 @@ const views: { id: View; label: string }[] = [
 ];
 
 export default function ConnectPage() {
+  const { t } = useGlobalLanguage();
   const router = useRouter();
   const [view, setView] = useState<View>("discover");
   const [query, setQuery] = useState("");
@@ -136,7 +138,7 @@ export default function ConnectPage() {
         <section className="relative overflow-hidden rounded-3xl border border-blue-300/15 bg-gradient-to-br from-[#102440] via-[#0d1a2b] to-[#0a1421] p-6 sm:p-9">
           <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-blue-500/15 blur-3xl" />
           <p className="text-xs font-bold tracking-[0.22em] text-cyan-300">BLIN9 NETWORK</p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">Build meaningful connections.</h1>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">{t("connect")}</h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
             Discover professionals, send connection requests, and manage your business network in one place.
           </p>
