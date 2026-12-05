@@ -268,9 +268,14 @@ export async function PATCH(request:NextRequest) {
           return NextResponse.json({error:"Shipment update is not available."},{status:403});
         }
         const status=clean(body.status,24);
+        const transitions:Record<string,string[]>={in_transit:["in_transit","exception","returned"],exception:["in_transit","exception","returned"],returned:[],delivered:[]};
         if(!["in_transit","exception","returned"].includes(status)) {
           await client.query("ROLLBACK");
           return NextResponse.json({error:"Choose a supported manual shipment status."},{status:400});
+        }
+        if(!(transitions[row.status]||[]).includes(status)) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({error:"This shipment status transition is not allowed. Delivered shipments must be confirmed by the buyer or carrier."},{status:409});
         }
         const note=clean(body.note,1000);
         const location=clean(body.location,180);
