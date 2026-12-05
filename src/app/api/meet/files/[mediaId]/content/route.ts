@@ -46,7 +46,7 @@ export async function GET(
        JOIN blink_meet_participants p ON p.meeting_id=m.id
        WHERE ma.id=$1 AND p.user_id=$2 AND p.left_at IS NULL
          AND p.last_seen_at > NOW() - INTERVAL '45 seconds'
-         AND m.status='active' AND ma.category='meet'
+         AND m.status='active'
        LIMIT 1`,
       [mediaId, userId],
     );
