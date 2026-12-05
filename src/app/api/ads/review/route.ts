@@ -61,13 +61,13 @@ export async function POST(request: NextRequest) {
   let campaign: any = null;
   try {
     await client.query("BEGIN");
-    const found = await client.query("SELECT id,company_id,review_status,billing_status,starts_at,ends_at FROM blink_market_campaigns WHERE id=$1 FOR UPDATE", [campaignId]);
+    const found = await client.query("SELECT id,company_id,review_status,billing_status,status,starts_at,ends_at FROM blink_market_campaigns WHERE id=$1 FOR UPDATE", [campaignId]);
     const row = found.rows[0];
     if (!row) {
       await client.query("ROLLBACK");
       return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
     }
-    if (row.review_status !== "pending") {
+    if (row.status === "cancelled" || row.review_status !== "pending") {
       await client.query("ROLLBACK");
       return NextResponse.json({ error: "This campaign has already been reviewed." }, { status: 409 });
     }
