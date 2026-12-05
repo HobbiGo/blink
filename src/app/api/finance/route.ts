@@ -38,6 +38,27 @@ function canManage(company:{role:string}|null) {
   return Boolean(company&&["owner","admin"].includes(company.role));
 }
 
+async function notifySupplier(companyId:string,actorId:number,invoiceId:string,invoiceNumber:string,reason:string) {
+  try {
+    const recipients=await db.query(
+      "SELECT user_id FROM company_members WHERE company_id=$1 AND membership_status='active' AND role IN ('owner','admin') AND user_id<>$2",
+      [companyId,actorId],
+    );
+    await Promise.all(recipients.rows.map(async (row:any)=>{
+      try {
+        await createNotification({
+          recipientId:row.user_id,actorId,eventType:"finance.invoice_disputed",
+          title:"Invoice disputed",
+          body:"The buyer disputed invoice "+invoiceNumber+": "+reason.slice(0,180),
+          actionUrl:"/finance?invoiceId="+invoiceId,
+          entityType:"invoice",entityId:invoiceId,
+          idempotencyKey:"finance-invoice-disputed:"+invoiceId+":"+row.user_id,
+        });
+      } catch(error) { console.error("Invoice dispute notification:",error); }
+    }));
+  } catch(error) { console.error("Invoice dispute notification lookup:",error); }
+}
+
 async function notifyBuyer(companyId:string,actorId:number,invoiceId:string,invoiceNumber:string) {
   try {
     const recipients=await db.query(
@@ -243,7 +264,9 @@ export async function PATCH(request:NextRequest) {
   if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Invalid request body."},{status:400});
   const invoiceId=clean(body.invoiceId,36);
   const action=clean(body.action,24);
-  if(!isUuid(invoiceId)||!["issueInvoice","voidInvoice"].includes(action))return NextResponse.json({error:"Invalid invoice action."},{status:400});
+  const disputeReason=clean(body.reason,1000);
+  if(!isUuid(invoiceId)||!["issueInvoice","voidInvoice","disputeInvoice"].includes(action))return NextResponse.json({error:"Invalid invoice action."},{status:400});
+  if(action==="disputeInvoice"&&disputeReason.length<8)return NextResponse.json({error:"Please explain the invoice dispute (at least 8 characters)."}, {status:400});
 
   try {
     const company=await activeCompany(userId);
@@ -252,11 +275,14 @@ export async function PATCH(request:NextRequest) {
     const client=await db.connect();
     let updatedInvoice:any=null;
     let buyerCompanyId:string|null=null;
+    let supplierCompanyId:string|null=null;
     let invoiceNumber="";
     try {
       await client.query("BEGIN");
       const result=await client.query(
-        "SELECT * FROM blink_invoices WHERE id=$1 AND supplier_company_id=$2 FOR UPDATE",
+        action==="disputeInvoice"
+          ? "SELECT * FROM blink_invoices WHERE id=$1 AND buyer_company_id=$2 FOR UPDATE"
+          : "SELECT * FROM blink_invoices WHERE id=$1 AND supplier_company_id=$2 FOR UPDATE",
         [invoiceId,company!.id],
       );
       const invoice=result.rows[0];
@@ -274,6 +300,13 @@ export async function PATCH(request:NextRequest) {
         }
         nextStatus="issued";
         note="Supplier issued the invoice to the buyer.";
+      } else if(action==="disputeInvoice") {
+        if(!["issued","overdue"].includes(invoice.status)) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({error:"Only an issued or overdue invoice can be disputed."},{status:409});
+        }
+        nextStatus="disputed";
+        note="Buyer dispute: "+disputeReason;
       } else {
         if(!["draft","issued","overdue","disputed"].includes(invoice.status)) {
           await client.query("ROLLBACK");
@@ -295,6 +328,7 @@ export async function PATCH(request:NextRequest) {
       );
       updatedInvoice=updated.rows[0];
       buyerCompanyId=invoice.buyer_company_id;
+      supplierCompanyId=invoice.supplier_company_id;
       invoiceNumber=invoice.invoice_number;
       await client.query("COMMIT");
     } catch(error) {
@@ -305,6 +339,7 @@ export async function PATCH(request:NextRequest) {
     }
 
     if(action==="issueInvoice"&&buyerCompanyId)await notifyBuyer(buyerCompanyId,userId,invoiceId,invoiceNumber);
+    if(action==="disputeInvoice"&&supplierCompanyId)await notifySupplier(supplierCompanyId,userId,invoiceId,invoiceNumber,disputeReason);
     return NextResponse.json({success:true,invoice:updatedInvoice});
   } catch(error) {
     console.error("PATCH /api/finance:",error);
