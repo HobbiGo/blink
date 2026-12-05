@@ -70,6 +70,8 @@ export default function MeetPage() {
   const [meetFiles, setMeetFiles] = useState<MeetFile[]>([]);
   const [availableFiles, setAvailableFiles] = useState<AvailableMeetFile[]>([]);
   const [selectedPresentation, setSelectedPresentation] = useState<string | null>(null);
+  const [presentationPage, setPresentationPage] = useState(1);
+  const [pageBusy, setPageBusy] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
   const [fileNotice, setFileNotice] = useState("");
 
@@ -425,6 +427,7 @@ export default function MeetPage() {
     setMeetFiles((data.files || []) as MeetFile[]);
     setAvailableFiles((data.available || []) as AvailableMeetFile[]);
     setSelectedPresentation(data.presentation?.media_id || null);
+    setPresentationPage(Math.max(1, Number(data.presentation?.presentation_page) || 1));
   }, []);
 
   useEffect(() => {
@@ -445,6 +448,7 @@ export default function MeetPage() {
           setMeetFiles((data.files || []) as MeetFile[]);
           setAvailableFiles((data.available || []) as AvailableMeetFile[]);
           setSelectedPresentation(data.presentation?.media_id || null);
+          setPresentationPage(Math.max(1, Number(data.presentation?.presentation_page) || 1));
         }
       } catch (error) {
         if (active) setFileNotice(error instanceof Error ? error.message : "Meeting files unavailable.");
@@ -533,6 +537,25 @@ export default function MeetPage() {
       setFileNotice(error instanceof Error ? error.message : "Unable to attach file.");
     } finally {
       setFileBusy(false);
+    }
+  }
+
+  async function changePresentationPage(nextPage: number) {
+    if (!room || me !== room.hostId || pageBusy || nextPage < 1 || nextPage > 500) return;
+    setPageBusy(true);
+    try {
+      const response = await fetch("/api/meet/files", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "page", meetingId: room.id, page: nextPage }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to change presentation page.");
+      setPresentationPage(Number(data.page) || nextPage);
+    } catch (error) {
+      setFileNotice(error instanceof Error ? error.message : "Unable to change presentation page.");
+    } finally {
+      setPageBusy(false);
     }
   }
 
@@ -724,8 +747,15 @@ export default function MeetPage() {
                   <strong>Now presenting: {meetFiles.find((file) => file.media_id === selectedPresentation)?.original_filename}</strong>
                   {me === room.hostId && <button type="button" onClick={() => void setPresentation(null)}>Stop presentation</button>}
                 </div>
+                <div className="meet-slide-controls">
+                  <span>Shared page / slide: {presentationPage}</span>
+                  {me === room.hostId && <div>
+                    <button type="button" disabled={pageBusy || presentationPage <= 1} onClick={() => void changePresentationPage(presentationPage - 1)}>Previous</button>
+                    <button type="button" disabled={pageBusy} onClick={() => void changePresentationPage(presentationPage + 1)}>Next</button>
+                  </div>}
+                </div>
                 {meetFiles.find((file) => file.media_id === selectedPresentation)?.mime_type === "application/pdf" ? (
-                  <iframe title="Shared PDF presentation" src={`/api/media/${selectedPresentation}#toolbar=1&navpanes=0`} />
+                  <iframe title="Shared PDF presentation" src={`/api/media/${selectedPresentation}#page=${presentationPage}&toolbar=0&navpanes=0`} />
                 ) : meetFiles.find((file) => file.media_id === selectedPresentation)?.media_type === "image" ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={`/api/media/${selectedPresentation}`} alt="Shared presentation" />
@@ -839,6 +869,10 @@ export default function MeetPage() {
         .meet-presentation { margin-top: 14px; border: 1px solid rgba(79,140,255,.24); border-radius: 12px; overflow: hidden; background: #020812; }
         .meet-presentation-heading { padding: 10px 12px; background: rgba(79,140,255,.08); }
         .meet-presentation-heading strong { color: #dceaff; font-size: 11px; overflow-wrap: anywhere; }
+        .meet-slide-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 12px; color:#aabbd2; font-size:11px; border-bottom:1px solid rgba(255,255,255,.08); }
+        .meet-slide-controls div { display:flex; gap:8px; }
+        .meet-slide-controls button { border:1px solid rgba(79,140,255,.3); border-radius:8px; padding:6px 10px; color:#cfe0ff; font-size:11px; }
+        .meet-slide-controls button:disabled { opacity:.4; }
         .meet-presentation iframe { display: block; width: 100%; height: min(68vh, 720px); background: white; }
         .meet-presentation img, .meet-presentation video { display: block; width: 100%; max-height: 68vh; object-fit: contain; background: #020812; }
         .meet-pptx-note { padding: 28px; text-align: center; color: #cbd5e1; font-size: 13px; }
