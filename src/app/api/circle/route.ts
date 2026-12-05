@@ -215,6 +215,7 @@ export async function POST(request: NextRequest) {
         [circleId, inviteeId],
       );
       if (existing.rows[0]?.status === "banned") return NextResponse.json({ error: "This member is blocked from the Circle." }, { status: 403 });
+      if (existing.rows[0]?.status === "active") return NextResponse.json({ error: "This member has already joined the Circle." }, { status: 409 });
       const invitation = await db.query(
         `INSERT INTO blink_circle_invitations(circle_id,inviter_id,invitee_id,status)
          VALUES($1,$2,$3,'pending')
@@ -403,6 +404,14 @@ export async function PATCH(request: NextRequest) {
         return NextResponse.json({ error: "Pending invitation not found." }, { status: 404 });
       }
       if (decision === "accept") {
+        const currentMembership = await client.query(
+          "SELECT status FROM blink_circle_members WHERE circle_id=$1 AND user_id=$2",
+          [row.circle_id,userId],
+        );
+        if (currentMembership.rows[0]?.status === "banned") {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ error: "You are blocked from this Circle." }, { status: 403 });
+        }
         await client.query(
           `INSERT INTO blink_circle_members(circle_id,user_id,role,status,joined_at)
            VALUES($1,$2,'member','active',NOW())
