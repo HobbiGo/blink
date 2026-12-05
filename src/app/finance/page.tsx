@@ -75,7 +75,7 @@ type LogisticsCost = {
   shipment_status: string;
   order_id: string;
   payer_company: string;
-  viewer_side: "payer" | "payee";
+  viewer_side: "payer" | "counterparty";
 };
 
 function localDateTimeValue(date: Date) {
@@ -304,7 +304,7 @@ export default function FinancePage() {
             <article className="module-list-item" key={cost.id}>
               <div className="min-w-0">
                 <h3>{cost.charge_type.replaceAll("_"," ")} · {cost.currency} {cost.amount}</h3>
-                <p>{cost.viewer_side==="payer"?"Payee: ":"Recorded by: "}{cost.payee_name||cost.payer_company}</p>
+                <p>Payer: {cost.payer_company} · Payee: {cost.payee_name||"Not specified"}</p>
                 <small>{cost.carrier} · {cost.tracking_number} · Order {cost.order_id.slice(0,8).toUpperCase()}</small>
                 <small>{cost.payment_status.replaceAll("_"," ")} · {cost.source} · {dateLabel(cost.created_at)}</small>
                 {cost.external_reference&&<small>Reference: {cost.external_reference}</small>}
