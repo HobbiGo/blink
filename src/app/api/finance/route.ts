@@ -168,7 +168,8 @@ export async function GET(request:NextRequest) {
         entries:entries.rows,
         outstandingReceivables:receivables.rows[0]?.total||"0",
         outstandingPayables:payables.rows[0]?.total||"0",
-        ledgerPostingEnabled:false,
+        ledgerPostingEnabled:Boolean(process.env.BLINK_PAYMENT_WEBHOOK_SECRET),
+        paymentWebhookConfigured:Boolean(process.env.BLINK_PAYMENT_WEBHOOK_SECRET),
       });
     }
 
