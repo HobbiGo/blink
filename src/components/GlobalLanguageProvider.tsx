@@ -132,6 +132,21 @@ const dictionaries: Record<Blin9Language, Dictionary> = {
   },
 };
 
+
+const marketLabels: Record<Blin9Language, Record<string, string>> = {
+  en: { market_products:"Products", market_following:"Following", market_rfqs:"Open RFQs", market_my_rfqs:"My RFQs", market_my_quotes:"My Quotations", market_my_products:"My Listings", market_my_orders:"Buyer Orders", market_supplier_orders:"Supplier Orders", market_orders:"All Orders", market_samples:"Sample Requests", marketplace:"Marketplace" },
+  id: { market_products:"Produk", market_following:"Diikuti", market_rfqs:"Permintaan Penawaran", market_my_rfqs:"RFQ Saya", market_my_quotes:"Penawaran Saya", market_my_products:"Daftar Produk Saya", market_my_orders:"Pesanan Pembeli", market_supplier_orders:"Pesanan Pemasok", market_orders:"Semua Pesanan", market_samples:"Permintaan Sampel", marketplace:"Pasar" },
+  "zh-CN": { market_products:"产品", market_following:"已关注", market_rfqs:"公开询价", market_my_rfqs:"我的询价", market_my_quotes:"我的报价", market_my_products:"我的商品", market_my_orders:"买家订单", market_supplier_orders:"供应商订单", market_orders:"所有订单", market_samples:"样品申请", marketplace:"市场" },
+  ja: { market_products:"商品", market_following:"フォロー中", market_rfqs:"公開見積依頼", market_my_rfqs:"自分の見積依頼", market_my_quotes:"自分の見積", market_my_products:"自分の商品", market_my_orders:"購入者注文", market_supplier_orders:"サプライヤー注文", market_orders:"すべての注文", market_samples:"サンプル依頼", marketplace:"マーケットプレイス" },
+  ko: { market_products:"제품", market_following:"팔로잉", market_rfqs:"공개 견적 요청", market_my_rfqs:"내 견적 요청", market_my_quotes:"내 견적", market_my_products:"내 상품", market_my_orders:"구매자 주문", market_supplier_orders:"공급업체 주문", market_orders:"전체 주문", market_samples:"샘플 요청", marketplace:"마켓플레이스" },
+  es: { market_products:"Productos", market_following:"Siguiendo", market_rfqs:"Solicitudes abiertas", market_my_rfqs:"Mis solicitudes", market_my_quotes:"Mis cotizaciones", market_my_products:"Mis publicaciones", market_my_orders:"Pedidos de compradores", market_supplier_orders:"Pedidos de proveedores", market_orders:"Todos los pedidos", market_samples:"Solicitudes de muestras", marketplace:"Mercado" },
+  fr: { market_products:"Produits", market_following:"Abonnements", market_rfqs:"Demandes ouvertes", market_my_rfqs:"Mes demandes", market_my_quotes:"Mes devis", market_my_products:"Mes annonces", market_my_orders:"Commandes acheteurs", market_supplier_orders:"Commandes fournisseurs", market_orders:"Toutes les commandes", market_samples:"Demandes d’échantillons", marketplace:"Place de marché" },
+  ar: { market_products:"المنتجات", market_following:"المتابَعون", market_rfqs:"طلبات عروض الأسعار المفتوحة", market_my_rfqs:"طلباتي", market_my_quotes:"عروضي", market_my_products:"قوائمي", market_my_orders:"طلبات المشترين", market_supplier_orders:"طلبات الموردين", market_orders:"كل الطلبات", market_samples:"طلبات العينات", marketplace:"السوق" },
+  fil: { market_products:"Mga Produkto", market_following:"Sinusubaybayan", market_rfqs:"Bukas na RFQ", market_my_rfqs:"Aking RFQ", market_my_quotes:"Aking mga Quote", market_my_products:"Aking mga Listing", market_my_orders:"Order ng Buyer", market_supplier_orders:"Order ng Supplier", market_orders:"Lahat ng Order", market_samples:"Mga Kahilingan ng Sample", marketplace:"Pamilihan" },
+  vi: { market_products:"Sản phẩm", market_following:"Đang theo dõi", market_rfqs:"Yêu cầu báo giá mở", market_my_rfqs:"Yêu cầu của tôi", market_my_quotes:"Báo giá của tôi", market_my_products:"Danh sách của tôi", market_my_orders:"Đơn của người mua", market_supplier_orders:"Đơn của nhà cung cấp", market_orders:"Tất cả đơn hàng", market_samples:"Yêu cầu mẫu", marketplace:"Chợ thương mại" },
+  km: { market_products:"ផលិតផល", market_following:"កំពុងតាមដាន", market_rfqs:"សំណើសម្រង់តម្លៃបើកចំហ", market_my_rfqs:"សំណើរបស់ខ្ញុំ", market_my_quotes:"សម្រង់តម្លៃរបស់ខ្ញុំ", market_my_products:"បញ្ជីផលិតផលរបស់ខ្ញុំ", market_my_orders:"ការបញ្ជាទិញរបស់អ្នកទិញ", market_supplier_orders:"ការបញ្ជាទិញរបស់អ្នកផ្គត់ផ្គង់", market_orders:"ការបញ្ជាទិញទាំងអស់", market_samples:"សំណើគំរូ", marketplace:"ទីផ្សារ" },
+};
+
 type LanguageContextValue = {
   language: Blin9Language;
   setLanguage: (language: Blin9Language) => void;
@@ -181,7 +196,7 @@ export function GlobalLanguageProvider({ children }: { children: ReactNode }) {
     } catch {}
     fetch("/api/preferences/language", { method:"PATCH", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({language:next}) }).catch(() => undefined);
   }, []);
-  const t = useCallback((key: string) => dictionaries[language][key] || dictionaries.en[key] || key, [language]);
+  const t = useCallback((key: string) => marketLabels[language][key] || dictionaries[language][key] || marketLabels.en[key] || dictionaries.en[key] || key, [language]);
   const value = useMemo(() => ({ language, setLanguage, languages: BLIN9_LANGUAGES, t }), [language, setLanguage, t]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
