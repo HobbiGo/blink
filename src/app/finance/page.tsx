@@ -13,6 +13,7 @@ type Invoice = {
   due_at: string;
   created_at: string;
   issued_at: string | null;
+  buyer_approved_at: string | null;
   buyer_company: string;
   supplier_company: string;
   viewer_side: "buyer" | "supplier";
@@ -164,7 +165,7 @@ export default function FinancePage() {
     }
   }
 
-  async function invoiceAction(invoiceId:string,action:"issueInvoice"|"voidInvoice"|"disputeInvoice",reason="") {
+  async function invoiceAction(invoiceId:string,action:"issueInvoice"|"voidInvoice"|"disputeInvoice"|"approveInvoice",reason="") {
     setBusy(true);
     setError("");
     setNotice("");
@@ -176,7 +177,7 @@ export default function FinancePage() {
       });
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"Unable to update invoice.");
-      setNotice(action==="issueInvoice"?"Invoice issued to the buyer.":action==="disputeInvoice"?"Invoice dispute submitted to the supplier.":"Invoice voided.");
+      setNotice(action==="issueInvoice"?"Invoice issued to the buyer.":action==="approveInvoice"?"Invoice approved. The supplier can now request payment.":action==="disputeInvoice"?"Invoice dispute submitted to the supplier.":"Invoice voided.");
       setDisputeReason("");
       await load();
       if(selectedInvoice?.id===invoiceId) {
@@ -230,7 +231,7 @@ export default function FinancePage() {
               <div className="min-w-0">
                 <h3>{invoice.invoice_number}</h3>
                 <p>{invoice.viewer_side==="buyer"?"From: "+invoice.supplier_company:"To: "+invoice.buyer_company}</p>
-                <small>{invoice.currency} {invoice.total_amount} · {invoice.status}</small>
+                <small>{invoice.currency} {invoice.total_amount} · {invoice.status} · {invoice.buyer_approved_at?"Buyer approved":"Awaiting buyer approval"}</small>
                 <small>Due: {dateLabel(invoice.due_at)} · Issued: {dateLabel(invoice.issued_at)}</small>
               </div>
               <div className="flex flex-col items-end gap-2">
@@ -305,6 +306,13 @@ export default function FinancePage() {
               <div><strong>{event.to_status}</strong><small>{event.changed_by_name} · {dateLabel(event.created_at)}</small><p>{event.note}</p></div>
             </article>
           ))}
+          {selectedInvoice.viewer_side==="buyer"&&["issued","overdue"].includes(selectedInvoice.status)&&!selectedInvoice.buyer_approved_at&&(
+            <div className="mt-4 grid gap-2 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-4">
+              <h3 className="font-semibold text-emerald-100">Review and approve invoice</h3>
+              <p className="text-xs leading-5 text-slate-400">Approval confirms that your company has reviewed the invoice. It does not collect payment or mark the invoice as paid.</p>
+              <button type="button" className="module-chip justify-self-start" disabled={busy} onClick={()=>void invoiceAction(selectedInvoice.id,"approveInvoice")}>Approve invoice for payment</button>
+            </div>
+          )}
           {selectedInvoice.viewer_side==="buyer"&&["issued","overdue"].includes(selectedInvoice.status)&&(
             <div className="mt-4 grid gap-2 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4">
               <h3 className="font-semibold text-amber-100">Dispute this invoice</h3>
