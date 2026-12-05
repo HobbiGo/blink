@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 import { useRouter } from "next/navigation";
 
 type ConnectPerson = { user_id: number; full_name: string | null; username: string | null };
@@ -62,6 +63,7 @@ const statusLabel: Record<Task["status"], string> = {
 };
 
 export default function HubPage() {
+  const { t } = useGlobalLanguage();
   const router = useRouter();
   const [hubs, setHubs] = useState<Hub[]>([]);
   const [connections, setConnections] = useState<ConnectPerson[]>([]);
@@ -351,7 +353,7 @@ export default function HubPage() {
       <header className="module-page-header">
         <nav className="module-toolbar"><a href="/dashboard">← Workspace</a><a href="/connect">Connect</a><a href="/circle">Circle</a></nav>
         <span>BLIN9 COLLABORATION WORKSPACE</span>
-        <h1>Hub<span>.</span></h1>
+        <h1>{t("hub")}<span>.</span></h1>
         <p>Organize teams, projects, and tasks in one shared workspace.</p>
       </header>
 
