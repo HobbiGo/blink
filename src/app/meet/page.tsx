@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import PptxSlideViewer from "@/components/meet/PptxSlideViewer";
+import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 
 type Person = {
   user_id: number;
@@ -50,6 +51,7 @@ type MeetMessage = {
 };
 
 export default function MeetPage() {
+  const { language } = useGlobalLanguage();
   const [name, setName] = useState("");
   const [title, setTitle] = useState("BLINK Meeting");
   const [code, setCode] = useState("");
@@ -65,7 +67,11 @@ export default function MeetPage() {
   const [messages, setMessages] = useState<MeetMessage[]>([]);
   const [messageDraft, setMessageDraft] = useState("");
   const [messageBusy, setMessageBusy] = useState(false);
-  const [targetLanguage, setTargetLanguage] = useState("Indonesian");
+  const [targetLanguage, setTargetLanguage] = useState("English");
+  useEffect(() => {
+    const names: Record<string, string> = { id: "Indonesian", en: "English", "zh-CN": "Chinese (Simplified)", ja: "Japanese", ko: "Korean", es: "Spanish", fr: "French", ar: "Arabic", fil: "Filipino", vi: "Vietnamese", km: "Khmer" };
+    setTargetLanguage(names[language] || "English");
+  }, [language]);
   const [translations, setTranslations] = useState<Record<number, string>>({});
   const [translatingId, setTranslatingId] = useState<number | null>(null);
   const [meetFiles, setMeetFiles] = useState<MeetFile[]>([]);
