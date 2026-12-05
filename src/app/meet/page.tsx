@@ -44,6 +44,7 @@ export default function MeetPage() {
   const pendingIce = useRef(new Map<number, RTCIceCandidateInit[]>());
   const after = useRef(0);
   const polling = useRef(false);
+  const iceServers = useRef<RTCIceServer[]>([{ urls: "stun:stun.l.google.com:19302" }]);
 
   const api = useCallback(async (body: Record<string, unknown>) => {
     const response = await fetch("/api/meet", {
@@ -74,7 +75,7 @@ export default function MeetPage() {
     if (existing || !stream.current) return existing || null;
 
     const pc = new RTCPeerConnection({
-      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+      iceServers: iceServers.current,
     });
 
     stream.current.getTracks().forEach((track) => {
@@ -145,6 +146,23 @@ export default function MeetPage() {
         mode === "create"
           ? await api({ action: "create", title, displayName: name.trim() })
           : await api({ action: "join", joinCode: code.trim().toUpperCase(), displayName: name.trim() });
+
+      // Fetch short-lived, participant-scoped ICE credentials before creating peer connections.
+      iceServers.current = [{ urls: "stun:stun.l.google.com:19302" }];
+      try {
+        const iceResponse = await fetch(
+          "/api/meet/ice?meetingId=" + encodeURIComponent(data.meeting.id),
+          { credentials: "same-origin", cache: "no-store" },
+        );
+        if (iceResponse.ok) {
+          const iceData = await iceResponse.json();
+          if (Array.isArray(iceData.iceServers) && iceData.iceServers.length) {
+            iceServers.current = iceData.iceServers;
+          }
+        }
+      } catch {
+        // STUN remains available if the optional TURN service is not configured.
+      }
 
       setRoom(data.meeting);
       setMe(mode === "create" ? Number(data.meeting.hostId) : Number(data.participant.userId));
