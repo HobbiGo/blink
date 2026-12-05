@@ -416,6 +416,34 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    let postType: "text" | "image" | "video" = "text";
+
+    if (mediaIds.length > 0) {
+      const ownedMedia = await client.query(
+        `SELECT id, media_type
+         FROM media_assets
+         WHERE user_id = $1
+           AND id = ANY($2::uuid[])
+           AND category = 'feed'`,
+        [userId, mediaIds]
+      );
+
+      if (ownedMedia.rowCount !== mediaIds.length) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+        return NextResponse.json(
+          { error: "One or more media files are unavailable or do not belong to your account." },
+          { status: 403 }
+        );
+      }
+
+      postType = ownedMedia.rows.some(
+        (media: { media_type: string }) => media.media_type === "video"
+      )
+        ? "video"
+        : "image";
+    }
+
     const postResult = await client.query(
       `
       INSERT INTO feed_posts (
@@ -438,7 +466,7 @@ export async function POST(request: NextRequest) {
         $4,
         $5,
         $6,
-        CASE WHEN $7 THEN 'media' ELSE 'text' END,
+        $7,
         'published',
         'approved',
         NOW()
@@ -453,31 +481,13 @@ export async function POST(request: NextRequest) {
         title || null,
         content,
         visibility,
-        mediaIds.length > 0,
+        postType,
       ]
     );
 
     const post = postResult.rows[0];
 
     if (mediaIds.length > 0) {
-      const ownedMedia = await client.query(
-        `SELECT id
-         FROM media_assets
-         WHERE user_id = $1
-           AND id = ANY($2::uuid[])
-           AND category = 'feed'`,
-        [userId, mediaIds]
-      );
-
-      if (ownedMedia.rowCount !== mediaIds.length) {
-        await client.query("ROLLBACK");
-        transactionStarted = false;
-        return NextResponse.json(
-          { error: "One or more media files are unavailable or do not belong to your account." },
-          { status: 403 }
-        );
-      }
-
       for (let index = 0; index < mediaIds.length; index += 1) {
         await client.query(
           `INSERT INTO feed_post_media (post_id, media_id, position)
