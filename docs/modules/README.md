@@ -34,9 +34,9 @@ Every module uses the same authenticated user identity. Company-owned actions mu
 2. Buyer and supplier actions create a purchase order and status history in **Market**.
 3. An eligible purchase order can be converted into an invoice in **Finance**. Invoice issue and payment are separate states.
 4. A shipment can be recorded against an eligible purchase order in **Logistics**. Manually entered tracking is explicitly identified as manual, not carrier-verified.
-5. **Ads** can promote a Market product using shared media assets. A campaign remains a draft/scheduled item until its review and billing requirements are satisfied.
-6. **Connect**, **Circle**, **Hub**, and **Chat** use the same user/company identity and shared notification service to support discovery, communities, collaboration and communication.
-7. **Meet** uses authenticated meeting membership and server-mediated signaling; media connectivity depends on browser permissions and configured ICE/TURN infrastructure.
+5. **Ads** can promote a Market product using shared media assets. The Feed serves only campaigns that are active, approved, paid, within their schedule, and configured for Feed placement; drafts and unpaid campaigns are never displayed.
+6. **Connect**, **Circle**, **Hub**, and **Chat** use the same user/company identity and shared notification service to support discovery, communities, collaboration and communication. Feed reactions/comments, Circle membership/discussions, and Hub task assignments/updates also generate notifications.
+7. **Meet** uses authenticated meeting membership and server-mediated signaling; hosts are notified when participants join. Media connectivity uses server-issued short-lived TURN credentials when the coturn REST settings are configured, with STUN as a best-effort fallback.
 
 ## Database migration inventory
 
