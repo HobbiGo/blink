@@ -36,6 +36,23 @@ async function isMember(conversationId: string, userId: number) {
              AND active_member.membership_status='active'
              AND co.status='active'
          )
+       )
+       AND (
+         c.circle_id IS NULL
+         OR EXISTS (
+           SELECT 1 FROM blink_circle_members circle_member
+           WHERE circle_member.circle_id=c.circle_id
+             AND circle_member.user_id=$2
+             AND circle_member.status='active'
+         )
+       )
+       AND (
+         c.hub_id IS NULL
+         OR EXISTS (
+           SELECT 1 FROM blink_hub_members hub_member
+           WHERE hub_member.hub_id=c.hub_id
+             AND hub_member.user_id=$2
+         )
        )`,
     [conversationId, userId],
   );
@@ -69,6 +86,23 @@ async function notifyMembers(conversationId: string, senderId: number, messageId
                AND active_member.user_id=m.user_id
                AND active_member.membership_status='active'
            )
+         )
+         AND (
+           c.circle_id IS NULL
+           OR EXISTS (
+             SELECT 1 FROM blink_circle_members circle_member
+             WHERE circle_member.circle_id=c.circle_id
+               AND circle_member.user_id=m.user_id
+               AND circle_member.status='active'
+           )
+         )
+         AND (
+           c.hub_id IS NULL
+           OR EXISTS (
+             SELECT 1 FROM blink_hub_members hub_member
+             WHERE hub_member.hub_id=c.hub_id
+               AND hub_member.user_id=m.user_id
+           )
          )`,
       [conversationId, senderId],
     );
@@ -78,7 +112,7 @@ async function notifyMembers(conversationId: string, senderId: number, messageId
           recipientId: recipient.user_id,
           actorId: senderId,
           eventType: "chat.message_received",
-          title: "New BLINK Chat message",
+          title: "New BLIN9 Chat message",
           body: content.slice(0, 120),
           actionUrl: "/chat?conversationId=" + conversationId,
           entityType: "chat_message",
