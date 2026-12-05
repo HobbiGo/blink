@@ -1,4 +1,5 @@
 import { auth, signOut } from "@/lib/auth";
+import { GlobalLanguageText } from "@/components/GlobalLanguageProvider";
 
 const modules = [
   { name: "BLINK Feed", category: "DISCOVER", description: "Discover global business news, insights, updates, and opportunities.", icon: "◈", color: "blue", number: "01", href: "/feed" },
@@ -26,7 +27,7 @@ export default async function Home() {
           <span>BLINK<span className="brand-dot">.</span></span>
         </a>
         <nav className="main-nav" aria-label="Main navigation">
-          <a href="#home">Home</a><a href="#ecosystem">Ecosystem</a><a href="#translation">Global Network</a><a href="#about">About</a>
+          <a href="#home"><GlobalLanguageText k="home" fallback="Home" /></a><a href="#ecosystem"><GlobalLanguageText k="ecosystem" fallback="Ecosystem" /></a><a href="#translation"><GlobalLanguageText k="globalNetwork" fallback="Global Network" /></a><a href="#about"><GlobalLanguageText k="about" fallback="About" /></a>
         </nav>
         <div className="header-actions">
           {isLoggedIn ? (
@@ -37,7 +38,7 @@ export default async function Home() {
               </form>
             </>
           ) : (
-            <><a href="/login" className="sign-in">Sign In</a><a href="/register" className="header-button">Create Account <span>↗</span></a></>
+            <><a href="/login" className="sign-in"><GlobalLanguageText k="signIn" fallback="Sign In" /></a><a href="/register" className="header-button"><GlobalLanguageText k="createAccount" fallback="Create Account" /> <span>↗</span></a></>
           )}
         </div>
         <details className="mobile-menu">
