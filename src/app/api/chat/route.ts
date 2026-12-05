@@ -110,7 +110,7 @@ export async function GET(request: NextRequest) {
 
       const [conversation, messages, members] = await Promise.all([
         db.query(
-          `SELECT c.id,c.conversation_type,c.purchase_order_id,
+          `SELECT c.id,c.conversation_type,c.purchase_order_id,c.circle_id,c.hub_id,
                   COALESCE(c.title,co.company_name,(
                     SELECT COALESCE(pp.full_name,u.name,'BLINK Member')
                     FROM blink_conversation_members other
@@ -529,6 +529,88 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ conversationId },{status:201});
       } catch (error) {
         await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+
+    if (action === "createCircleConversation" || action === "createHubConversation") {
+      const entityId = clean(action === "createCircleConversation" ? body.circleId : body.hubId, 36);
+      if (!validUuid(entityId)) {
+        return NextResponse.json({ error: "Choose a valid Circle or Hub." }, { status: 400 });
+      }
+
+      const isCircle = action === "createCircleConversation";
+      const entity = isCircle
+        ? await db.query(
+            "SELECT id,name FROM blink_circles WHERE id=$1 LIMIT 1",
+            [entityId],
+          )
+        : await db.query(
+            "SELECT id,name FROM blink_hubs WHERE id=$1 LIMIT 1",
+            [entityId],
+          );
+      if (!entity.rows[0]) return NextResponse.json({ error: "Circle or Hub not found." }, { status: 404 });
+
+      const activeMembers = isCircle
+        ? await db.query(
+            "SELECT user_id,role FROM blink_circle_members WHERE circle_id=$1 AND status='active'",
+            [entityId],
+          )
+        : await db.query(
+            "SELECT user_id,role FROM blink_hub_members WHERE hub_id=$1",
+            [entityId],
+          );
+      const memberIds = [...new Set<number>(activeMembers.rows.map((row: any) => Number(row.user_id)))];
+      if (!memberIds.includes(userId)) {
+        return NextResponse.json({ error: "Only active Circle or Hub members can open its shared Chat." }, { status: 403 });
+      }
+
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const inserted = isCircle
+          ? await client.query(
+              `INSERT INTO blink_conversations(conversation_type,title,circle_id,created_by)
+               VALUES('group',$1,$2,$3)
+               ON CONFLICT(circle_id) WHERE circle_id IS NOT NULL DO NOTHING
+               RETURNING id`,
+              ["Circle · " + entity.rows[0].name, entityId, userId],
+            )
+          : await client.query(
+              `INSERT INTO blink_conversations(conversation_type,title,hub_id,created_by)
+               VALUES('group',$1,$2,$3)
+               ON CONFLICT(hub_id) WHERE hub_id IS NOT NULL DO NOTHING
+               RETURNING id`,
+              ["Hub · " + entity.rows[0].name, entityId, userId],
+            );
+        const existing = inserted.rows[0] ? null : await client.query(
+          isCircle
+            ? "SELECT id FROM blink_conversations WHERE circle_id=$1 LIMIT 1"
+            : "SELECT id FROM blink_conversations WHERE hub_id=$1 LIMIT 1",
+          [entityId],
+        );
+        const conversationId = inserted.rows[0]?.id || existing?.rows[0]?.id;
+        if (!conversationId) throw new Error("Unable to open the shared Circle/Hub Chat.");
+
+        await client.query(
+          `DELETE FROM blink_conversation_members cm
+           WHERE cm.conversation_id=$1
+             AND NOT (cm.user_id = ANY($2::int[]))`,
+          [conversationId, memberIds],
+        );
+        for (const memberId of memberIds) {
+          const role = memberId === userId ? "owner" : "member";
+          await client.query(
+            "INSERT INTO blink_conversation_members(conversation_id,user_id,role) VALUES($1,$2,$3) ON CONFLICT(conversation_id,user_id) DO NOTHING",
+            [conversationId, memberId, role],
+          );
+        }
+        await client.query("COMMIT");
+        return NextResponse.json({ conversationId, linkedType: isCircle ? "circle" : "hub" }, { status: inserted.rows[0] ? 201 : 200 });
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
         throw error;
       } finally {
         client.release();
