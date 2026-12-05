@@ -11,7 +11,22 @@ It has been applied to the isolated Neon branch `preview/pr-4-feature/finalize-b
 
 The Production Neon branch has not been changed. Apply the same migration to Production only as part of the approved release/merge process.
 
-## 2. Payment gateway webhook
+## 2. Manual bank transfer (selected Preview payment method)
+
+Preview uses manual bank transfer, not an online payment gateway. Buyers submit a bank transfer reference from `/finance/manual-payments`; an explicitly authorized BLINK Finance reviewer checks the receiving bank statement and verifies or rejects the submission. Only a successful reviewer verification marks the invoice paid and posts balanced ledger entries. A payer-submitted reference alone never marks an invoice paid.
+
+Required Preview environment variables (set only after confirming the receiving account and reviewer):
+
+- `BLINK_PAYMENT_PROVIDER=manual`
+- `BLINK_MANUAL_BANK_NAME`: receiving bank name.
+- `BLINK_MANUAL_BANK_ACCOUNT_NAME`: exact receiving account holder name.
+- `BLINK_MANUAL_BANK_ACCOUNT_NUMBER`: receiving account number.
+- `BLINK_MANUAL_BANK_CURRENCY`: e.g. `IDR`.
+- `BLINK_FINANCE_REVIEWER_USER_IDS`: comma-separated numeric BLINK user IDs authorized to verify transfers.
+
+Do not guess bank details or reviewer IDs. Keep the reviewer list minimal. The receiving account must be controlled by the business owner/authorized adult, and payment credentials should never be shared in chat.
+
+The signed webhook below remains available for a future gateway integration, but it is not used for manual bank transfers:
 
 The application currently exposes a provider-neutral signed webhook:
 
