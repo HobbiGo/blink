@@ -18,7 +18,7 @@ function clean(value: unknown, maxLength = 200) {
 }
 
 function validId(value: unknown) {
-  return typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
 async function isActiveParticipant(meetingId: string, userId: number) {
@@ -29,11 +29,34 @@ async function isActiveParticipant(meetingId: string, userId: number) {
      WHERE p.meeting_id = $1
        AND p.user_id = $2
        AND p.left_at IS NULL
+       AND p.last_seen_at > NOW() - INTERVAL '45 seconds'
        AND m.status = 'active'
      LIMIT 1`,
     [meetingId, userId],
   );
   return Boolean(result.rows[0]);
+}
+
+async function notifyMeetingEnded(meetingId: string, actorId: number) {
+  try {
+    const participants = await db.query(
+      "SELECT user_id FROM blink_meet_participants WHERE meeting_id=$1 AND user_id<>$2",
+      [meetingId, actorId],
+    );
+    await Promise.all(participants.rows.map(async (row: { user_id: number }) => {
+      try {
+        await createNotification({
+          recipientId: Number(row.user_id), actorId,
+          eventType: "meet.ended",
+          title: "Meeting ended",
+          body: "The host ended the BLINK meeting.",
+          actionUrl: "/meet",
+          entityType: "meeting", entityId: meetingId,
+          idempotencyKey: "meet-ended:" + meetingId + ":" + row.user_id,
+        });
+      } catch (error) { console.error("Meet end notification:", error); }
+    }));
+  } catch (error) { console.error("Meet end notification lookup:", error); }
 }
 
 export async function GET(request: NextRequest) {
@@ -280,6 +303,9 @@ export async function POST(request: NextRequest) {
         }
 
         await client.query("COMMIT");
+        if (participant.rows[0].is_host && participant.rows[0].meeting_status === "active") {
+          await notifyMeetingEnded(meetingId, userId);
+        }
         return NextResponse.json({ success: true });
       } catch (error) {
         await client.query("ROLLBACK").catch(() => undefined);
@@ -321,6 +347,7 @@ export async function POST(request: NextRequest) {
         client.release();
       }
 
+      await notifyMeetingEnded(meetingId, userId);
       return NextResponse.json({ success: true });
     }
 
