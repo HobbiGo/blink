@@ -58,6 +58,10 @@ A gateway-specific adapter is still required if the chosen provider signs events
 
 ## 3. Carrier tracking webhook
 
+Migration `database/migrations/20261205_carrier_webhook_events.sql` has been applied to the isolated Neon Preview branch. It creates the idempotency/audit table used by the signed webhook. Production has not been changed.
+
+A carrier/aggregator provider has not yet been selected, so no provider-specific adapter or webhook credentials are active. Once selected, map its signed event payload and status names to the normalized contract below.
+
 - Endpoint: `POST /api/webhooks/carriers`
 - Signature header: `x-blink-carrier-signature`
 - Signature: hex HMAC-SHA256 of the exact raw request body using `BLINK_CARRIER_WEBHOOK_SECRET`.
@@ -83,6 +87,8 @@ Supported statuses: `in_transit`, `exception`, `returned`, `delivered`. Events m
 
 ## 4. Ads reviewer access
 
+The reviewer page and API are implemented, but reviewer access remains intentionally closed until the owner identifies the authorized BLINK reviewer account(s). No reviewer IDs are configured yet.
+
 Required Preview environment variable:
 
 - `BLINK_ADS_REVIEWER_USER_IDS`: comma-separated numeric BLINK user IDs allowed to access `/ads/review`.
@@ -90,6 +96,8 @@ Required Preview environment variable:
 Example format only: `123,456`. Replace with explicitly authorized reviewer user IDs. Do not use email addresses, company IDs, or arbitrary values. Keep the reviewer list minimal.
 
 ## 5. Meet TURN relay
+
+The ICE endpoint already supports short-lived coturn REST credentials and STUN fallback. A live TURN provider/server has not yet been selected, so TURN is not active; do not treat STUN fallback as a production-ready relay configuration.
 
 Required Preview environment variables for coturn REST authentication:
 
