@@ -138,12 +138,26 @@ export async function POST(request: NextRequest) {
         await client.query("COMMIT");
         return NextResponse.json({ success: true, processed: false, reason: "Campaign, amount, currency or billing state did not match." });
       }
-      const nextStatus = campaign.review_status === "approved"
-        ? (new Date(campaign.starts_at).getTime() <= Date.now() ? "active" : "scheduled")
-        : campaign.status;
+      const nextStatus = campaign.ends_at && new Date(campaign.ends_at).getTime() <= Date.now()
+        ? "completed"
+        : campaign.review_status === "approved"
+          ? (new Date(campaign.starts_at).getTime() <= Date.now() ? "active" : "scheduled")
+          : campaign.status;
       await client.query(
         "UPDATE blink_market_campaigns SET billing_status='paid',status=$2,updated_at=NOW() WHERE id=$1",
         [campaignId, nextStatus],
+      );
+      const adsLedger = await client.query(
+        `INSERT INTO blink_ledger_transactions(source_type,source_reference,currency,status)
+         VALUES('ad_campaign_payment',$1,$2,'posted') RETURNING id`,
+        [provider + ":ads:" + eventId, currency],
+      );
+      await client.query(
+        `INSERT INTO blink_ledger_entries(transaction_id,company_id,invoice_id,account_code,debit_amount,credit_amount,currency,description)
+         VALUES
+          ($1,$2,NULL,'advertising_expense',$3,0,$4,'Verified Ads campaign payment'),
+          ($1,$2,NULL,'cash',0,$3,$4,'Verified Ads campaign payment')`,
+        [adsLedger.rows[0].id, campaign.company_id, amount, currency],
       );
       await client.query(
         "UPDATE blink_ads_payment_events SET processing_status='processed',processed_at=NOW() WHERE provider=$1 AND provider_event_id=$2",
