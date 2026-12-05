@@ -152,12 +152,12 @@ export async function GET(request:NextRequest) {
                 c.source,c.external_reference,c.created_at,c.paid_at,
                 s.tracking_number,s.carrier,s.status AS shipment_status,s.order_id,
                 payer.company_name AS payer_company,
-                CASE WHEN c.payer_company_id=$1 THEN 'payer' ELSE 'payee' END AS viewer_side
+                CASE WHEN c.payer_company_id=$1 THEN 'payer' ELSE 'counterparty' END AS viewer_side
          FROM blink_shipment_charges c
          JOIN blink_shipments s ON s.id=c.shipment_id
          JOIN blink_purchase_orders o ON o.id=s.order_id
          JOIN companies payer ON payer.id=c.payer_company_id
-         WHERE c.payer_company_id=$1 OR c.payee_company_id=$1
+         WHERE c.payer_company_id=$1 OR c.counterparty_company_id=$1
          ORDER BY c.created_at DESC LIMIT 200`,
         [company.id],
       );
