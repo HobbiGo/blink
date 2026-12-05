@@ -68,6 +68,10 @@ Apply the SQL files in `database/migrations/` only after the repository's pre-ex
 
 Migrations are intended to be safe to re-run where they use `IF NOT EXISTS`; review any `ALTER TABLE` constraints against the target database before applying. Do not apply schema changes to production merely to make a preview check green.
 
+## External-service setup
+
+See [`EXTERNAL_SERVICES_SETUP.md`](./EXTERNAL_SERVICES_SETUP.md) for the exact Preview environment variables, signed webhook payload contracts, Ads reviewer access, coturn TURN configuration, and migration status. The Finance buyer-approval migration is applied only to the isolated PR #4 Neon Preview branch; Production remains unchanged.
+
 ## External-service boundaries
 
 The application code must not pretend that an external service is connected when credentials or provider callbacks are absent:
