@@ -158,40 +158,6 @@ export async function GET(request: NextRequest) {
            LEFT JOIN companies co ON co.id=c.company_id
            WHERE c.id=$1`,
           [conversationId, userId],
-        )
-        AND (
-          c.circle_id IS NULL
-          OR EXISTS (
-            SELECT 1 FROM blink_circle_members circle_member
-            WHERE circle_member.circle_id=c.circle_id
-              AND circle_member.user_id=m.user_id
-              AND circle_member.status='active'
-          )
-        )
-        AND (
-          c.hub_id IS NULL
-          OR EXISTS (
-            SELECT 1 FROM blink_hub_members hub_member
-            WHERE hub_member.hub_id=c.hub_id
-              AND hub_member.user_id=m.user_id
-          )
-        )
-        AND (
-          c.circle_id IS NULL
-          OR EXISTS (
-            SELECT 1 FROM blink_circle_members circle_member
-            WHERE circle_member.circle_id=c.circle_id
-              AND circle_member.user_id=$2
-              AND circle_member.status='active'
-          )
-        )
-        AND (
-          c.hub_id IS NULL
-          OR EXISTS (
-            SELECT 1 FROM blink_hub_members hub_member
-            WHERE hub_member.hub_id=c.hub_id
-              AND hub_member.user_id=$2
-          )
         ),
         db.query(
           `SELECT * FROM (
