@@ -110,7 +110,7 @@ export async function GET(request: NextRequest) {
 
       const [conversation, messages, members] = await Promise.all([
         db.query(
-          `SELECT c.id,c.conversation_type,
+          `SELECT c.id,c.conversation_type,c.purchase_order_id,
                   COALESCE(c.title,co.company_name,(
                     SELECT COALESCE(pp.full_name,u.name,'BLINK Member')
                     FROM blink_conversation_members other
@@ -191,7 +191,7 @@ export async function GET(request: NextRequest) {
 
     const conversations = await db.query(
       `SELECT
-         c.id,c.conversation_type,
+         c.id,c.conversation_type,c.purchase_order_id,
          COALESCE(c.title,co.company_name,(
            SELECT COALESCE(pp.full_name,u.name,'BLINK Member')
            FROM blink_conversation_members other
@@ -329,6 +329,81 @@ export async function POST(request: NextRequest) {
         client.release();
       }
       return NextResponse.json({ conversationId:id },{status:201});
+    }
+
+    if (action === "createOrderConversation") {
+      const orderId = clean(body.orderId, 36);
+      if (!validUuid(orderId)) {
+        return NextResponse.json({ error: "Choose a valid purchase order." }, { status: 400 });
+      }
+      const company = await db.query(
+        `SELECT c.id,c.company_name,cm.role
+         FROM user_account_settings s
+         JOIN companies c ON c.id=s.active_company_id
+         JOIN company_members cm ON cm.company_id=c.id AND cm.user_id=s.user_id AND cm.membership_status='active'
+         WHERE s.user_id=$1 AND s.active_account_type='company' AND c.status='active'
+         LIMIT 1`,
+        [userId],
+      );
+      const active = company.rows[0];
+      if (!active) return NextResponse.json({ error: "Switch to an active Company Account to open an order conversation." }, { status: 403 });
+
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const orderResult = await client.query(
+          `SELECT id,buyer_company_id,supplier_company_id
+           FROM blink_purchase_orders
+           WHERE id=$1 AND (buyer_company_id=$2 OR supplier_company_id=$2)
+           FOR UPDATE`,
+          [orderId, active.id],
+        );
+        const order = orderResult.rows[0];
+        if (!order) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ error: "Purchase order not found or access denied." }, { status: 404 });
+        }
+
+        const inserted = await client.query(
+          `INSERT INTO blink_conversations(conversation_type,title,purchase_order_id,created_by)
+           VALUES('group',$1,$2,$3)
+           ON CONFLICT(purchase_order_id) WHERE purchase_order_id IS NOT NULL
+           DO NOTHING
+           RETURNING id`,
+          ["Order " + orderId.slice(0, 8).toUpperCase() + " · Buyer / Supplier", orderId, userId],
+        );
+        const existing = inserted.rows[0] ? null : await client.query(
+          "SELECT id FROM blink_conversations WHERE purchase_order_id=$1 LIMIT 1",
+          [orderId],
+        );
+        const conversationId = inserted.rows[0]?.id || existing?.rows[0]?.id;
+        if (!conversationId) throw new Error("Unable to open the order conversation.");
+
+        const participants = await client.query(
+          `SELECT DISTINCT user_id,role
+           FROM company_members
+           WHERE company_id = ANY($1::uuid[])
+             AND membership_status='active'
+             AND role IN ('owner','admin')`,
+          [[order.buyer_company_id, order.supplier_company_id]],
+        );
+        const memberIds = new Set<number>([userId, ...participants.rows.map((row: any) => Number(row.user_id))]);
+        for (const memberId of memberIds) {
+          const role = memberId === userId ? "owner" : "member";
+          await client.query(
+            `INSERT INTO blink_conversation_members(conversation_id,user_id,role)
+             VALUES($1,$2,$3) ON CONFLICT(conversation_id,user_id) DO NOTHING`,
+            [conversationId, memberId, role],
+          );
+        }
+        await client.query("COMMIT");
+        return NextResponse.json({ conversationId, purchaseOrderId: orderId }, { status: inserted.rows[0] ? 201 : 200 });
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
     }
 
     if (action === "createGroup") {
