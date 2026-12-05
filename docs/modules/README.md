@@ -23,7 +23,7 @@ Every module uses the same authenticated user identity. Company-owned actions mu
 | 04 | Circle | `/circle` | `/api/circle` | Public/private circles, memberships and posts |
 | 05 | Hub | `/hub` | `/api/hub` | Workspaces, invitations, projects, members and tasks |
 | 06 | Chat | `/chat` | `/api/chat` | Conversations, members, messages, reactions and safety reports |
-| 07 | Meet | `/meet` | `/api/meet` | Meeting rooms, participants and WebRTC signaling |
+| 07 | Meet | `/meet` | `/api/meet`, `/api/meet/ice` | Meeting rooms, participants, WebRTC signaling and TURN credentials |
 | 08 | Ads | `/ads` | `/api/ads` | Campaign drafts, product promotions, creative media and review/billing states |
 | 09 | Logistics | `/logistics` | `/api/logistics` | Shipments and shipment event history |
 | 10 | Finance | `/finance` | `/api/finance` | Purchase-order invoices, invoice events and append-only ledger |
@@ -68,7 +68,7 @@ Migrations are intended to be safe to re-run where they use `IF NOT EXISTS`; rev
 
 The application code must not pretend that an external service is connected when credentials or provider callbacks are absent:
 
-- Video media connectivity needs a reachable TURN service for reliable calls across restrictive networks; STUN-only connectivity is best-effort.
+- Video media connectivity needs a reachable TURN service for reliable calls across restrictive networks. The Meet ICE endpoint issues participant-scoped, one-hour coturn REST credentials when `BLINK_TURN_URLS` (comma-separated `turn:`/`turns:` URLs) and `BLINK_TURN_SHARED_SECRET` are configured; STUN remains the fallback when TURN is absent.
 - Ad delivery and billing require a configured review/billing workflow and must not silently mark campaigns approved or paid.
 - Carrier verification requires a carrier API integration; user-entered tracking updates remain manual.
 - Payment settlement and ledger posting require a verified, idempotent payment-provider webhook. A user-facing action must never mark an invoice paid by itself.
