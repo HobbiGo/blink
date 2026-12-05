@@ -308,7 +308,7 @@ export default function AdsPage() {
             <span className="module-chip">{durationDays} days</span>
           </div>
           <div className="module-inline-fields">
-            <input aria-label="Campaign budget" type="number" min="0" step="0.01" placeholder="Budget (optional)" value={budgetAmount} onChange={(event) => setBudgetAmount(event.target.value)} />
+            <input aria-label="Campaign budget" type="number" min="0.01" step="0.01" placeholder="Campaign budget" required value={budgetAmount} onChange={(event) => setBudgetAmount(event.target.value)} />
             <select aria-label="Campaign currency" value={currency} onChange={(event) => setCurrency(event.target.value)}>
               <option>USD</option><option>IDR</option><option>EUR</option><option>SGD</option>
             </select>
