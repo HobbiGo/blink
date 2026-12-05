@@ -201,3 +201,10 @@ export function GlobalLanguageSwitcher() {
     </select>
   </label>;
 }
+
+
+export function GlobalLanguageText({ k, fallback }: { k: string; fallback: string }) {
+  const { t } = useGlobalLanguage();
+  const translated = t(k);
+  return <>{translated === k ? fallback : translated}</>;
+}
