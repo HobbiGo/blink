@@ -13,7 +13,9 @@ The Production Neon branch has not been changed. Apply the same migration to Pro
 
 ## 2. Manual bank transfer (selected Preview payment method)
 
-Preview uses manual bank transfer, not an online payment gateway. Buyers submit a bank transfer reference from `/finance/manual-payments`; an explicitly authorized BLINK Finance reviewer checks the receiving bank statement and verifies or rejects the submission. Only a successful reviewer verification marks the invoice paid and posts balanced ledger entries. A payer-submitted reference alone never marks an invoice paid.
+Preview uses manual bank transfer, not an online payment gateway. Buyers submit invoice transfer references from `/finance/manual-payments`; campaign owners submit Ads campaign references from the same page. An explicitly authorized BLINK Finance reviewer checks the receiving bank statement and verifies or rejects each submission. Only successful reviewer verification marks the invoice or campaign paid and posts the corresponding ledger entries. An Ads campaign still needs separate Ads reviewer approval before it can run. A payer-submitted reference alone never marks an invoice or campaign paid.
+
+Migration `database/migrations/20261205_ads_manual_payment_review.sql` has been applied to the isolated Neon Preview branch to store manual Ads campaign payment submissions. Production has not been changed.
 
 Required Preview environment variables (set only after confirming the receiving account and reviewer):
 
