@@ -13,6 +13,8 @@ type Product = {
   currency: string;
   moq: number;
   company_name?: string;
+  company_id?: string;
+  is_following?: boolean;
   status?: string;
   listing_expires_at?: string | null;
   images?: { id: string; url: string }[];
@@ -546,6 +548,7 @@ export default function MarketPage() {
               </div>
               <div className="flex flex-col items-end gap-2">
                 <strong>{product.price !== null ? product.currency + " " + product.price : "Contact supplier"}</strong>
+                <button type="button" className="module-chip" disabled={busy || !product.company_id} onClick={async () => { if (!product.company_id) return; setBusy(true); setError(""); try { const response = await fetch("/api/market/follow", { method: product.is_following ? "DELETE" : "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId: product.company_id }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Unable to update supplier follow."); setProducts((current) => current.map((item) => item.company_id === product.company_id ? { ...item, is_following: !product.is_following } : item)); } catch (err) { setError(err instanceof Error ? err.message : "Unable to update supplier follow."); } finally { setBusy(false); } }}>{product.is_following ? "Following supplier" : "Follow supplier"}</button>
                 <button type="button" className="module-chip" disabled={busy} onClick={() => setSampleFor(sampleFor === product.id ? "" : product.id)}>Request sample</button>
               </div>
             </article>
