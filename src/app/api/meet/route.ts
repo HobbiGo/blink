@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -202,6 +203,24 @@ export async function POST(request: NextRequest) {
 
       if (!meeting) {
         return NextResponse.json({ error: "Meeting not found." }, { status: 404 });
+      }
+
+      if (Number(meeting.host_id) !== userId) {
+        try {
+          await createNotification({
+            recipientId: Number(meeting.host_id),
+            actorId: userId,
+            eventType: "meet.participant_joined",
+            title: "A participant joined your meeting",
+            body: displayName + " joined " + meeting.title + ".",
+            actionUrl: "/meet",
+            entityType: "meeting",
+            entityId: meeting.id,
+            idempotencyKey: "meet-join:" + meeting.id + ":" + userId,
+          });
+        } catch (notificationError) {
+          console.error("Meet participant notification:", notificationError);
+        }
       }
 
       return NextResponse.json({
