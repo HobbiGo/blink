@@ -49,15 +49,20 @@ export async function GET(request: NextRequest) {
       db.query(
         `SELECT DISTINCT ma.id AS media_id, ma.original_filename, ma.mime_type, ma.media_type, ma.size_bytes
          FROM media_assets ma
-         WHERE ma.user_id=$1 AND ma.category IN ('feed','product')
-           AND ma.media_type IN ('image','video')
+         WHERE ma.media_type IN ('image','video')
            AND (
-             EXISTS (SELECT 1 FROM feed_post_media fpm JOIN feed_posts fp ON fp.id=fpm.post_id
-                     WHERE fpm.media_id=ma.id AND fp.status='published' AND fp.moderation_status='approved')
-             OR EXISTS (SELECT 1 FROM blink_product_media bpm JOIN blink_products bp ON bp.id=bpm.product_id
-                        WHERE bpm.media_id=ma.id AND bp.status='published'
-                          AND (bp.listing_expires_at IS NULL OR bp.listing_expires_at>NOW()))
-             OR ma.user_id=$1
+             (ma.user_id=$1 AND ma.category IN ('feed','product'))
+             OR (ma.category='feed' AND EXISTS (
+               SELECT 1 FROM feed_post_media fpm JOIN feed_posts fp ON fp.id=fpm.post_id
+               JOIN feed_post_destinations fd ON fd.post_id=fp.id
+               WHERE fpm.media_id=ma.id AND fp.status='published'
+                 AND fp.moderation_status='approved' AND fd.destination_type='public'
+             ))
+             OR (ma.category='product' AND EXISTS (
+               SELECT 1 FROM blink_product_media bpm JOIN blink_products bp ON bp.id=bpm.product_id
+               WHERE bpm.media_id=ma.id AND bp.status='published'
+                 AND (bp.listing_expires_at IS NULL OR bp.listing_expires_at>NOW())
+             ))
            )
          ORDER BY ma.original_filename LIMIT 100`,
         [userId],
