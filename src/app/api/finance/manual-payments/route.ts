@@ -49,32 +49,61 @@ export async function GET() {
 
   try {
     if (reviewerIds().has(userId)) {
-      const result = await db.query(
-        `SELECT p.*, i.invoice_number, i.currency, i.total_amount,
-                bc.company_name AS payer_company, sc.company_name AS supplier_company,
-                COALESCE(u.name, 'BLINK Member') AS submitted_by_name
-         FROM blink_manual_payments p
-         JOIN blink_invoices i ON i.id=p.invoice_id
-         JOIN companies bc ON bc.id=p.payer_company_id
-         JOIN companies sc ON sc.id=i.supplier_company_id
-         LEFT JOIN users u ON u.id=p.submitted_by
-         WHERE p.status='pending'
-         ORDER BY p.created_at ASC LIMIT 100`,
-      );
-      return NextResponse.json({ reviewQueue: result.rows, reviewer: true });
+      const [invoiceQueue,adsQueue] = await Promise.all([
+        db.query(
+          `SELECT p.*, i.invoice_number, i.currency, i.total_amount,
+                  bc.company_name AS payer_company, sc.company_name AS supplier_company,
+                  COALESCE(u.name, 'BLINK Member') AS submitted_by_name,
+                  'invoice' AS record_type
+           FROM blink_manual_payments p
+           JOIN blink_invoices i ON i.id=p.invoice_id
+           JOIN companies bc ON bc.id=p.payer_company_id
+           JOIN companies sc ON sc.id=i.supplier_company_id
+           LEFT JOIN users u ON u.id=p.submitted_by
+           WHERE p.status='pending'
+           ORDER BY p.created_at ASC LIMIT 100`,
+        ),
+        db.query(
+          `SELECT p.*, c.name AS invoice_number, c.currency, c.budget_amount AS total_amount,
+                  co.company_name AS payer_company, 'BLIN9 Ads' AS supplier_company,
+                  COALESCE(u.name, 'BLINK Member') AS submitted_by_name,
+                  'ad_campaign' AS record_type
+           FROM blink_manual_ads_payments p
+           JOIN blink_market_campaigns c ON c.id=p.campaign_id
+           JOIN companies co ON co.id=p.payer_company_id
+           LEFT JOIN users u ON u.id=p.submitted_by
+           WHERE p.status='pending'
+           ORDER BY p.created_at ASC LIMIT 100`,
+        ),
+      ]);
+      const reviewQueue = [...invoiceQueue.rows,...adsQueue.rows]
+        .sort((a,b)=>new Date(a.created_at).getTime()-new Date(b.created_at).getTime()).slice(0,100);
+      return NextResponse.json({ reviewQueue, reviewer: true });
     }
 
     const company = await activeCompany(userId);
     if (!company) return NextResponse.json({ error: "Switch to an active Company Account to use manual payments." }, { status: 403 });
-    const result = await db.query(
-      `SELECT p.*, i.invoice_number, i.currency, i.total_amount
-       FROM blink_manual_payments p
-       JOIN blink_invoices i ON i.id=p.invoice_id
-       WHERE p.payer_company_id=$1 OR i.supplier_company_id=$1
-       ORDER BY p.created_at DESC LIMIT 100`,
-      [company.id],
-    );
-    return NextResponse.json({ payments: result.rows, bankInstructions: bankInstructions() });
+    const [invoicePayments,adsPayments] = await Promise.all([
+      db.query(
+        `SELECT p.*, i.invoice_number, i.currency, i.total_amount, 'invoice' AS record_type
+         FROM blink_manual_payments p
+         JOIN blink_invoices i ON i.id=p.invoice_id
+         WHERE p.payer_company_id=$1 OR i.supplier_company_id=$1
+         ORDER BY p.created_at DESC LIMIT 100`,
+        [company.id],
+      ),
+      db.query(
+        `SELECT p.*, c.name AS invoice_number, c.currency, c.budget_amount AS total_amount, 'ad_campaign' AS record_type
+         FROM blink_manual_ads_payments p
+         JOIN blink_market_campaigns c ON c.id=p.campaign_id
+         WHERE p.payer_company_id=$1 OR c.company_id=$1
+         ORDER BY p.created_at DESC LIMIT 100`,
+        [company.id],
+      ),
+    ]);
+    const payments = [...invoicePayments.rows,...adsPayments.rows]
+      .sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime()).slice(0,100);
+    return NextResponse.json({ payments, bankInstructions: bankInstructions() });
   } catch (error) {
     console.error("GET /api/finance/manual-payments:", error);
     return NextResponse.json({ error: "Unable to load manual payments." }, { status: 500 });
@@ -86,15 +115,59 @@ export async function POST(request: NextRequest) {
   if (!userId) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   const body = await request.json().catch(() => null);
   const invoiceId = clean(body?.invoiceId, 36);
+  const campaignId = clean(body?.campaignId, 36);
+  const hasInvoice = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(invoiceId);
+  const hasCampaign = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(campaignId);
   const transferReference = clean(body?.transferReference, 160);
   const payerNote = clean(body?.payerNote, 1000);
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(invoiceId) ||
-      transferReference.length < 4) {
-    return NextResponse.json({ error: "Enter a valid invoice and bank transfer reference (at least 4 characters)." }, { status: 400 });
+  if (hasInvoice === hasCampaign || transferReference.length < 4) {
+    return NextResponse.json({ error: "Provide exactly one valid invoice ID or campaign ID and a bank transfer reference (at least 4 characters)." }, { status: 400 });
   }
 
   const company = await activeCompany(userId);
   if (!company) return NextResponse.json({ error: "Switch to an active Company Account to submit a payment." }, { status: 403 });
+
+  if (hasCampaign) {
+    const client = await db.connect();
+    try {
+      await client.query("BEGIN");
+      const found = await client.query(
+        "SELECT * FROM blink_market_campaigns WHERE id=$1 AND company_id=$2 FOR UPDATE",
+        [campaignId,company.id],
+      );
+      const campaign = found.rows[0];
+      if (!campaign || campaign.status === "cancelled" || campaign.review_status === "rejected" ||
+          !["unpaid","pending"].includes(campaign.billing_status)) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "This campaign is not eligible for a manual payment submission." }, { status: 409 });
+      }
+      const prior = await client.query(
+        "SELECT id,status FROM blink_manual_ads_payments WHERE campaign_id=$1 ORDER BY created_at DESC LIMIT 1",
+        [campaignId],
+      );
+      if (prior.rows[0]?.status === "pending" || prior.rows[0]?.status === "verified") {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "A payment submission already exists for this campaign.", payment: prior.rows[0] }, { status: 409 });
+      }
+      const inserted = await client.query(
+        `INSERT INTO blink_manual_ads_payments(campaign_id,payer_company_id,submitted_by,transfer_reference,payer_note)
+         VALUES($1,$2,$3,$4,$5) RETURNING *`,
+        [campaignId,company.id,userId,transferReference,payerNote||null],
+      );
+      await client.query(
+        "UPDATE blink_market_campaigns SET billing_status='pending',updated_at=NOW() WHERE id=$1",
+        [campaignId],
+      );
+      await client.query("COMMIT");
+      return NextResponse.json({ success:true,payment:inserted.rows[0],message:"Ad campaign transfer reference submitted. The campaign remains undisplayed until review approval and payment verification." },{status:201});
+    } catch (error) {
+      await client.query("ROLLBACK").catch(()=>undefined);
+      console.error("POST manual Ads payment:",error);
+      return NextResponse.json({error:"Unable to submit Ads campaign payment."},{status:500});
+    } finally {
+      client.release();
+    }
+  }
 
   const client = await db.connect();
   try {
@@ -142,11 +215,77 @@ export async function PATCH(request: NextRequest) {
   if (!reviewerIds().has(userId)) return NextResponse.json({ error: "Only an authorized BLINK Finance reviewer can verify manual payments." }, { status: 403 });
   const body = await request.json().catch(() => null);
   const paymentId = clean(body?.paymentId, 36);
+  const recordType = clean(body?.recordType, 24) || "invoice";
   const action = clean(body?.action, 16);
   const reviewerNote = clean(body?.reviewerNote, 1000);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(paymentId) ||
-      !["verify", "reject"].includes(action)) {
+      !["invoice","ad_campaign"].includes(recordType) || !["verify", "reject"].includes(action)) {
     return NextResponse.json({ error: "Invalid manual payment review action." }, { status: 400 });
+  }
+
+  if (recordType === "ad_campaign") {
+    const client = await db.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await client.query("SELECT * FROM blink_manual_ads_payments WHERE id=$1 FOR UPDATE",[paymentId]);
+      const payment = result.rows[0];
+      if (!payment || payment.status !== "pending") {
+        await client.query("ROLLBACK");
+        return NextResponse.json({error:"Pending Ads payment submission not found."},{status:404});
+      }
+      const campaignResult = await client.query("SELECT * FROM blink_market_campaigns WHERE id=$1 FOR UPDATE",[payment.campaign_id]);
+      const campaign = campaignResult.rows[0];
+      if (!campaign || campaign.status === "cancelled" || campaign.review_status === "rejected" ||
+          !["unpaid","pending"].includes(campaign.billing_status)) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({error:"Campaign is no longer eligible for payment verification."},{status:409});
+      }
+      if (action === "verify") {
+        const reference = "manual-bank-transfer-ad:" + payment.id;
+        const transaction = await client.query(
+          `INSERT INTO blink_ledger_transactions(source_type,source_reference,currency,status)
+           VALUES('ad_campaign_payment',$1,$2,'posted') RETURNING id`,
+          [reference,campaign.currency],
+        );
+        await client.query(
+          `INSERT INTO blink_ledger_entries(transaction_id,company_id,invoice_id,account_code,debit_amount,credit_amount,currency,description)
+           VALUES
+            ($1,$2,NULL,'advertising_expense',$3,0,$4,'Manually verified Ads campaign payment'),
+            ($1,$2,NULL,'cash',0,$3,$4,'Manually verified Ads campaign payment')`,
+          [transaction.rows[0].id,campaign.company_id,campaign.budget_amount,campaign.currency],
+        );
+        const nextStatus = campaign.ends_at && new Date(campaign.ends_at).getTime() <= Date.now()
+          ? "completed"
+          : campaign.review_status === "approved"
+            ? (new Date(campaign.starts_at).getTime() <= Date.now() ? "active" : "scheduled")
+            : campaign.status;
+        await client.query(
+          "UPDATE blink_market_campaigns SET billing_status='paid',status=$2,updated_at=NOW() WHERE id=$1",
+          [campaign.id,nextStatus],
+        );
+      } else if (!reviewerNote) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({error:"Add a reason when rejecting an Ads payment submission."},{status:400});
+      }
+      const updated = await client.query(
+        "UPDATE blink_manual_ads_payments SET status=$2,reviewed_by=$3,reviewed_at=NOW(),reviewer_note=$4,updated_at=NOW() WHERE id=$1 RETURNING *",
+        [paymentId,action==="verify"?"verified":"rejected",userId,reviewerNote||null],
+      );
+      if(action==="reject") {
+        await client.query(
+          "UPDATE blink_market_campaigns SET billing_status='unpaid',updated_at=NOW() WHERE id=$1 AND billing_status='pending'",
+          [campaign.id],
+        );
+      }
+      await client.query("COMMIT");
+      return NextResponse.json({success:true,payment:updated.rows[0],campaignBillingStatus:action==="verify"?"paid":"unpaid"});
+    } catch (error) {
+      await client.query("ROLLBACK").catch(()=>undefined);
+      console.error("PATCH manual Ads payment:",error);
+      return NextResponse.json({error:"Unable to review Ads campaign payment."},{status:500});
+    } finally {
+      client.release();
+    }
   }
 
   const client = await db.connect();
