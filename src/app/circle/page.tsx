@@ -27,6 +27,8 @@ type CircleMember = {
   display_name: string | null;
 };
 
+type CircleInvitation = { id: string; circle_id: string; circle_name: string; inviter_name: string; created_at: string };
+
 type CircleDetail = {
   circle: Circle;
   posts: CirclePost[];
@@ -36,6 +38,8 @@ type CircleDetail = {
 
 export default function CirclePage() {
   const [circles, setCircles] = useState<Circle[]>([]);
+  const [invitations, setInvitations] = useState<CircleInvitation[]>([]);
+  const [inviteUsername, setInviteUsername] = useState("");
   const [selected, setSelected] = useState<CircleDetail | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -46,6 +50,13 @@ export default function CirclePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  const loadInvitations = useCallback(async () => {
+    const response = await fetch("/api/circle?view=invitations", { cache: "no-store", credentials: "same-origin" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to load invitations.");
+    setInvitations(Array.isArray(data.invitations) ? data.invitations : []);
+  }, []);
 
   const loadCircles = useCallback(async () => {
     const response = await fetch("/api/circle?q=" + encodeURIComponent(query), {
@@ -73,7 +84,7 @@ export default function CirclePage() {
       try {
         setLoading(true);
         setError("");
-        await loadCircles();
+        await Promise.all([loadCircles(), loadInvitations()]);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Unable to load Circle.");
       } finally {
@@ -81,7 +92,7 @@ export default function CirclePage() {
       }
     })();
     return () => { active = false; };
-  }, [loadCircles]);
+  }, [loadCircles, loadInvitations]);
 
   async function postJson(url: string, body: Record<string, unknown>, method = "POST") {
     const response = await fetch(url, {
@@ -128,6 +139,28 @@ export default function CirclePage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function inviteConnection(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      await postJson("/api/circle", { action: "invite", circleId: selected.circle.id, username: inviteUsername });
+      setInviteUsername("");
+      setMessage("Invitation sent to your Connect connection.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Unable to invite connection."); }
+    finally { setBusy(false); }
+  }
+
+  async function respondInvitation(invitationId: string, decision: "accept" | "decline") {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      await postJson("/api/circle", { action: "respondInvitation", invitationId, decision }, "PATCH");
+      setMessage(decision === "accept" ? "You joined the Circle." : "Invitation declined.");
+      await Promise.all([loadInvitations(), loadCircles()]);
+    } catch (err) { setError(err instanceof Error ? err.message : "Unable to respond to invitation."); }
+    finally { setBusy(false); }
   }
 
   async function leaveCircle() {
@@ -194,10 +227,23 @@ export default function CirclePage() {
     <main className="module-page">
       <header className="module-page-header">
         <a href="/dashboard">← Workspace</a>
-        <span>BLINK COMMUNITY</span>
+        <span>BLIN9 COMMUNITY</span>
         <h1>Circle<span>.</span></h1>
         <p>Discover communities, request access, share knowledge, and manage your members.</p>
       </header>
+
+      <section className="module-panel">
+        <div className="module-toolbar"><div><h2>Circle invitations</h2><p>Invitations are sent to accepted Connect connections and can be accepted from either account type.</p></div><span className="module-chip">{invitations.length} pending</span></div>
+        {invitations.length === 0 ? <p>No pending Circle invitations.</p> : invitations.map((invitation) => (
+          <article className="module-list-item" key={invitation.id}>
+            <div><h3>{invitation.circle_name}</h3><p>Invited by {invitation.inviter_name}</p><small>{new Date(invitation.created_at).toLocaleString()}</small></div>
+            <div className="module-toolbar">
+              <button type="button" disabled={busy} onClick={() => void respondInvitation(invitation.id, "accept")}>Accept</button>
+              <button type="button" className="module-chip" disabled={busy} onClick={() => void respondInvitation(invitation.id, "decline")}>Decline</button>
+            </div>
+          </article>
+        ))}
+      </section>
 
       <section className="module-panel">
         <h2>Create a Circle</h2>
@@ -306,7 +352,7 @@ export default function CirclePage() {
                 <article className="module-list-item" key={post.id}>
                   <div>
                     <p>{post.content}</p>
-                    <small>{post.author_name || "BLINK member"} · {new Date(post.created_at).toLocaleString()}</small>
+                    <small>{post.author_name || "BLIN9 member"} · {new Date(post.created_at).toLocaleString()}</small>
                   </div>
                 </article>
               ))}
@@ -315,11 +361,19 @@ export default function CirclePage() {
 
           {selected.circle.role === "owner" && (
             <div>
+              <form onSubmit={inviteConnection}>
+                <h3>Invite a Connect connection</h3>
+                <p>Enter the exact username of someone already connected with you in Connect.</p>
+                <div className="module-inline-fields">
+                  <input aria-label="Connected member username" placeholder="BLIN9 username" value={inviteUsername} onChange={(event) => setInviteUsername(event.target.value)} minLength={3} maxLength={30} required />
+                  <button disabled={busy}>Send invitation</button>
+                </div>
+              </form>
               <h3>Manage members</h3>
               {selected.members.length === 0 ? <p>No members found.</p> : selected.members.map((member) => (
                 <article className="module-list-item" key={member.user_id}>
                   <div>
-                    <strong>{member.display_name || "BLINK member"}</strong>
+                    <strong>{member.display_name || "BLIN9 member"}</strong>
                     <p>{member.role} · {member.status}</p>
                   </div>
                   {member.role !== "owner" && (
