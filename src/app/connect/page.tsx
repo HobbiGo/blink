@@ -64,13 +64,13 @@ export default function ConnectPage() {
     return () => window.clearTimeout(timer);
   }, [view, query, load]);
 
-  async function mutate(person: Person, method: "POST" | "PATCH" | "DELETE", action?: "accept" | "decline") {
+  async function mutate(person: Person, method: "POST" | "PATCH" | "DELETE", action?: "accept" | "decline" | "remove") {
     setBusyId(person.user_id);
     setError("");
     setMessage("");
     try {
       const url = method === "DELETE"
-        ? `/api/connect?targetUserId=${person.user_id}`
+        ? `/api/connect?targetUserId=${person.user_id}${action ? `&action=${action}` : ""}`
         : "/api/connect";
       const response = await fetch(url, {
         method,
@@ -95,7 +95,7 @@ export default function ConnectPage() {
     <main className="min-h-screen bg-[#070b14] px-4 pb-12 pt-6 text-white sm:px-7 lg:px-10">
       <div className="mx-auto max-w-7xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
-          <Link href="/" className="text-2xl font-black tracking-tight">BLINK<span className="text-blue-400">.</span></Link>
+          <Link href="/" className="text-2xl font-black tracking-tight">BLIN9<span className="text-blue-400">.</span></Link>
           <nav className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
             <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/dashboard">Home</Link>
             <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/feed">Feed</Link>
@@ -107,7 +107,7 @@ export default function ConnectPage() {
 
         <section className="relative overflow-hidden rounded-3xl border border-blue-300/15 bg-gradient-to-br from-[#102440] via-[#0d1a2b] to-[#0a1421] p-6 sm:p-9">
           <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-blue-500/15 blur-3xl" />
-          <p className="text-xs font-bold tracking-[0.22em] text-cyan-300">BLINK NETWORK</p>
+          <p className="text-xs font-bold tracking-[0.22em] text-cyan-300">BLIN9 NETWORK</p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">Build meaningful connections.</h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
             Discover professionals, send connection requests, and manage your business network in one place.
@@ -152,7 +152,7 @@ export default function ConnectPage() {
           ) : (
             <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {people.map((person) => {
-                const name = person.full_name?.trim() || person.username || "BLINK Member";
+                const name = person.full_name?.trim() || person.username || "BLIN9 Member";
                 const location = [person.city, person.country].filter(Boolean).join(", ");
                 const status = person.connection_status;
                 return (
@@ -191,7 +191,12 @@ export default function ConnectPage() {
                       {view === "outgoing" && (
                         <button type="button" disabled={busyId === person.user_id} onClick={() => mutate(person, "DELETE")} className="rounded-full border border-white/10 px-3 py-2 text-xs text-slate-300 disabled:opacity-50">Cancel request</button>
                       )}
-                      {view === "connections" && <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200">Connected</span>}
+                      {view === "connections" && (
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200">Connected</span>
+                          <button type="button" disabled={busyId === person.user_id} onClick={() => mutate(person, "DELETE", "remove")} className="rounded-full border border-white/10 px-3 py-2 text-xs text-slate-300 disabled:opacity-50">Remove</button>
+                        </div>
+                      )}
                     </div>
                   </article>
                 );
@@ -200,7 +205,7 @@ export default function ConnectPage() {
           )}
         </section>
         <footer className="mt-8 flex flex-wrap justify-between gap-3 text-xs text-slate-500">
-          <span>BLINK · CONNECT BEYOND BOUNDARIES</span>
+          <span>BLIN9 · CONNECT BEYOND BOUNDARIES</span>
           <span>Professional networking</span>
         </footer>
       </div>
