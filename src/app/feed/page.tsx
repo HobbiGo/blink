@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
+import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 import { useRouter } from "next/navigation";
 
 type AccountType = "personal" | "company";
@@ -150,6 +151,7 @@ function getInitials(value: string) {
 }
 
 export default function FeedPage() {
+  const { t } = useGlobalLanguage();
   const router = useRouter();
 
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -1263,7 +1265,7 @@ export default function FeedPage() {
                         {(post.publisher_type === "company" || (post.author_id !== null && post.author_id !== profile?.user_id)) && (
                           <button type="button" onClick={() => void toggleFollow(post)}
                             className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-semibold text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-200">
-                            {post.viewer_follows ? "Following" : "Follow"}
+                            {post.viewer_follows ? t("feed_following") : t("feed_follow")}
                           </button>
                         )}
                       </div>
