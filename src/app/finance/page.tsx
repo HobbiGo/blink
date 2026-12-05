@@ -201,6 +201,13 @@ export default function FinancePage() {
       </header>
 
       <section className="module-panel">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="font-semibold">Manual bank transfer</h2><p className="text-sm text-slate-400">Submit and track bank transfers, or review pending payments if authorized.</p></div>
+          <a className="module-chip" href="/finance/manual-payments">Open manual payments →</a>
+        </div>
+      </section>
+
+      <section className="module-panel">
         <p className="text-sm leading-6 text-amber-200/80">Invoice disputes are supported. The buyer must approve an issued invoice before payment can be accepted. Payment collection still requires a configured provider to call the signed /api/webhooks/payments endpoint with BLINK_PAYMENT_WEBHOOK_SECRET; only a matching verified event can mark an invoice paid and post balanced ledger entries.</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
