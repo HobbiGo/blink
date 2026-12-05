@@ -201,7 +201,7 @@ export default function FinancePage() {
       </header>
 
       <section className="module-panel">
-        <p className="text-sm leading-6 text-amber-200/80">Invoice disputes are supported. Payment collection requires a configured provider to call the signed /api/webhooks/payments endpoint with BLINK_PAYMENT_WEBHOOK_SECRET; only a matching verified event can mark an invoice paid and post balanced ledger entries.</p>
+        <p className="text-sm leading-6 text-amber-200/80">Invoice disputes are supported. The buyer must approve an issued invoice before payment can be accepted. Payment collection still requires a configured provider to call the signed /api/webhooks/payments endpoint with BLINK_PAYMENT_WEBHOOK_SECRET; only a matching verified event can mark an invoice paid and post balanced ledger entries.</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
             <small className="text-slate-400">Outstanding receivables</small>
