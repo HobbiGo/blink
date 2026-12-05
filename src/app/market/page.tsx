@@ -681,7 +681,27 @@ export default function MarketPage() {
                     <h3>Order details · {selectedOrder.id.slice(0,8).toUpperCase()}</h3>
                     <p>{selectedOrder.buyer_company} → {selectedOrder.supplier_company}</p>
                   </div>
-                  <button type="button" className="module-chip" onClick={() => setSelectedOrder(null)}>Close</button>
+                  <div className="module-toolbar">
+                    <button type="button" disabled={busy} onClick={async () => {
+                      setBusy(true);
+                      setError("");
+                      try {
+                        const response = await fetch("/api/chat", {
+                          method: "POST",
+                          credentials: "same-origin",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ action: "createOrderConversation", orderId: selectedOrder.id }),
+                        });
+                        const data = await response.json();
+                        if (!response.ok || !data.conversationId) throw new Error(data.error || "Unable to open order conversation.");
+                        window.location.href = "/chat?conversationId=" + encodeURIComponent(data.conversationId);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : "Unable to open order conversation.");
+                        setBusy(false);
+                      }
+                    }}>Chat with buyer / supplier</button>
+                    <button type="button" className="module-chip" onClick={() => setSelectedOrder(null)}>Close</button>
+                  </div>
                 </div>
                 <p className="text-sm">Status: {selectedOrder.status.replaceAll("_"," ")} · Total: {selectedOrder.currency} {selectedOrder.total_amount}</p>
                 {orderItems.map((item) => (
