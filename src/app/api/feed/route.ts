@@ -7,6 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type FeedDestination = "public" | "company";
+type FeedVisibility = "public" | "private";
 
 async function getAuthenticatedUser() {
   const session = await auth();
@@ -43,6 +44,7 @@ export async function GET(request: NextRequest) {
         p.company_id,
         p.title,
         p.content,
+        p.visibility,
         p.post_type,
         p.status,
         p.published_at,
@@ -114,6 +116,24 @@ export async function GET(request: NextRequest) {
       WHERE
         p.status = 'published'
         AND p.moderation_status = 'approved'
+        AND (
+          (p.visibility = 'public' AND EXISTS (
+            SELECT 1 FROM feed_post_destinations public_destination
+            WHERE public_destination.post_id = p.id
+              AND public_destination.destination_type = 'public'
+          ))
+          OR (p.visibility = 'private' AND p.author_id = $1)
+          OR EXISTS (
+            SELECT 1 FROM feed_post_destinations company_destination
+            JOIN company_members cm ON cm.company_id = company_destination.company_id
+            JOIN companies c ON c.id = cm.company_id
+            WHERE company_destination.post_id = p.id
+              AND company_destination.destination_type = 'company'
+              AND cm.user_id = $1
+              AND cm.membership_status = 'active'
+              AND c.status = 'active'
+          )
+        )
 
         AND (
           $2 = ''
@@ -123,33 +143,7 @@ export async function GET(request: NextRequest) {
           OR COALESCE(publisher.company_name, '') ILIKE '%' || $2 || '%'
         )
 
-        AND EXISTS (
-          SELECT 1
-          FROM feed_post_destinations d
 
-          WHERE d.post_id = p.id
-
-            AND (
-              d.destination_type = 'public'
-
-              OR (
-                d.destination_type = 'company'
-
-                AND EXISTS (
-                  SELECT 1
-                  FROM company_members cm
-
-                  JOIN companies c
-                    ON c.id = cm.company_id
-
-                  WHERE cm.company_id = d.company_id
-                    AND cm.user_id = $1
-                    AND cm.membership_status = 'active'
-                    AND c.status = 'active'
-                )
-              )
-            )
-        )
 
       ORDER BY
         p.published_at DESC NULLS LAST,
@@ -246,6 +240,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (body.visibility !== undefined && body.visibility !== "public" && body.visibility !== "private") {
+      return NextResponse.json({ error: "Invalid post visibility." }, { status: 400 });
+    }
+    const visibility: FeedVisibility = body.visibility === "private" ? "private" : "public";
+    const includeCompanySpace = body.includeCompanySpace === true;
     const requestedDestinations: unknown[] =
       Array.isArray(body.destinations)
         ? body.destinations
@@ -297,8 +296,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let destinations =
-      requestedDestinations as FeedDestination[];
+    const requestedDestinationTypes = requestedDestinations as FeedDestination[];
+    let destinations: FeedDestination[] = [];
 
     await client.query("BEGIN");
     transactionStarted = true;
@@ -380,12 +379,22 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (destinations.length === 0) {
-      destinations =
-        publisherType === "company"
-          ? ["company"]
-          : ["public"];
+    if (includeCompanySpace && publisherType !== "company") {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return NextResponse.json({ error: "Only a Company Account can publish to Company Space." }, { status: 403 });
     }
+
+    if (requestedDestinationTypes.includes("company") !== includeCompanySpace) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return NextResponse.json({ error: "Invalid Company Space destination." }, { status: 400 });
+    }
+
+    destinations = [
+      ...(visibility === "public" ? ["public" as FeedDestination] : []),
+      ...(publisherType === "company" && includeCompanySpace ? ["company" as FeedDestination] : []),
+    ];
 
     if (
       publisherType === "personal" &&
@@ -403,22 +412,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (
-      publisherType === "company" &&
-      !destinations.includes("company")
-    ) {
-      await client.query("ROLLBACK");
-      transactionStarted = false;
-
-      return NextResponse.json(
-        {
-          error:
-            "Company posts must include their Company Space destination.",
-        },
-        { status: 400 }
-      );
-    }
-
     const postResult = await client.query(
       `
       INSERT INTO feed_posts (
@@ -427,6 +420,7 @@ export async function POST(request: NextRequest) {
         company_id,
         title,
         content,
+        visibility,
         post_type,
         status,
         moderation_status,
@@ -439,7 +433,8 @@ export async function POST(request: NextRequest) {
         $3,
         $4,
         $5,
-        CASE WHEN $6 THEN 'media' ELSE 'text' END,
+        $6,
+        CASE WHEN $7 THEN 'media' ELSE 'text' END,
         'published',
         'approved',
         NOW()
@@ -453,6 +448,7 @@ export async function POST(request: NextRequest) {
         companyId,
         title || null,
         content,
+        visibility,
         mediaIds.length > 0,
       ]
     );
