@@ -85,6 +85,7 @@ export default function FinancePage() {
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const [disputeReason,setDisputeReason]=useState("");
 
   const load=useCallback(async()=>{
     setLoading(true);
@@ -163,7 +164,7 @@ export default function FinancePage() {
     }
   }
 
-  async function invoiceAction(invoiceId:string,action:"issueInvoice"|"voidInvoice") {
+  async function invoiceAction(invoiceId:string,action:"issueInvoice"|"voidInvoice"|"disputeInvoice",reason="") {
     setBusy(true);
     setError("");
     setNotice("");
@@ -171,12 +172,17 @@ export default function FinancePage() {
       const response=await fetch("/api/finance",{
         method:"PATCH",credentials:"same-origin",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({invoiceId,action}),
+        body:JSON.stringify({invoiceId,action,reason}),
       });
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"Unable to update invoice.");
-      setNotice(action==="issueInvoice"?"Invoice issued to the buyer.":"Invoice voided.");
+      setNotice(action==="issueInvoice"?"Invoice issued to the buyer.":action==="disputeInvoice"?"Invoice dispute submitted to the supplier.":"Invoice voided.");
+      setDisputeReason("");
       await load();
+      if(selectedInvoice?.id===invoiceId) {
+        const latest=invoices.find((invoice)=>invoice.id===invoiceId);
+        if(latest) await openInvoice(latest);
+      }
     } catch(err) {
       setError(err instanceof Error?err.message:"Unable to update invoice.");
     } finally {
@@ -299,8 +305,16 @@ export default function FinancePage() {
               <div><strong>{event.to_status}</strong><small>{event.changed_by_name} · {dateLabel(event.created_at)}</small><p>{event.note}</p></div>
             </article>
           ))}
+          {selectedInvoice.viewer_side==="buyer"&&["issued","overdue"].includes(selectedInvoice.status)&&(
+            <div className="mt-4 grid gap-2 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4">
+              <h3 className="font-semibold text-amber-100">Dispute this invoice</h3>
+              <p className="text-xs leading-5 text-slate-400">If the amount, items, or terms are incorrect, send a reason to the supplier. A dispute does not make or reverse a payment.</p>
+              <textarea aria-label="Invoice dispute reason" value={disputeReason} onChange={(event)=>setDisputeReason(event.target.value)} maxLength={1000} minLength={8} rows={3} placeholder="Explain what needs to be reviewed (at least 8 characters)." />
+              <button type="button" className="module-chip justify-self-start" disabled={busy||disputeReason.trim().length<8} onClick={()=>void invoiceAction(selectedInvoice.id,"disputeInvoice",disputeReason.trim())}>Submit invoice dispute</button>
+            </div>
+          )}
           {selectedInvoice.viewer_side==="buyer"&&selectedInvoice.status!=="paid"&&(
-            <p className="text-xs text-slate-500">Payment is not available in this Preview. Do not treat this invoice as paid until an approved payment provider confirms it.</p>
+            <p className="mt-3 text-xs text-slate-500">Payment collection is not connected in this Preview. Do not treat this invoice as paid until an approved payment provider confirms it.</p>
           )}
         </section>
       )}
