@@ -129,6 +129,7 @@ export async function GET(request: NextRequest) {
             JOIN companies c ON c.id = cm.company_id
             WHERE company_destination.post_id = p.id
               AND company_destination.destination_type = 'company'
+              AND p.visibility = 'public'
               AND cm.user_id = $1
               AND cm.membership_status = 'active'
               AND c.status = 'active'
@@ -240,6 +241,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (body.visibility !== undefined && body.visibility !== "public" && body.visibility !== "private") {
+      return NextResponse.json({ error: "Invalid post visibility." }, { status: 400 });
+    }
     if (body.visibility !== undefined && body.visibility !== "public" && body.visibility !== "private") {
       return NextResponse.json({ error: "Invalid post visibility." }, { status: 400 });
     }
