@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import PptxSlideViewer from "@/components/meet/PptxSlideViewer";
 
 type Person = {
   user_id: number;
@@ -71,6 +72,7 @@ export default function MeetPage() {
   const [availableFiles, setAvailableFiles] = useState<AvailableMeetFile[]>([]);
   const [selectedPresentation, setSelectedPresentation] = useState<string | null>(null);
   const [presentationPage, setPresentationPage] = useState(1);
+  const [presentationSlideCount, setPresentationSlideCount] = useState(0);
   const [pageBusy, setPageBusy] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
   const [fileNotice, setFileNotice] = useState("");
@@ -542,6 +544,7 @@ export default function MeetPage() {
 
   async function changePresentationPage(nextPage: number) {
     if (!room || me !== room.hostId || pageBusy || nextPage < 1 || nextPage > 500) return;
+    if (presentationSlideCount > 0 && nextPage > presentationSlideCount) return;
     setPageBusy(true);
     try {
       const response = await fetch("/api/meet/files", {
@@ -748,10 +751,10 @@ export default function MeetPage() {
                   {me === room.hostId && <button type="button" onClick={() => void setPresentation(null)}>Stop presentation</button>}
                 </div>
                 <div className="meet-slide-controls">
-                  <span>Shared page / slide: {presentationPage}</span>
+                  <span>Shared page / slide: {presentationPage}{presentationSlideCount > 0 ? ` / ${presentationSlideCount}` : ""}</span>
                   {me === room.hostId && <div>
                     <button type="button" disabled={pageBusy || presentationPage <= 1} onClick={() => void changePresentationPage(presentationPage - 1)}>Previous</button>
-                    <button type="button" disabled={pageBusy} onClick={() => void changePresentationPage(presentationPage + 1)}>Next</button>
+                    <button type="button" disabled={pageBusy || (presentationSlideCount > 0 && presentationPage >= presentationSlideCount)} onClick={() => void changePresentationPage(presentationPage + 1)}>Next</button>
                   </div>}
                 </div>
                 {meetFiles.find((file) => file.media_id === selectedPresentation)?.mime_type === "application/pdf" ? (
@@ -761,10 +764,16 @@ export default function MeetPage() {
                   <img src={`/api/media/${selectedPresentation}`} alt="Shared presentation" />
                 ) : meetFiles.find((file) => file.media_id === selectedPresentation)?.media_type === "video" ? (
                   <video controls playsInline src={`/api/media/${selectedPresentation}`} />
+                ) : meetFiles.find((file) => file.media_id === selectedPresentation)?.mime_type === "application/vnd.openxmlformats-officedocument.presentationml.presentation" ? (
+                  <PptxSlideViewer
+                    src={`/api/meet/files/${selectedPresentation}/content`}
+                    page={presentationPage}
+                    onSlideCount={setPresentationSlideCount}
+                  />
                 ) : (
                   <div className="meet-pptx-note">
-                    <p>PowerPoint file shared. Open it in a presentation app or use Share screen to present the slides.</p>
-                    <a href={`/api/media/${selectedPresentation}`} target="_blank" rel="noreferrer">Open PowerPoint file</a>
+                    <p>This file type is shared in the room, but does not have an in-room slide renderer yet.</p>
+                    <a href={`/api/media/${selectedPresentation}`} target="_blank" rel="noreferrer">Open shared file</a>
                   </div>
                 )}
               </div>
@@ -876,6 +885,10 @@ export default function MeetPage() {
         .meet-presentation iframe { display: block; width: 100%; height: min(68vh, 720px); background: white; }
         .meet-presentation img, .meet-presentation video { display: block; width: 100%; max-height: 68vh; object-fit: contain; background: #020812; }
         .meet-pptx-note { padding: 28px; text-align: center; color: #cbd5e1; font-size: 13px; }
+        .meet-pptx-viewer { min-height: 220px; padding: 12px; background: #030a14; }
+        .meet-pptx-viewer canvas { display: block; width: 100%; height: auto; max-height: 68vh; object-fit: contain; margin: 0 auto; background: white; }
+        .meet-pptx-status, .meet-pptx-error { padding: 24px 12px; text-align: center; color: #a9bfdc; font-size: 12px; }
+        .meet-pptx-error { color: #fecaca; }
         .meet-pptx-note a { display: inline-block; margin-top: 12px; }
         .meet-chat { margin-top: 24px; border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 16px; background: rgba(2,8,18,.45); }
         .meet-chat-heading, .meet-chat-message-top, .meet-chat-form { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
