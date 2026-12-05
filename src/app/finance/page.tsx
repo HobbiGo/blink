@@ -58,6 +58,26 @@ type LedgerEntry = {
   source_reference: string;
 };
 
+type LogisticsCost = {
+  id: string;
+  shipment_id: string;
+  charge_type: string;
+  payee_name: string;
+  amount: string;
+  currency: string;
+  payment_status: string;
+  source: string;
+  external_reference: string | null;
+  created_at: string;
+  paid_at: string | null;
+  tracking_number: string;
+  carrier: string;
+  shipment_status: string;
+  order_id: string;
+  payer_company: string;
+  viewer_side: "payer" | "payee";
+};
+
 function localDateTimeValue(date: Date) {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return local.toISOString().slice(0,16);
@@ -70,10 +90,11 @@ function dateLabel(value: string | null) {
 }
 
 export default function FinancePage() {
-  const [view,setView]=useState<"invoices"|"ready"|"ledger">("invoices");
+  const [view,setView]=useState<"invoices"|"ready"|"ledger"|"logistics">("invoices");
   const [invoices,setInvoices]=useState<Invoice[]>([]);
   const [readyOrders,setReadyOrders]=useState<ReadyOrder[]>([]);
   const [ledgerEntries,setLedgerEntries]=useState<LedgerEntry[]>([]);
+  const [logisticsCosts,setLogisticsCosts]=useState<LogisticsCost[]>([]);
   const [receivables,setReceivables]=useState("0");
   const [payables,setPayables]=useState("0");
   const [selectedInvoice,setSelectedInvoice]=useState<Invoice|null>(null);
@@ -96,16 +117,19 @@ export default function FinancePage() {
         fetch("/api/finance",{credentials:"same-origin",cache:"no-store"}),
         fetch("/api/finance?view=orders-to-invoice",{credentials:"same-origin",cache:"no-store"}),
         fetch("/api/finance?view=ledger",{credentials:"same-origin",cache:"no-store"}),
+        fetch("/api/finance?view=logistics-costs",{credentials:"same-origin",cache:"no-store"}),
       ]);
-      const [invoiceData,orderData,ledgerData]=await Promise.all([
-        invoiceResponse.json(),orderResponse.json(),ledgerResponse.json(),
+      const [invoiceData,orderData,ledgerData,logisticsData]=await Promise.all([
+        invoiceResponse.json(),orderResponse.json(),ledgerResponse.json(),logisticsResponse.json(),
       ]);
       if(!invoiceResponse.ok)throw new Error(invoiceData.error||"Unable to load invoices.");
       if(!orderResponse.ok)throw new Error(orderData.error||"Unable to load eligible orders.");
       if(!ledgerResponse.ok)throw new Error(ledgerData.error||"Unable to load ledger.");
+      if(!logisticsResponse.ok)throw new Error(logisticsData.error||"Unable to load Logistics costs.");
       setInvoices(Array.isArray(invoiceData.invoices)?invoiceData.invoices:[]);
       setReadyOrders(Array.isArray(orderData.orders)?orderData.orders:[]);
       setLedgerEntries(Array.isArray(ledgerData.entries)?ledgerData.entries:[]);
+      setLogisticsCosts(Array.isArray(logisticsData.costs)?logisticsData.costs:[]);
       setReceivables(String(ledgerData.outstandingReceivables||"0"));
       setPayables(String(ledgerData.outstandingPayables||"0"));
     } catch(err) {
@@ -228,6 +252,7 @@ export default function FinancePage() {
           <button type="button" className="module-chip" aria-pressed={view==="invoices"} onClick={()=>setView("invoices")}>Invoices</button>
           <button type="button" className="module-chip" aria-pressed={view==="ready"} onClick={()=>setView("ready")}>Ready to invoice</button>
           <button type="button" className="module-chip" aria-pressed={view==="ledger"} onClick={()=>setView("ledger")}>Ledger</button>
+          <button type="button" className="module-chip" aria-pressed={view==="logistics"} onClick={()=>setView("logistics")}>Logistics costs</button>
         </div>
 
         {loading ? <p>Loading Finance…</p> : null}
@@ -270,6 +295,21 @@ export default function FinancePage() {
                 <textarea aria-label="Invoice terms" placeholder="Invoice terms (optional)" value={termsByOrder[order.id]||""} onChange={(event)=>setTermsByOrder((current)=>({...current,[order.id]:event.target.value}))} maxLength={3000} rows={2}/>
                 <button disabled={busy}>Create invoice draft</button>
               </form>
+            </article>
+          ))
+        )}
+
+        {!loading && view==="logistics" && (
+          logisticsCosts.length===0?<p>No shipment charges have been recorded yet. Charges entered in Logistics will appear here for Finance reconciliation.</p>:logisticsCosts.map((cost)=>(
+            <article className="module-list-item" key={cost.id}>
+              <div className="min-w-0">
+                <h3>{cost.charge_type.replaceAll("_"," ")} · {cost.currency} {cost.amount}</h3>
+                <p>{cost.viewer_side==="payer"?"Payee: ":"Recorded by: "}{cost.payee_name||cost.payer_company}</p>
+                <small>{cost.carrier} · {cost.tracking_number} · Order {cost.order_id.slice(0,8).toUpperCase()}</small>
+                <small>{cost.payment_status.replaceAll("_"," ")} · {cost.source} · {dateLabel(cost.created_at)}</small>
+                {cost.external_reference&&<small>Reference: {cost.external_reference}</small>}
+              </div>
+              <a className="module-chip" href="/logistics">Open Logistics</a>
             </article>
           ))
         )}
