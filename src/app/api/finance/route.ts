@@ -268,7 +268,7 @@ export async function PATCH(request:NextRequest) {
   const invoiceId=clean(body.invoiceId,36);
   const action=clean(body.action,24);
   const disputeReason=clean(body.reason,1000);
-  if(!isUuid(invoiceId)||!["issueInvoice","voidInvoice","disputeInvoice"].includes(action))return NextResponse.json({error:"Invalid invoice action."},{status:400});
+  if(!isUuid(invoiceId)||!["issueInvoice","voidInvoice","disputeInvoice","approveInvoice"].includes(action))return NextResponse.json({error:"Invalid invoice action."},{status:400});
   if(action==="disputeInvoice"&&disputeReason.length<8)return NextResponse.json({error:"Please explain the invoice dispute (at least 8 characters)."}, {status:400});
 
   try {
@@ -283,7 +283,7 @@ export async function PATCH(request:NextRequest) {
     try {
       await client.query("BEGIN");
       const result=await client.query(
-        action==="disputeInvoice"
+        action==="disputeInvoice"||action==="approveInvoice"
           ? "SELECT * FROM blink_invoices WHERE id=$1 AND buyer_company_id=$2 FOR UPDATE"
           : "SELECT * FROM blink_invoices WHERE id=$1 AND supplier_company_id=$2 FOR UPDATE",
         [invoiceId,company!.id],
@@ -303,6 +303,13 @@ export async function PATCH(request:NextRequest) {
         }
         nextStatus="issued";
         note="Supplier issued the invoice to the buyer.";
+      } else if(action==="approveInvoice") {
+        if(!["issued","overdue"].includes(invoice.status)||invoice.buyer_approved_at) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({error:"Only an unapproved issued invoice can be approved by the buyer."},{status:409});
+        }
+        nextStatus=invoice.status;
+        note="Buyer approved the invoice for payment review.";
       } else if(action==="disputeInvoice") {
         if(!["issued","overdue"].includes(invoice.status)) {
           await client.query("ROLLBACK");
@@ -319,12 +326,9 @@ export async function PATCH(request:NextRequest) {
         note="Supplier voided the invoice.";
       }
 
-      const updated=await client.query(
-        `UPDATE blink_invoices
-         SET status=$2,issued_at=CASE WHEN $2='issued' THEN NOW() ELSE issued_at END,updated_at=NOW()
-         WHERE id=$1 RETURNING *`,
-        [invoiceId,nextStatus],
-      );
+      const updated=action==="approveInvoice"
+        ? await client.query("UPDATE blink_invoices SET buyer_approved_at=NOW(),buyer_approved_by=$2,updated_at=NOW() WHERE id=$1 RETURNING *",[invoiceId,userId])
+        : await client.query(`UPDATE blink_invoices SET status=$2,issued_at=CASE WHEN $2='issued' THEN NOW() ELSE issued_at END,updated_at=NOW() WHERE id=$1 RETURNING *`,[invoiceId,nextStatus]);
       await client.query(
         "INSERT INTO blink_invoice_events(invoice_id,changed_by,from_status,to_status,note) VALUES($1,$2,$3,$4,$5)",
         [invoiceId,userId,invoice.status,nextStatus,note],
@@ -343,6 +347,17 @@ export async function PATCH(request:NextRequest) {
 
     if(action==="issueInvoice"&&buyerCompanyId)await notifyBuyer(buyerCompanyId,userId,invoiceId,invoiceNumber);
     if(action==="disputeInvoice"&&supplierCompanyId)await notifySupplier(supplierCompanyId,userId,invoiceId,invoiceNumber,disputeReason);
+    if(action==="approveInvoice"&&supplierCompanyId) {
+      try {
+        const recipients=await db.query("SELECT user_id FROM company_members WHERE company_id=$1 AND membership_status='active' AND role IN ('owner','admin')",[supplierCompanyId]);
+        await Promise.all(recipients.rows.map((row:any)=>createNotification({
+          recipientId:row.user_id,actorId:userId,eventType:"finance.invoice_approved",
+          title:"Invoice approved by buyer",body:"Invoice "+invoiceNumber+" was approved for payment review.",
+          actionUrl:"/finance?invoiceId="+invoiceId,entityType:"invoice",entityId:invoiceId,
+          idempotencyKey:"finance-invoice-approved:"+invoiceId+":"+row.user_id,
+        }).catch(error=>console.error("Invoice approval notification:",error))));
+      } catch(error) { console.error("Invoice approval notification lookup:",error); }
+    }
     return NextResponse.json({success:true,invoice:updatedInvoice});
   } catch(error) {
     console.error("PATCH /api/finance:",error);
