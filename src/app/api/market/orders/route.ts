@@ -268,11 +268,16 @@ export async function PATCH(request:NextRequest) {
 
       const updated=await client.query(
         `UPDATE blink_purchase_orders
-         SET status=$2,updated_at=NOW(),
-             confirmed_at=CASE WHEN $2='confirmed' THEN NOW() ELSE confirmed_at END,
-             closed_at=CASE WHEN $2 IN ('rejected','cancelled','completed') THEN NOW() ELSE closed_at END
+         SET status=$2::varchar,updated_at=NOW(),
+             confirmed_at=CASE WHEN $3::boolean THEN NOW() ELSE confirmed_at END,
+             closed_at=CASE WHEN $4::boolean THEN NOW() ELSE closed_at END
          WHERE id=$1 RETURNING id,status,updated_at`,
-        [orderId,nextStatus],
+        [
+          orderId,
+          nextStatus,
+          nextStatus==="confirmed",
+          ["rejected","cancelled","completed"].includes(nextStatus),
+        ],
       );
       await client.query(
         "INSERT INTO blink_order_status_history(order_id,changed_by,from_status,to_status,note) VALUES($1,$2,$3,$4,$5)",
