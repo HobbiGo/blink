@@ -432,8 +432,8 @@ export async function POST(request: NextRequest) {
         const excerpt = clean(post.content, 700);
         const sharedText = "Shared a BLIN9 Feed post" +
           (post.title ? ": " + clean(post.title, 160) : "") +
-          (excerpt ? "\\n" + excerpt : "") +
-          "\\nOpen post: /feed?postId=" + postId;
+          (excerpt ? "\n" + excerpt : "") +
+          "\nOpen post: /feed?postId=" + postId;
         const sent = await client.query(
           "INSERT INTO blink_messages(conversation_id,sender_id,content) VALUES($1,$2,$3) RETURNING id",
           [conversationId, userId, sharedText],
