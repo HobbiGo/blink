@@ -208,7 +208,7 @@ export default function FinancePage() {
       </section>
 
       <section className="module-panel">
-        <p className="text-sm leading-6 text-amber-200/80">Invoice disputes are supported. The buyer must approve an issued invoice before payment can be accepted. Payment collection still requires a configured provider to call the signed /api/webhooks/payments endpoint with BLINK_PAYMENT_WEBHOOK_SECRET; only a matching verified event can mark an invoice paid and post balanced ledger entries.</p>
+        <p className="text-sm leading-6 text-amber-200/80">BLINK Preview uses manual bank transfer. The buyer must approve an invoice, submit a transfer reference, and wait for an authorized Finance reviewer to verify funds in the receiving account. Only reviewer verification marks the invoice paid and posts balanced ledger entries.</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
             <small className="text-slate-400">Outstanding receivables</small>
@@ -328,8 +328,11 @@ export default function FinancePage() {
               <button type="button" className="module-chip justify-self-start" disabled={busy||disputeReason.trim().length<8} onClick={()=>void invoiceAction(selectedInvoice.id,"disputeInvoice",disputeReason.trim())}>Submit invoice dispute</button>
             </div>
           )}
-          {selectedInvoice.viewer_side==="buyer"&&selectedInvoice.status!=="paid"&&(
-            <p className="mt-3 text-xs text-slate-500">Payment collection is not connected in this Preview. Do not treat this invoice as paid until an approved payment provider confirms it.</p>
+          {selectedInvoice.viewer_side==="buyer"&&selectedInvoice.status!=="paid"&&selectedInvoice.buyer_approved_at&&["issued","overdue"].includes(selectedInvoice.status)&&(
+            <div className="mt-3 rounded-xl border border-sky-400/20 bg-sky-400/5 p-4">
+              <p className="text-sm text-slate-300">This invoice is approved. Submit your bank transfer reference for manual verification; the invoice will remain unpaid until a BLINK reviewer confirms the funds.</p>
+              <a className="module-chip mt-3 inline-flex" href="/finance/manual-payments">Open manual payment →</a>
+            </div>
           )}
         </section>
       )}
