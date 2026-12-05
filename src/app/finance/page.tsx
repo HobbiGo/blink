@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 
 type Invoice = {
   id: string;
@@ -90,6 +91,7 @@ function dateLabel(value: string | null) {
 }
 
 export default function FinancePage() {
+  const { t } = useGlobalLanguage();
   const [view,setView]=useState<"invoices"|"ready"|"ledger"|"logistics">("invoices");
   const [invoices,setInvoices]=useState<Invoice[]>([]);
   const [readyOrders,setReadyOrders]=useState<ReadyOrder[]>([]);
@@ -220,7 +222,7 @@ export default function FinancePage() {
       <header className="module-page-header">
         <a href="/dashboard">← Workspace</a>
         <span>INVOICES & FINANCIAL RECORDS</span>
-        <h1>BLINK Finance<span>.</span></h1>
+        <h1>BLIN9 {t("finance")}<span>.</span></h1>
         <p>Prepare invoices from purchase orders, track outstanding balances, and review verified ledger entries.</p>
       </header>
 
