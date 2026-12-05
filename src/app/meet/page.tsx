@@ -446,7 +446,7 @@ export default function MeetPage() {
 
           <div className="meet-controls">
             <button type="button" className={!micOn ? "is-off" : ""} onClick={toggleMic}>{micOn ? "Microphone on" : "Microphone off"}</button>
-            <button type="button" className={!cameraOn ? "is-off" : ""} onClick={toggleCamera}>{cameraOn ? "Camera on" : "Camera off"}</button>
+            <button type="button" disabled={!stream.current?.getVideoTracks().length} title={!stream.current?.getVideoTracks().length ? "No camera track is available in this session." : undefined} className={!cameraOn ? "is-off" : ""} onClick={toggleCamera}>{cameraOn ? "Camera on" : "Camera off"}</button>
             <button type="button" className={sharing ? "is-active" : ""} onClick={() => void toggleScreenShare()}>{sharing ? "Stop sharing" : "Share screen"}</button>
             <button type="button" className="meet-leave" onClick={() => void exit(me === room.hostId)}>{me === room.hostId ? "End meeting" : "Leave meeting"}</button>
           </div>
