@@ -18,6 +18,31 @@ function isReviewer(userId: number) {
     .some((value) => Number.isSafeInteger(value) && value === userId);
 }
 
+export async function GET() {
+  const session = await auth();
+  const userId = Number(session?.user?.id);
+  if (!Number.isSafeInteger(userId) || userId <= 0) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  if (!isReviewer(userId)) return NextResponse.json({ error: "Ads reviewer permission is not configured for this account." }, { status: 403 });
+  try {
+    const result = await db.query(
+      `SELECT c.id,c.name,c.headline,c.body,c.placement,c.campaign_type,c.budget_amount,c.currency,
+              c.duration_days,c.starts_at,c.ends_at,c.review_status,c.billing_status,c.created_at,
+              co.company_name,m.public_url AS creative_url,m.media_type AS creative_type,
+              p.name AS product_name
+       FROM blink_market_campaigns c
+       JOIN companies co ON co.id=c.company_id
+       JOIN media_assets m ON m.id=c.creative_media_id
+       LEFT JOIN blink_products p ON p.id=c.product_id
+       WHERE c.review_status='pending' AND c.status<>'cancelled'
+       ORDER BY c.created_at ASC LIMIT 100`,
+    );
+    return NextResponse.json({ campaigns: result.rows });
+  } catch (error) {
+    console.error("GET /api/ads/review:", error);
+    return NextResponse.json({ error: "Unable to load campaign review queue." }, { status: 500 });
+  }
+}
+
 export async function POST(request: NextRequest) {
   const session = await auth();
   const userId = Number(session?.user?.id);
