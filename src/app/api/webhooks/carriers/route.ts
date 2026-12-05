@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
 
   const payloadHash = createHash("sha256").update(raw).digest("hex");
   const client = await db.connect();
-  let notification: { companyId: string; shipmentId: string; orderId: string; status: string } | null = null;
+  let notification: { companyIds: string[]; shipmentId: string; orderId: string; status: string } | null = null;
   try {
     await client.query("BEGIN");
     const found = await client.query(
@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
       [provider, eventId],
     );
     notification = {
-      companyId: shipment.buyer_company_id,
+      companyIds: [shipment.buyer_company_id, shipment.supplier_company_id],
       shipmentId: shipment.id,
       orderId: shipment.order_id,
       status: updated.rows[0].status,
@@ -119,8 +119,8 @@ export async function POST(request: NextRequest) {
   if (notification) {
     try {
       const members = await db.query(
-        "SELECT user_id FROM company_members WHERE company_id=$1 AND membership_status='active' AND role IN ('owner','admin')",
-        [notification.companyId],
+        "SELECT DISTINCT user_id FROM company_members WHERE company_id=ANY($1::uuid[]) AND membership_status='active' AND role IN ('owner','admin')",
+        [notification.companyIds],
       );
       await Promise.all(members.rows.map(async (member: { user_id: number }) => {
         try {
