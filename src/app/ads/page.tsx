@@ -246,7 +246,7 @@ export default function AdsPage() {
             <a href="/ads/review" className="module-chip">Reviewer workspace</a>
           </div>
         </div>
-        <p className="text-sm leading-6 text-amber-200/80">Campaigns require an authorized reviewer approval and a signed payment-provider webhook before they can be delivered. The reviewer workspace is restricted by BLINK_ADS_REVIEWER_USER_IDS.</p>
+        <p className="text-sm leading-6 text-amber-200/80">Campaigns require both an authorized Ads review approval and verified payment before delivery. Preview manual bank transfers are reviewed by the authorized Finance reviewer; automated provider webhooks remain disabled in manual mode.</p>
       </section>
 
       <section className="module-panel">
@@ -340,7 +340,10 @@ export default function AdsPage() {
                 <small>{dateLabel(campaign.starts_at)} → {dateLabel(campaign.ends_at)}</small>
                 <small>Review: {campaign.review_status} · Billing: {campaign.billing_status} · Status: {campaign.status}</small>
                 {campaign.billing_status !== "paid" && (
-                  <small className="break-all text-amber-200/80">Payment reference: {campaign.id} · Exact amount: {campaign.currency} {campaign.budget_amount}</small>
+                  <>
+                    <small className="break-all text-amber-200/80">Payment reference: {campaign.id} · Exact amount: {campaign.currency} {campaign.budget_amount}</small>
+                    <a href="/finance/manual-payments" className="text-xs text-blue-300 underline">Submit manual campaign payment →</a>
+                  </>
                 )}
               </div>
             </div>
