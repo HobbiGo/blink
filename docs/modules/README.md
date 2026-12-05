@@ -24,9 +24,9 @@ Every module uses the same authenticated user identity. Company-owned actions mu
 | 05 | Hub | `/hub` | `/api/hub` | Workspaces, invitations, projects, members and tasks |
 | 06 | Chat | `/chat` | `/api/chat` | Conversations, members, messages, reactions and safety reports |
 | 07 | Meet | `/meet` | `/api/meet`, `/api/meet/ice` | Meeting rooms, participants, WebRTC signaling and TURN credentials |
-| 08 | Ads | `/ads` | `/api/ads` | Campaign drafts, product promotions, creative media and review/billing states |
-| 09 | Logistics | `/logistics` | `/api/logistics` | Shipments and shipment event history |
-| 10 | Finance | `/finance` | `/api/finance` | Purchase-order invoices, invoice events and append-only ledger |
+| 08 | Ads | `/ads`, `/ads/review` | `/api/ads`, `/api/ads/review` | Campaign drafts, restricted review queue, creative media and provider-verified billing |
+| 09 | Logistics | `/logistics` | `/api/logistics`, `/api/webhooks/carriers` | Shipments, manual events and signed carrier events |
+| 10 | Finance | `/finance` | `/api/finance`, `/api/webhooks/payments` | Purchase-order invoices, buyer disputes, payment events and balanced ledger postings |
 
 ## Cross-module business flow
 
@@ -61,6 +61,8 @@ Apply the SQL files in `database/migrations/` only after the repository's pre-ex
 - `20261204_expand_media_asset_categories.sql`
 - `20261204_create_product_media.sql` (depends on expanded media categories and products)
 - `20261204_enforce_ledger_append_only.sql` (depends on Finance ledger tables)
+- `20261205_ads_review_billing.sql` (depends on Ads campaign table)
+- `20261205_carrier_webhook_events.sql` (depends on Logistics shipment table)
 
 Migrations are intended to be safe to re-run where they use `IF NOT EXISTS`; review any `ALTER TABLE` constraints against the target database before applying. Do not apply schema changes to production merely to make a preview check green.
 
@@ -69,9 +71,10 @@ Migrations are intended to be safe to re-run where they use `IF NOT EXISTS`; rev
 The application code must not pretend that an external service is connected when credentials or provider callbacks are absent:
 
 - Video media connectivity needs a reachable TURN service for reliable calls across restrictive networks. The Meet ICE endpoint issues participant-scoped, one-hour coturn REST credentials when `BLINK_TURN_URLS` (comma-separated `turn:`/`turns:` URLs) and `BLINK_TURN_SHARED_SECRET` are configured; STUN remains the fallback when TURN is absent.
-- Ad delivery and billing require a configured review/billing workflow and must not silently mark campaigns approved or paid.
-- Carrier verification requires a carrier API integration; user-entered tracking updates remain manual.
-- Payment settlement and ledger posting require a verified, idempotent payment-provider webhook. A user-facing action must never mark an invoice paid by itself.
+- Ads review is handled through `/ads/review` and `/api/ads/review`; only user IDs listed in `BLINK_ADS_REVIEWER_USER_IDS` (comma-separated numeric IDs) can approve/reject campaigns. Review decisions are audited. Payment uses the signed `/api/webhooks/payments` adapter and never marks a campaign paid from the client.
+- Carrier updates can be delivered to `/api/webhooks/carriers` with an HMAC-SHA256 hex signature in `x-blink-carrier-signature`, computed over the exact raw JSON body using `BLINK_CARRIER_WEBHOOK_SECRET`. Payload: `{ carrier, eventId, trackingNumber, status, note?, location? }`. Supported statuses: `in_transit`, `delivered`, `exception`, `returned`. Provider event IDs are idempotent.
+- Payment updates can be delivered to `/api/webhooks/payments` with an HMAC-SHA256 hex signature in `x-blink-payment-signature`, computed over the exact raw JSON body using `BLINK_PAYMENT_WEBHOOK_SECRET`; optional provider label: `BLINK_PAYMENT_PROVIDER`. Payload must include `{ eventId, status: "paid", amount, currency }` and exactly one of `invoiceId` or `campaignId`. The amount and currency must exactly match the invoice total or campaign budget. Duplicate events are ignored; invoice payment posts balanced buyer/supplier ledger entries. A user-facing action must never mark an invoice or campaign paid by itself.
+- These webhook routes are provider adapters, not payment or carrier accounts: the selected external provider must be configured to sign and send the documented payloads.
 - Object uploads require the configured object-storage credentials and bucket.
 
 These are explicit integration gates, not reasons to replace working database-backed workflows with demo data.
