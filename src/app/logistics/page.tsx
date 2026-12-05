@@ -36,6 +36,20 @@ type ShipmentEvent = {
   created_at: string;
 };
 
+type ShipmentCharge = {
+  id: string;
+  charge_type: string;
+  payee_name: string;
+  amount: string;
+  currency: string;
+  payment_status: string;
+  source: string;
+  external_reference: string | null;
+  created_at: string;
+  payer_company: string;
+  payee_display: string;
+};
+
 function dateLabel(value: string | null) {
   if (!value) return "Not recorded";
   const date = new Date(value);
@@ -47,6 +61,13 @@ export default function LogisticsPage() {
   const [readyOrders, setReadyOrders] = useState<ReadyOrder[]>([]);
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
   const [events, setEvents] = useState<ShipmentEvent[]>([]);
+  const [charges, setCharges] = useState<ShipmentCharge[]>([]);
+  const [chargeType, setChargeType] = useState("shipping");
+  const [chargePayee, setChargePayee] = useState("");
+  const [chargeAmount, setChargeAmount] = useState("");
+  const [chargeCurrency, setChargeCurrency] = useState("IDR");
+  const [chargeReference, setChargeReference] = useState("");
+  const [chargePayerSide, setChargePayerSide] = useState<"buyer"|"supplier">("buyer");
   const [shipFor, setShipFor] = useState("");
   const [carrier, setCarrier] = useState("");
   const [trackingNumber, setTrackingNumber] = useState("");
@@ -122,8 +143,41 @@ export default function LogisticsPage() {
       if (!response.ok) throw new Error(data.error || "Unable to load shipment details.");
       setSelectedShipment(data.shipment);
       setEvents(Array.isArray(data.events) ? data.events : []);
+      setCharges(Array.isArray(data.charges) ? data.charges : []);
+      setChargeCurrency(data.shipment?.currency || "IDR");
+      setChargePayerSide(data.shipment?.viewer_side === "supplier" ? "supplier" : "buyer");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load shipment details.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function recordShipmentCharge(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedShipment) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/logistics", {
+        method:"POST",credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          action:"recordCharge",shipmentId:selectedShipment.id,chargeType,
+          payeeName:chargePayee,amount:chargeAmount,currency:chargeCurrency,
+          externalReference:chargeReference,payerSide:chargePayerSide,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to record shipment charge.");
+      setNotice(data.notice || "Charge recorded for Finance.");
+      setChargePayee("");
+      setChargeAmount("");
+      setChargeReference("");
+      await openShipment(selectedShipment);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to record shipment charge.");
     } finally {
       setBusy(false);
     }
@@ -250,6 +304,43 @@ export default function LogisticsPage() {
               <p>{selectedShipment.carrier} · {selectedShipment.status}</p>
             </div>
             <button type="button" className="module-chip" onClick={() => setSelectedShipment(null)}>Close</button>
+          </div>
+          <div className="mt-4 grid gap-3 rounded-xl border border-white/10 p-4">
+            <div>
+              <h3 className="font-semibold">Shipment costs · Finance</h3>
+              <p className="text-xs text-slate-400">Record freight, insurance, customs, or handling costs. These are tracked for reconciliation and are not automatically marked paid.</p>
+            </div>
+            {charges.length === 0 ? <p className="text-sm text-slate-400">No shipment costs recorded.</p> : charges.map((charge) => (
+              <article className="module-list-item" key={charge.id}>
+                <div>
+                  <strong>{charge.charge_type.replaceAll("_"," ")} · {charge.currency} {charge.amount}</strong>
+                  <small>Payee: {charge.payee_display || charge.payee_name} · Payer: {charge.payer_company}</small>
+                  <small>{charge.payment_status.replaceAll("_"," ")} · {charge.source} · {dateLabel(charge.created_at)}</small>
+                  {charge.external_reference && <small>Reference: {charge.external_reference}</small>}
+                </div>
+              </article>
+            ))}
+            <form onSubmit={(event) => void recordShipmentCharge(event)} className="grid gap-2">
+              <h4 className="text-sm font-semibold">Add cost record</h4>
+              <select aria-label="Charge type" value={chargeType} onChange={(event)=>setChargeType(event.target.value)}>
+                <option value="shipping">Shipping / freight</option>
+                <option value="insurance">Insurance</option>
+                <option value="customs">Customs / duties</option>
+                <option value="handling">Handling</option>
+                <option value="other">Other</option>
+              </select>
+              <input aria-label="Payee name" placeholder="Payee / logistics provider name" value={chargePayee} onChange={(event)=>setChargePayee(event.target.value)} maxLength={180} required />
+              <div className="grid grid-cols-2 gap-2">
+                <input aria-label="Charge amount" type="number" min="0.01" step="0.01" placeholder="Amount" value={chargeAmount} onChange={(event)=>setChargeAmount(event.target.value)} required />
+                <input aria-label="Currency code" placeholder="Currency (e.g. IDR)" value={chargeCurrency} onChange={(event)=>setChargeCurrency(event.target.value.toUpperCase().slice(0,3))} maxLength={3} required />
+              </div>
+              <select aria-label="Payer company side" value={chargePayerSide} onChange={(event)=>setChargePayerSide(event.target.value as "buyer"|"supplier")}>
+                <option value="buyer">Buyer pays</option>
+                <option value="supplier">Supplier pays</option>
+              </select>
+              <input aria-label="External cost reference" placeholder="Provider reference (optional)" value={chargeReference} onChange={(event)=>setChargeReference(event.target.value)} maxLength={180} />
+              <button disabled={busy}>Save cost for Finance</button>
+            </form>
           </div>
           {events.length === 0 ? <p>No tracking events yet.</p> : events.map((entry) => (
             <article className="module-list-item" key={entry.id}>
