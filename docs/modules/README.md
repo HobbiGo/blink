@@ -32,7 +32,7 @@ Every module uses the same authenticated user identity. Company-owned actions mu
 
 1. A company publishes a product or responds to a buyer request in **Market**.
 2. Buyer and supplier actions create a purchase order and status history in **Market**.
-3. An eligible purchase order can be converted into an invoice in **Finance**. Invoice issue and payment are separate states.
+3. An eligible purchase order can be converted into an invoice in **Finance**. The supplier issues the draft, the buyer explicitly approves or disputes it, and only a signed provider payment event can mark it paid and post balanced ledger entries.
 4. A shipment can be recorded against an eligible purchase order in **Logistics**. Manually entered tracking is explicitly identified as manual, not carrier-verified.
 5. **Ads** can promote a Market product using shared media assets. The Feed serves only campaigns that are active, approved, paid, within their schedule, and configured for Feed placement; drafts and unpaid campaigns are never displayed.
 6. **Connect**, **Circle**, **Hub**, and **Chat** use the same user/company identity and shared notification service to support discovery, communities, collaboration and communication. Feed reactions/comments, Circle membership/discussions, and Hub task assignments/updates also generate notifications.
@@ -64,6 +64,7 @@ Apply the SQL files in `database/migrations/` only after the repository's pre-ex
 - `20261205_ads_review_billing.sql` (depends on Ads campaign table)
 - `20261205_carrier_webhook_events.sql` (depends on Logistics shipment table)
 - `20261205_finance_ads_ledger.sql` (depends on Finance ledger tables and adds Ads expense posting)
+- `20261205_finance_buyer_invoice_approval.sql` (adds buyer approval audit fields to Finance invoices)
 
 Migrations are intended to be safe to re-run where they use `IF NOT EXISTS`; review any `ALTER TABLE` constraints against the target database before applying. Do not apply schema changes to production merely to make a preview check green.
 
