@@ -103,10 +103,25 @@ export async function GET(request: NextRequest) {
       [meetingId, userId, after],
     );
 
+    const rawMessageAfter = Number(request.nextUrl.searchParams.get("afterMessageId") || 0);
+    const messageAfter = Number.isSafeInteger(rawMessageAfter) && rawMessageAfter > 0 ? rawMessageAfter : 0;
+    const messages = await db.query(
+      `SELECT msg.id, msg.user_id, p.display_name, msg.message_text, msg.created_at
+       FROM blink_meet_messages msg
+       JOIN blink_meet_participants p
+         ON p.meeting_id = msg.meeting_id AND p.user_id = msg.user_id
+       WHERE msg.meeting_id = $1 AND msg.id > $2
+       ORDER BY msg.id ASC
+       LIMIT 100`,
+      [meetingId, messageAfter],
+    );
+
     return NextResponse.json({
       participants: participants.rows,
       signals: signals.rows,
+      messages: messages.rows,
       nextAfter: signals.rows.length ? Number(signals.rows[signals.rows.length - 1].id) : after,
+      nextMessageAfter: messages.rows.length ? Number(messages.rows[messages.rows.length - 1].id) : messageAfter,
     });
   } catch (error) {
     console.error("GET /api/meet:", error);
@@ -349,6 +364,30 @@ export async function POST(request: NextRequest) {
 
       await notifyMeetingEnded(meetingId, userId);
       return NextResponse.json({ success: true });
+    }
+
+    if (action === "sendMessage") {
+      if (!(await isActiveParticipant(meetingId, userId))) {
+        return NextResponse.json({ error: "You are not an active participant in this meeting." }, { status: 403 });
+      }
+      const messageText = clean(body.message, 2000);
+      if (!messageText) {
+        return NextResponse.json({ error: "Enter a message before sending." }, { status: 400 });
+      }
+      const inserted = await db.query(
+        `INSERT INTO blink_meet_messages (meeting_id, user_id, message_text)
+         VALUES ($1, $2, $3)
+         RETURNING id, user_id, message_text, created_at`,
+        [meetingId, userId, messageText],
+      );
+      const sender = await db.query(
+        `SELECT display_name FROM blink_meet_participants
+         WHERE meeting_id = $1 AND user_id = $2`,
+        [meetingId, userId],
+      );
+      return NextResponse.json({
+        message: { ...inserted.rows[0], display_name: sender.rows[0]?.display_name || "BLIN9 Member" },
+      }, { status: 201 });
     }
 
     if (action === "signal") {
