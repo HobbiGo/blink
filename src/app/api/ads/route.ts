@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
         !["feed","marketplace","sidebar"].includes(placement) ||
         !ALLOWED_DURATIONS.includes(durationDays) ||
         !startsAt || !isUuid(creativeMediaId) ||
-        !Number.isFinite(budgetAmount) || budgetAmount < 0 ||
+        !Number.isFinite(budgetAmount) || budgetAmount <= 0 ||
         !validCurrency(currency) ||
         (campaignType === "product_promotion" && (!productId || !isUuid(productId))) ||
         (campaignType === "advertisement" && productId)) {
