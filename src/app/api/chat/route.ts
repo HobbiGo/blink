@@ -374,14 +374,14 @@ export async function POST(request: NextRequest) {
       if (!targetId) return NextResponse.json({ error: "BLINK username not found." }, { status: 404 });
       if (targetId === userId) return NextResponse.json({ error: "You cannot start a conversation with yourself." }, { status: 400 });
 
-      const visible = target.rows[0].visibility === "public" ||
-        (target.rows[0].visibility === "connections" && await db.query(
-          `SELECT 1 FROM user_connections
-           WHERE status='accepted'
-             AND ((requester_id=$1 AND recipient_id=$2) OR (recipient_id=$1 AND requester_id=$2))
-           LIMIT 1`,
-          [userId,targetId],
-        ).then((r) => Boolean(r.rows[0])));
+      const acceptedConnection = await db.query(
+        `SELECT 1 FROM user_connections
+         WHERE status='accepted'
+           AND ((requester_id=$1 AND recipient_id=$2) OR (recipient_id=$1 AND requester_id=$2))
+         LIMIT 1`,
+        [userId,targetId],
+      );
+      const visible = target.rows[0].visibility === "public" || Boolean(acceptedConnection.rows[0]);
       if (!visible) return NextResponse.json({ error: "This profile does not accept new direct conversations." }, { status: 403 });
       if (await isBlocked(userId,targetId)) return NextResponse.json({ error: "A conversation cannot be started because one account has blocked the other." }, { status: 403 });
 
