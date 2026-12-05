@@ -130,6 +130,23 @@ export default function CirclePage() {
     }
   }
 
+  async function leaveCircle() {
+    if (!selected || selected.circle.role === "owner") return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await postJson("/api/circle", { action: "leave", circleId: selected.circle.id });
+      setMessage("You left this Circle.");
+      setSelected(null);
+      await loadCircles();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to leave Circle.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function publishPost(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected) return;
@@ -257,6 +274,9 @@ export default function CirclePage() {
               <p>{selected.circle.description}</p>
               <small>{selected.circle.membership_status} · {selected.circle.member_count} members</small>
             </div>
+            {selected.circle.membership_status === "active" && selected.circle.role !== "owner" && (
+              <button type="button" className="module-chip" disabled={busy} onClick={() => void leaveCircle()}>Leave Circle</button>
+            )}
             <button type="button" className="module-chip" onClick={() => setSelected(null)}>Close</button>
           </div>
 
