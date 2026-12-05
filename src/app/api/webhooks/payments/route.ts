@@ -23,7 +23,7 @@ function validMoney(value: unknown) {
 function toMinorUnits(value: string | number): bigint | null {
   const match = String(value).match(/^(0|[1-9]\d{0,14})(?:\.(\d{1,2}))?$/);
   if (!match) return null;
-  return BigInt(match[1]) * 100n + BigInt((match[2] || "").padEnd(2, "0"));
+  return BigInt(match[1]) * BigInt(100) + BigInt((match[2] || "").padEnd(2, "0"));
 }
 
 export async function POST(request: NextRequest) {
