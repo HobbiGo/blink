@@ -272,6 +272,29 @@ export async function PATCH(req:NextRequest){
   }finally{client.release();}
  }
 
+ if(b?.action==="updateProjectStatus"){
+  const projectId=str(b.projectId,36),nextStatus=str(b.status,20);
+  if(!/^[0-9a-f-]{36}$/i.test(projectId)||!["active","on_hold","completed"].includes(nextStatus)){
+   return NextResponse.json({error:"Invalid project status."},{status:400});
+  }
+  try{
+   const result=await db.query(
+    `UPDATE blink_hub_projects p
+     SET status=$3,updated_at=NOW()
+     FROM blink_hub_members m
+     WHERE p.id=$1 AND m.hub_id=p.hub_id AND m.user_id=$2
+       AND m.role IN ('owner','admin')
+     RETURNING p.*`,
+    [projectId,user,nextStatus]
+   );
+   if(!result.rows[0])return NextResponse.json({error:"Project not found or only Hub owners/admins can change its status."},{status:403});
+   return NextResponse.json({project:result.rows[0]});
+  }catch(error){
+   console.error("Hub project status:",error);
+   return NextResponse.json({error:"Unable to update project status."},{status:500});
+  }
+ }
+
  const taskId=str(b?.taskId,64),status=str(b?.status,20);
  if(!taskId||!["todo","in_progress","done"].includes(status))return NextResponse.json({error:"Invalid task update."},{status:400});
  try{
