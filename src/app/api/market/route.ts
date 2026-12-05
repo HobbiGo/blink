@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
   try {
     const company = await activeCompany(userId);
 
-    if (view === "products") {
+    if (view === "products" || view === "following") {
       await expireListings();
       const result = await db.query(
         `SELECT p.id, p.company_id, p.name, p.description, p.category, p.sku,
@@ -98,9 +98,14 @@ export async function GET(request: NextRequest) {
                 OR p.description ILIKE '%' || $1 || '%'
                 OR p.category ILIKE '%' || $1 || '%'
                 OR c.company_name ILIKE '%' || $1 || '%')
+           AND (NOT $3::boolean OR EXISTS (
+             SELECT 1 FROM feed_follows ff
+             WHERE ff.follower_user_id = $2 AND ff.target_type = 'company'
+               AND ff.target_company_id = p.company_id
+           ))
          ORDER BY p.created_at DESC
          LIMIT 60`,
-        [query, userId],
+        [query, userId, view === "following"],
       );
       return NextResponse.json({ products: result.rows });
     }
