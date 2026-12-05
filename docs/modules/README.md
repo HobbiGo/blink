@@ -40,22 +40,27 @@ Every module uses the same authenticated user identity. Company-owned actions mu
 
 ## Database migration inventory
 
-Apply the SQL files in `database/migrations/` in chronological filename order, after the repository's pre-existing identity and company schema is present:
+Apply the SQL files in `database/migrations/` only after the repository's pre-existing identity, personal-profile, company, and feed schema is present. Use this dependency-aware order (not plain alphabetical order):
 
+- `20261203_add_company_logo_url.sql`
+- `20261203_create_circle_hub_market.sql` (creates Circle, Hub and core Market tables)
+- `20261203_create_market_orders_samples.sql`
 - `20261203_create_media_assets.sql`
 - `20261203_create_feed_post_media.sql`
-- `20261203_create_circle_hub_market.sql`
-- `20261203_create_market_orders_samples.sql`
 - `20261203_create_user_connections.sql`
 - `20261203_create_chat.sql`
 - `20261203_create_hub_invitations.sql`
 - `20261203_create_meet.sql`
-- `20261203_create_ads_campaigns.sql`
+- `20261203_create_ads_campaigns.sql` (depends on products and media assets)
 - `20261203_create_logistics_shipments.sql`
 - `20261203_create_finance_invoices_ledger.sql`
 - `20261203_create_notifications.sql`
 - `20261203_create_ai_usage_limits.sql`
-- Remaining `20261204_*.sql` migrations, in filename order.
+- `20261203_add_global_search_indexes.sql` (depends on the indexed module tables)
+- `20261204_add_feed_engagement_account_context.sql`
+- `20261204_expand_media_asset_categories.sql`
+- `20261204_create_product_media.sql` (depends on expanded media categories and products)
+- `20261204_enforce_ledger_append_only.sql` (depends on Finance ledger tables)
 
 Migrations are intended to be safe to re-run where they use `IF NOT EXISTS`; review any `ALTER TABLE` constraints against the target database before applying. Do not apply schema changes to production merely to make a preview check green.
 
