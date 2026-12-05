@@ -364,6 +364,13 @@ export default function ChatPage() {
                   <span className="module-chip">{selected.conversation_type}</span>
                   <h2 className="mt-2">{selected.title}</h2>
                   <p className="text-xs text-slate-500">{members.length} members{selected.purchase_order_id ? " · Linked to Market purchase order" : ""}</p>
+                  {selected.purchase_order_id && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <a className="module-chip" href={"/market?view=orders&orderId=" + encodeURIComponent(selected.purchase_order_id)}>Market order</a>
+                      <a className="module-chip" href="/logistics">Logistics</a>
+                      <a className="module-chip" href="/finance">Finance</a>
+                    </div>
+                  )}
                 </div>
                 {selected.conversation_type === "direct" && (
                   <button type="button" className="module-chip" disabled={busy || selected.blocked && !selected.viewer_blocked} onClick={() => void toggleBlockOtherMember()}>
