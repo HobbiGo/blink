@@ -379,10 +379,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (includeCompanySpace && publisherType !== "company") {
+    if (includeCompanySpace && (publisherType !== "company" || visibility !== "public")) {
       await client.query("ROLLBACK");
       transactionStarted = false;
-      return NextResponse.json({ error: "Only a Company Account can publish to Company Space." }, { status: 403 });
+      return NextResponse.json({ error: "Company Space sharing is available only for public Company Account posts." }, { status: 403 });
     }
 
     if (requestedDestinationTypes.includes("company") !== includeCompanySpace) {
