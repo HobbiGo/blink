@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
       const result = await client.query("SELECT * FROM blink_invoices WHERE id=$1 FOR UPDATE", [invoiceId]);
       const invoice = result.rows[0];
       if (!invoice || !["issued", "overdue"].includes(invoice.status) ||
-          invoice.currency.trim() !== currency || String(invoice.total_amount) !== amount) {
+          invoice.currency.trim() !== currency || Number(invoice.total_amount) !== Number(amount)) {
         await client.query(
           "UPDATE blink_payment_events SET processing_status='ignored',processed_at=NOW() WHERE provider=$1 AND provider_event_id=$2",
           [provider, eventId],
@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
       const result = await client.query("SELECT * FROM blink_market_campaigns WHERE id=$1 FOR UPDATE", [campaignId]);
       const campaign = result.rows[0];
       if (!campaign || campaign.review_status === "rejected" || campaign.status === "cancelled" ||
-          campaign.currency.trim() !== currency || String(campaign.budget_amount) !== amount ||
+          campaign.currency.trim() !== currency || Number(campaign.budget_amount) !== Number(amount) ||
           !["unpaid", "pending"].includes(campaign.billing_status)) {
         await client.query(
           "UPDATE blink_ads_payment_events SET processing_status='ignored',processed_at=NOW() WHERE provider=$1 AND provider_event_id=$2",
