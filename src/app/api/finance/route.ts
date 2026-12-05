@@ -146,6 +146,24 @@ export async function GET(request:NextRequest) {
       return NextResponse.json({orders:orders.rows,role:company.role});
     }
 
+    if(view==="logistics-costs") {
+      const costs=await db.query(
+        `SELECT c.id,c.shipment_id,c.charge_type,c.payee_name,c.amount,c.currency,c.payment_status,
+                c.source,c.external_reference,c.created_at,c.paid_at,
+                s.tracking_number,s.carrier,s.status AS shipment_status,s.order_id,
+                payer.company_name AS payer_company,
+                CASE WHEN c.payer_company_id=$1 THEN 'payer' ELSE 'payee' END AS viewer_side
+         FROM blink_shipment_charges c
+         JOIN blink_shipments s ON s.id=c.shipment_id
+         JOIN blink_purchase_orders o ON o.id=s.order_id
+         JOIN companies payer ON payer.id=c.payer_company_id
+         WHERE c.payer_company_id=$1 OR c.payee_company_id=$1
+         ORDER BY c.created_at DESC LIMIT 200`,
+        [company.id],
+      );
+      return NextResponse.json({costs:costs.rows,role:company.role});
+    }
+
     if(view==="ledger") {
       const [entries,receivables,payables]=await Promise.all([
         db.query(
