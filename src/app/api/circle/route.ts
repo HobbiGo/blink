@@ -209,6 +209,24 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    if (action === "leave") {
+      const circleId = clean(body.circleId, 64);
+      const result = await db.query(
+        `DELETE FROM blink_circle_members m
+         USING blink_circles c
+         WHERE m.circle_id = c.id
+           AND m.circle_id = $1
+           AND m.user_id = $2
+           AND c.owner_id <> $2
+         RETURNING m.user_id`,
+        [circleId, userId],
+      );
+      if (!result.rows[0]) {
+        return NextResponse.json({ error: "Membership not found. Circle owners cannot leave their own Circle." }, { status: 404 });
+      }
+      return NextResponse.json({ success: true, status: "none" });
+    }
+
     if (action === "join") {
       const circleId = clean(body.circleId, 64);
       const found = await db.query(
