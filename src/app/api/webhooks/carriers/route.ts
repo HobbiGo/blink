@@ -66,8 +66,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, duplicate: true });
     }
 
-    const terminal = shipment.status === "delivered" || shipment.status === "returned";
-    if (terminal && status !== shipment.status) {
+    const allowedTransitions: Record<string, string[]> = {
+      in_transit: ["in_transit", "exception", "returned", "delivered"],
+      exception: ["in_transit", "exception", "returned", "delivered"],
+      delivered: ["delivered"],
+      returned: ["returned"],
+    };
+    if (!(allowedTransitions[shipment.status] || []).includes(status)) {
       await client.query(
         "UPDATE blink_carrier_events SET processing_status='ignored',processed_at=NOW() WHERE provider=$1 AND provider_event_id=$2",
         [provider, eventId],
