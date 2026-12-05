@@ -6,6 +6,8 @@ type Conversation = {
   id: string;
   conversation_type: "direct" | "group" | "company";
   purchase_order_id?: string | null;
+  circle_id?: string | null;
+  hub_id?: string | null;
   title: string;
   last_message: string;
   last_message_at: string | null;
@@ -371,6 +373,8 @@ export default function ChatPage() {
                       <a className="module-chip" href="/finance">Finance</a>
                     </div>
                   )}
+                  {selected.circle_id && <div className="mt-2"><a className="module-chip" href="/circle">Open Circle</a></div>}
+                  {selected.hub_id && <div className="mt-2"><a className="module-chip" href="/hub">Open Hub</a></div>}
                 </div>
                 {selected.conversation_type === "direct" && (
                   <button type="button" className="module-chip" disabled={busy || selected.blocked && !selected.viewer_blocked} onClick={() => void toggleBlockOtherMember()}>
