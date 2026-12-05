@@ -5,6 +5,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 type Conversation = {
   id: string;
   conversation_type: "direct" | "group" | "company";
+  purchase_order_id?: string | null;
   title: string;
   last_message: string;
   last_message_at: string | null;
@@ -95,6 +96,12 @@ export default function ChatPage() {
       await loadConversations();
     }
   }, [loadConversations]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const conversationId = params.get("conversationId");
+    if (conversationId) setSelectedId(conversationId);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -356,7 +363,7 @@ export default function ChatPage() {
                 <div>
                   <span className="module-chip">{selected.conversation_type}</span>
                   <h2 className="mt-2">{selected.title}</h2>
-                  <p className="text-xs text-slate-500">{members.length} members</p>
+                  <p className="text-xs text-slate-500">{members.length} members{selected.purchase_order_id ? " · Linked to Market purchase order" : ""}</p>
                 </div>
                 {selected.conversation_type === "direct" && (
                   <button type="button" className="module-chip" disabled={busy || selected.blocked && !selected.viewer_blocked} onClick={() => void toggleBlockOtherMember()}>
