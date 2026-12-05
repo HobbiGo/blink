@@ -175,7 +175,7 @@ export async function GET(request:NextRequest) {
 
     const invoices=await db.query(
       `SELECT i.id,i.invoice_number,i.status,i.currency,i.subtotal,i.tax_amount,i.total_amount,
-              i.due_at,i.created_at,i.issued_at,bc.company_name AS buyer_company,sc.company_name AS supplier_company,
+              i.due_at,i.created_at,i.issued_at,i.buyer_approved_at,bc.company_name AS buyer_company,sc.company_name AS supplier_company,
               CASE WHEN i.buyer_company_id=$1 THEN 'buyer' ELSE 'supplier' END AS viewer_side
        FROM blink_invoices i
        JOIN companies bc ON bc.id=i.buyer_company_id
