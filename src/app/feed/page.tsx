@@ -653,6 +653,41 @@ export default function FeedPage() {
     }
   }
 
+  async function shareToInbox(post: FeedPost) {
+    const target = window.prompt(
+      "Send this post to an accepted personal connection using @username, or to a company inbox using company:slug.",
+    );
+    if (target === null || !target.trim()) return;
+
+    const value = target.trim();
+    const isCompany = value.toLowerCase().startsWith("company:");
+    const recipient = isCompany ? value.slice("company:".length).trim() : value.replace(/^@/, "").trim();
+    if (!recipient) {
+      setError(isCompany ? "Enter a company slug." : "Enter a BLIN9 username.");
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/feed/engagement", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "shareToInbox",
+          postId: post.id,
+          recipientType: isCompany ? "company" : "personal",
+          ...(isCompany ? { company: recipient } : { username: recipient }),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to send this post to the inbox.");
+      setMessage("Post sent to inbox.");
+      router.push("/chat?conversationId=" + encodeURIComponent(data.conversationId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to send this post to the inbox.");
+    }
+  }
+
   async function sharePost(post: FeedPost) {
     const url = `${window.location.origin}/feed#post-${post.id}`;
     try {
@@ -1308,6 +1343,10 @@ export default function FeedPage() {
                         <button type="button" onClick={() => void sharePost(post)}
                           className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-white/5 hover:text-blue-300">
                           ↗ Share · {post.share_count || 0}
+                        </button>
+                        <button type="button" onClick={() => void shareToInbox(post)}
+                          className="rounded-lg px-3 py-2 text-xs font-semibold text-cyan-300 transition hover:bg-white/5">
+                          ✉ Send to inbox
                         </button>
                         <button type="button" onClick={() => setReportTarget(reportTarget === String(post.id) ? null : String(post.id))}
                           className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 transition hover:bg-white/5 hover:text-rose-300">
