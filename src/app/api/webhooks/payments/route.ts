@@ -27,6 +27,9 @@ function toMinorUnits(value: string | number): bigint | null {
 }
 
 export async function POST(request: NextRequest) {
+  if ((process.env.BLINK_PAYMENT_PROVIDER || "").trim().toLowerCase() === "manual") {
+    return NextResponse.json({ error: "Automated payment webhooks are disabled for manual bank transfer mode." }, { status: 409 });
+  }
   const secret = process.env.BLINK_PAYMENT_WEBHOOK_SECRET;
   if (!secret) return NextResponse.json({ error: "Payment webhook is not configured." }, { status: 503 });
 
