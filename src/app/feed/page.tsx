@@ -150,6 +150,7 @@ export default function FeedPage() {
   const [reportDetails, setReportDetails] = useState<Record<string, string>>({});
   const [companies, setCompanies] = useState<Company[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [accountType, setAccountType] =
     useState<AccountType>("personal");
@@ -183,8 +184,9 @@ export default function FeedPage() {
   const authorName =
     profile?.full_name || "BLINK Member";
 
-  const loadFeed = useCallback(async () => {
-    const response = await fetch("/api/feed", {
+  const loadFeed = useCallback(async (query?: string) => {
+    const term = (query ?? searchQuery).trim();
+    const response = await fetch("/api/feed?q=" + encodeURIComponent(term), {
       method: "GET",
       credentials: "same-origin",
       cache: "no-store",
@@ -204,7 +206,7 @@ export default function FeedPage() {
     }
 
     setPosts(Array.isArray(data.posts) ? data.posts : []);
-  }, [router]);
+  }, [router, searchQuery]);
 
   useEffect(() => {
     let active = true;
@@ -683,9 +685,19 @@ export default function FeedPage() {
                 ⌕
               </span>
               <input
-                disabled
-                placeholder="Search BLINK (coming soon)"
-                className="w-full rounded-full border border-white/10 bg-white/[0.035] py-2.5 pl-10 pr-4 text-sm text-slate-400 outline-none"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void loadFeed(searchQuery).catch((err) =>
+                      setError(err instanceof Error ? err.message : "Search failed.")
+                    );
+                  }
+                }}
+                aria-label="Search BLINK Feed"
+                placeholder="Search posts, people, or companies"
+                className="w-full rounded-full border border-white/10 bg-white/[0.035] py-2.5 pl-10 pr-4 text-sm text-white outline-none placeholder:text-slate-500 focus:border-blue-400/60"
               />
             </div>
           </div>
