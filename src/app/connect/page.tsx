@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 type Person = {
   user_id: number;
@@ -24,6 +25,7 @@ const views: { id: View; label: string }[] = [
 ];
 
 export default function ConnectPage() {
+  const router = useRouter();
   const [view, setView] = useState<View>("discover");
   const [query, setQuery] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
@@ -31,6 +33,30 @@ export default function ConnectPage() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  async function startConversation(person: Person) {
+    if (!person.username) {
+      setError("This connection does not have a BLIN9 username yet.");
+      return;
+    }
+    setBusyId(person.user_id);
+    setError("");
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "createDirect", username: person.username }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to open the inbox.");
+      router.push("/chat?conversationId=" + encodeURIComponent(data.conversationId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to open the inbox.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   const load = useCallback(async (selectedView: View, search: string) => {
     setLoading(true);
@@ -196,6 +222,7 @@ export default function ConnectPage() {
                       {view === "connections" && (
                         <div className="flex items-center gap-2">
                           <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200">Connected</span>
+                          <button type="button" disabled={busyId === person.user_id} onClick={() => void startConversation(person)} className="rounded-full bg-blue-500 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{busyId === person.user_id ? "Opening..." : "Message"}</button>
                           <button type="button" disabled={busyId === person.user_id} onClick={() => mutate(person, "DELETE", "remove")} className="rounded-full border border-white/10 px-3 py-2 text-xs text-slate-300 disabled:opacity-50">Remove</button>
                         </div>
                       )}
