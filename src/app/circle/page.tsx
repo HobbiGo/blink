@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Circle = {
   id: string;
@@ -37,6 +38,7 @@ type CircleDetail = {
 };
 
 export default function CirclePage() {
+  const router = useRouter();
   const [circles, setCircles] = useState<Circle[]>([]);
   const [invitations, setInvitations] = useState<CircleInvitation[]>([]);
   const [inviteUsername, setInviteUsername] = useState("");
@@ -104,6 +106,27 @@ export default function CirclePage() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "The action could not be completed.");
     return data;
+  }
+
+  async function openCircleChat() {
+    if (!selected || selected.circle.membership_status !== "active") return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "createCircleConversation", circleId: selected.circle.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to open Circle Chat.");
+      router.push("/chat?conversationId=" + encodeURIComponent(data.conversationId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to open Circle Chat.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function createCircle(event: FormEvent<HTMLFormElement>) {
@@ -320,6 +343,9 @@ export default function CirclePage() {
               <p>{selected.circle.description}</p>
               <small>{selected.circle.membership_status} · {selected.circle.member_count} members</small>
             </div>
+            {selected.circle.membership_status === "active" && (
+              <button type="button" className="module-chip" disabled={busy} onClick={() => void openCircleChat()}>Open Circle Chat</button>
+            )}
             {selected.circle.membership_status === "active" && selected.circle.role !== "owner" && (
               <button type="button" className="module-chip" disabled={busy} onClick={() => void leaveCircle()}>Leave Circle</button>
             )}
