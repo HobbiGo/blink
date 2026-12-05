@@ -160,9 +160,29 @@ export async function GET(request: NextRequest) {
       [userId, query]
     );
 
+    const sponsoredResult = await db.query(
+      `SELECT c.id,c.headline,c.body,c.destination_url,c.campaign_type,c.product_id,
+              co.company_name,ma.public_url AS creative_url,ma.media_type AS creative_type,
+              p.name AS product_name
+       FROM blink_market_campaigns c
+       JOIN companies co ON co.id=c.company_id
+       JOIN media_assets ma ON ma.id=c.creative_media_id
+       LEFT JOIN blink_products p ON p.id=c.product_id
+       WHERE c.placement='feed'
+         AND c.status='active'
+         AND c.review_status='approved'
+         AND c.billing_status='paid'
+         AND c.starts_at<=NOW()
+         AND c.ends_at>NOW()
+         AND co.status='active'
+       ORDER BY c.starts_at DESC
+       LIMIT 4`,
+    );
+
     return NextResponse.json({
       success: true,
       posts: result.rows,
+      sponsoredCampaigns: sponsoredResult.rows,
     });
   } catch (error) {
     console.error("GET /api/feed error:", error);
