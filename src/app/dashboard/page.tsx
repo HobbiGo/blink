@@ -39,25 +39,25 @@ export default async function DashboardPage() {
           <div className="workspace-nav-label">YOUR WORKSPACE</div>
           <nav className="workspace-nav" aria-label="Workspace navigation">
             <Link href="/dashboard" className="workspace-nav-link active">
-              <span>⌂</span> Overview
+              <span>⌂</span> <GlobalLanguageText k="dashboard" fallback="Overview" />
             </Link>
             <Link href="/system-check" className="workspace-nav-link">
-              <span>◎</span> System Check
+              <span>◎</span> <GlobalLanguageText k="systemCheck" fallback="System Check" />
             </Link>
             <Link href="/feed" className="workspace-nav-link">
-              <span>◈</span> BLINK Business Feed
+              <span>◈</span> <GlobalLanguageText k="feed" fallback="BLINK Business Feed" />
             </Link>
-            <Link href="/market" className="workspace-nav-link"><span>◇</span> Market</Link>
-            <Link href="/circle" className="workspace-nav-link"><span>◎</span> Circle</Link>
-            <Link href="/hub" className="workspace-nav-link"><span>▦</span> Hub</Link>
-            <Link href="/meet" className="workspace-nav-link"><span>◉</span> Meet</Link>
-            <Link href="/chat" className="workspace-nav-link"><span>✉</span> Chat</Link>
-            <Link href="/ads" className="workspace-nav-link"><span>✦</span> Ads</Link>
-            <Link href="/logistics" className="workspace-nav-link"><span>⇢</span> Logistics</Link>
-            <Link href="/finance" className="workspace-nav-link"><span>◫</span> Finance</Link>
+            <Link href="/market" className="workspace-nav-link"><span>◇</span> <GlobalLanguageText k="market" fallback="Market" /></Link>
+            <Link href="/circle" className="workspace-nav-link"><span>◎</span> <GlobalLanguageText k="circle" fallback="Circle" /></Link>
+            <Link href="/hub" className="workspace-nav-link"><span>▦</span> <GlobalLanguageText k="hub" fallback="Hub" /></Link>
+            <Link href="/meet" className="workspace-nav-link"><span>◉</span> <GlobalLanguageText k="meet" fallback="Meet" /></Link>
+            <Link href="/chat" className="workspace-nav-link"><span>✉</span> <GlobalLanguageText k="chat" fallback="Chat" /></Link>
+            <Link href="/ads" className="workspace-nav-link"><span>✦</span> <GlobalLanguageText k="ads" fallback="Ads" /></Link>
+            <Link href="/logistics" className="workspace-nav-link"><span>⇢</span> <GlobalLanguageText k="logistics" fallback="Logistics" /></Link>
+            <Link href="/finance" className="workspace-nav-link"><span>◫</span> <GlobalLanguageText k="finance" fallback="Finance" /></Link>
             <Link href="/search" className="workspace-nav-link"><span>⌕</span> Search</Link>
             <Link href="/connect" className="workspace-nav-link">
-              <span>⌘</span> BLINK Connect
+              <span>⌘</span> <GlobalLanguageText k="connect" fallback="BLINK Connect" />
             </Link>
             <Link href="/assistant" className="workspace-nav-link">
               <span>✦</span> BLINK AI Assistant
@@ -191,11 +191,11 @@ export default async function DashboardPage() {
           </div>
 
           <nav className="workspace-mobile-nav" aria-label="Mobile navigation">
-            <Link href="/dashboard" aria-current="page"><span>⌂</span>Home</Link>
-            <Link href="/feed"><span>◈</span>Feed</Link>
+            <Link href="/dashboard" aria-current="page"><span>⌂</span><GlobalLanguageText k="home" fallback="Home" /></Link>
+            <Link href="/feed"><span>◈</span><GlobalLanguageText k="feed" fallback="Feed" /></Link>
             <Link href="/market"><span>◇</span><GlobalLanguageText k="market" fallback="Market" /></Link>
-            <Link href="/chat"><span>✉</span>Chat</Link>
-            <Link href="/account"><span>◎</span>Account</Link>
+            <Link href="/chat"><span>✉</span><GlobalLanguageText k="chat" fallback="Chat" /></Link>
+            <Link href="/account"><span>◎</span><GlobalLanguageText k="account" fallback="Account" /></Link>
           </nav>
         </section>
       </div>
