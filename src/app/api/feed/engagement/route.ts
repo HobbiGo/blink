@@ -78,25 +78,24 @@ async function canViewPost(postId: string, userId: number) {
      WHERE p.id = $1
        AND p.status = 'published'
        AND p.moderation_status = 'approved'
-       AND EXISTS (
-         SELECT 1
-         FROM feed_post_destinations d
-         WHERE d.post_id = p.id
-           AND (
-             d.destination_type = 'public'
-             OR (
-               d.destination_type = 'company'
-               AND EXISTS (
-                 SELECT 1
-                 FROM company_members cm
-                 JOIN companies c ON c.id = cm.company_id
-                 WHERE cm.company_id = d.company_id
-                   AND cm.user_id = $2
-                   AND cm.membership_status = 'active'
-                   AND c.status = 'active'
-               )
-             )
-           )
+       AND (
+         (p.visibility = 'public' AND EXISTS (
+           SELECT 1 FROM feed_post_destinations public_destination
+           WHERE public_destination.post_id = p.id
+             AND public_destination.destination_type = 'public'
+         ))
+         OR (p.visibility = 'private' AND p.author_id = $2)
+         OR (p.visibility = 'public' AND EXISTS (
+           SELECT 1
+           FROM feed_post_destinations company_destination
+           JOIN company_members cm ON cm.company_id = company_destination.company_id
+           JOIN companies c ON c.id = cm.company_id
+           WHERE company_destination.post_id = p.id
+             AND company_destination.destination_type = 'company'
+             AND cm.user_id = $2
+             AND cm.membership_status = 'active'
+             AND c.status = 'active'
+         ))
        )
      LIMIT 1`,
     [postId, userId],
@@ -539,6 +538,19 @@ export async function PATCH(request: NextRequest) {
            SELECT 1 FROM feed_posts p
            WHERE p.id = c.post_id AND p.status = 'published'
              AND p.moderation_status = 'approved'
+             AND (
+               (p.visibility = 'private' AND p.author_id = $2)
+               OR (p.visibility = 'public' AND (
+                 EXISTS (SELECT 1 FROM feed_post_destinations d WHERE d.post_id = p.id AND d.destination_type = 'public')
+                 OR EXISTS (
+                   SELECT 1 FROM feed_post_destinations d
+                   JOIN company_members cm ON cm.company_id = d.company_id
+                   JOIN companies co ON co.id = cm.company_id
+                   WHERE d.post_id = p.id AND d.destination_type = 'company'
+                     AND cm.user_id = $2 AND cm.membership_status = 'active' AND co.status = 'active'
+                 )
+               ))
+             )
          )
        RETURNING c.id, c.content, c.updated_at`,
       [commentId, userId, content],
@@ -566,6 +578,19 @@ export async function DELETE(request: NextRequest) {
        WHERE c.id = $1 AND p.id = c.post_id
          AND (c.author_id = $2 OR p.author_id = $2)
          AND c.status = 'active'
+         AND (
+           (p.visibility = 'private' AND p.author_id = $2)
+           OR (p.visibility = 'public' AND (
+             EXISTS (SELECT 1 FROM feed_post_destinations d WHERE d.post_id = p.id AND d.destination_type = 'public')
+             OR EXISTS (
+               SELECT 1 FROM feed_post_destinations d
+               JOIN company_members cm ON cm.company_id = d.company_id
+               JOIN companies co ON co.id = cm.company_id
+               WHERE d.post_id = p.id AND d.destination_type = 'company'
+                 AND cm.user_id = $2 AND cm.membership_status = 'active' AND co.status = 'active'
+             )
+           ))
+         )
        RETURNING c.id`,
       [commentId, userId],
     );
