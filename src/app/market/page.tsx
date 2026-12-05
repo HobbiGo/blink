@@ -705,7 +705,7 @@ export default function MarketPage() {
                 </div>
                 <p className="text-sm">Status: {selectedOrder.status.replaceAll("_"," ")} · Total: {selectedOrder.currency} {selectedOrder.total_amount}</p>
                 <div className="module-toolbar">
-                  <a className="module-chip" href={"/logistics?orderId=" + encodeURIComponent(selectedOrder.id)}>Open Logistics</a>
+                  <a className="module-chip" href="/logistics">Open Logistics</a>
                   <a className="module-chip" href="/finance">Open Finance</a>
                 </div>
                 {orderItems.map((item) => (
