@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 
 type ReadyOrder = {
   id: string;
@@ -57,6 +58,7 @@ function dateLabel(value: string | null) {
 }
 
 export default function LogisticsPage() {
+  const { t } = useGlobalLanguage();
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [readyOrders, setReadyOrders] = useState<ReadyOrder[]>([]);
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
@@ -214,7 +216,7 @@ export default function LogisticsPage() {
       <header className="module-page-header">
         <a href="/dashboard">← Workspace</a>
         <span>ORDER FULFILLMENT & DELIVERY</span>
-        <h1>BLINK Logistics<span>.</span></h1>
+        <h1>BLIN9 {t("logistics")}<span>.</span></h1>
         <p>Record shipment references, track manual status updates, and confirm delivery against purchase orders.</p>
       </header>
 
