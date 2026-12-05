@@ -165,7 +165,7 @@ export default function LogisticsPage() {
       </header>
 
       <section className="module-panel">
-        <p className="text-sm leading-6 text-amber-200/80">Tracking data entered here is supplier- or buyer-reported. Automatic carrier verification and live carrier API integrations are not connected yet.</p>
+        <p className="text-sm leading-6 text-amber-200/80">Manual updates are labeled as manual. A carrier can send verified events to /api/webhooks/carriers using BLINK_CARRIER_WEBHOOK_SECRET and the x-blink-carrier-signature HMAC header; duplicate events are ignored.</p>
       </section>
 
       <section className="module-panel">
