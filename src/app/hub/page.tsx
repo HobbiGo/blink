@@ -275,6 +275,25 @@ export default function HubPage() {
     }
   }
 
+  async function changeProjectStatus(projectId: string, status: "active" | "on_hold" | "completed") {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await request("/api/hub", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "updateProjectStatus", projectId, status }),
+      });
+      setMessage("Project status updated.");
+      await loadProjects();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update project status.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function changeTaskStatus(taskId: string, status: Task["status"]) {
     setBusy(true);
     setError("");
@@ -488,7 +507,19 @@ export default function HubPage() {
                   <div>
                     <h3>{project.name}</h3>
                     <p>{project.description || "No description provided."}</p>
-                    <small>{project.status} · {project.task_count} tasks</small>
+                    <small>{project.status.replace("_", " ")} · {project.task_count} tasks</small>
+                    {["owner", "admin"].includes(selectedHubRole) && (
+                      <select
+                        aria-label={"Project status for " + project.name}
+                        value={["active", "on_hold", "completed"].includes(project.status) ? project.status : "active"}
+                        disabled={busy}
+                        onChange={(event) => void changeProjectStatus(project.id, event.target.value as "active" | "on_hold" | "completed")}
+                      >
+                        <option value="active">Active</option>
+                        <option value="on_hold">On hold</option>
+                        <option value="completed">Completed</option>
+                      </select>
+                    )}
                   </div>
                   <button
                     type="button"
