@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 import { useRouter } from "next/navigation";
 
 type Circle = {
@@ -38,6 +39,7 @@ type CircleDetail = {
 };
 
 export default function CirclePage() {
+  const { t } = useGlobalLanguage();
   const router = useRouter();
   const [circles, setCircles] = useState<Circle[]>([]);
   const [invitations, setInvitations] = useState<CircleInvitation[]>([]);
@@ -251,7 +253,7 @@ export default function CirclePage() {
       <header className="module-page-header">
         <a href="/dashboard">← Workspace</a>
         <span>BLIN9 COMMUNITY</span>
-        <h1>Circle<span>.</span></h1>
+        <h1>{t("circle")}<span>.</span></h1>
         <p>Discover communities, request access, share knowledge, and manage your members.</p>
       </header>
 
