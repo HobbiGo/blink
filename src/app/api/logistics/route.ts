@@ -79,14 +79,24 @@ export async function GET(request:NextRequest) {
         [shipmentId,company.id],
       );
       if(!shipment.rows[0])return NextResponse.json({error:"Shipment not found or access denied."},{status:404});
-      const events=await db.query(
-        `SELECT e.*,COALESCE(u.name,'BLINK Member') AS reported_by_name
-         FROM blink_shipment_events e
-         LEFT JOIN users u ON u.id=e.reported_by
-         WHERE e.shipment_id=$1 ORDER BY e.created_at ASC`,
-        [shipmentId],
-      );
-      return NextResponse.json({shipment:shipment.rows[0],events:events.rows,role:company.role});
+      const [events,charges]=await Promise.all([
+        db.query(
+          `SELECT e.*,COALESCE(u.name,'BLINK Member') AS reported_by_name
+           FROM blink_shipment_events e
+           LEFT JOIN users u ON u.id=e.reported_by
+           WHERE e.shipment_id=$1 ORDER BY e.created_at ASC`,
+          [shipmentId],
+        ),
+        db.query(
+          `SELECT c.*,pc.company_name AS payer_company,COALESCE(payee.company_name,c.payee_name) AS payee_display
+           FROM blink_shipment_charges c
+           JOIN companies pc ON pc.id=c.payer_company_id
+           LEFT JOIN companies payee ON payee.id=c.payee_company_id
+           WHERE c.shipment_id=$1 ORDER BY c.created_at ASC`,
+          [shipmentId],
+        ),
+      ]);
+      return NextResponse.json({shipment:shipment.rows[0],events:events.rows,charges:charges.rows,role:company.role});
     }
 
     const [shipments,readyOrders]=await Promise.all([
@@ -127,11 +137,44 @@ export async function POST(request:NextRequest) {
   const body=await request.json().catch(()=>null);
   if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Invalid request body."},{status:400});
 
-  if(clean(body.action,24)!=="createShipment")return NextResponse.json({error:"Unknown Logistics action."},{status:400});
+  const action=clean(body.action,24);
+  if(!["createShipment","recordCharge"].includes(action))return NextResponse.json({error:"Unknown Logistics action."},{status:400});
 
   try {
     const company=await activeCompany(userId);
-    if(!canManage(company))return NextResponse.json({error:"Only a supplier company Owner/Admin can create shipments."},{status:403});
+    if(!canManage(company))return NextResponse.json({error:"Only a company Owner/Admin can manage shipment records."},{status:403});
+
+    if(action==="recordCharge") {
+      const shipmentId=clean(body.shipmentId,36);
+      const amount=Number(body.amount);
+      const currency=clean(body.currency,3).toUpperCase();
+      const chargeType=clean(body.chargeType,24)||"shipping";
+      const payeeName=clean(body.payeeName,180);
+      const externalReference=clean(body.externalReference,180);
+      if(!isUuid(shipmentId)||!Number.isFinite(amount)||amount<=0||!/^[A-Z]{3}$/.test(currency)||
+         !["shipping","insurance","customs","handling","other"].includes(chargeType)||payeeName.length<2) {
+        return NextResponse.json({error:"Enter a valid shipment, charge type, payee, positive amount, and 3-letter currency."},{status:400});
+      }
+      const shipment=await db.query(
+        `SELECT s.id,o.buyer_company_id,o.supplier_company_id,o.currency
+         FROM blink_shipments s JOIN blink_purchase_orders o ON o.id=s.order_id
+         WHERE s.id=$1 AND (o.buyer_company_id=$2 OR o.supplier_company_id=$2)`,
+        [shipmentId,company!.id],
+      );
+      const row=shipment.rows[0];
+      if(!row)return NextResponse.json({error:"Shipment not found for your company."},{status:404});
+      const payerCompanyId=body.payerSide==="supplier"?row.supplier_company_id:row.buyer_company_id;
+      if(payerCompanyId!==company!.id) {
+        return NextResponse.json({error:"You can only record a charge payable by your own company."},{status:403});
+      }
+      const inserted=await db.query(
+        `INSERT INTO blink_shipment_charges
+          (shipment_id,payer_company_id,payee_name,charge_type,amount,currency,source,external_reference,created_by)
+         VALUES($1,$2,$3,$4,$5,$6,'manual',$7,$8) RETURNING *`,
+        [shipmentId,payerCompanyId,payeeName,chargeType,amount.toFixed(2),currency,externalReference||null,userId],
+      );
+      return NextResponse.json({charge:inserted.rows[0],notice:"Shipment charge recorded for Finance reconciliation. It is not marked paid."},{status:201});
+    }
     const orderId=clean(body.orderId,36);
     const carrier=clean(body.carrier,120);
     const trackingNumber=clean(body.trackingNumber,160);
