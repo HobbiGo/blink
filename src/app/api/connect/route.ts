@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
         actorId: userId,
         eventType: "connect.request_received",
         title: "New connection request",
-        body: "Someone would like to connect with you on BLINK.",
+        body: "Someone would like to connect with you on BLIN9.",
         actionUrl: "/connect?view=incoming",
         entityType: "connection",
         entityId: String(low) + ":" + String(high),
