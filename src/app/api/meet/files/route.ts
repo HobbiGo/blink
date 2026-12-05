@@ -142,7 +142,23 @@ export async function POST(request: NextRequest) {
          WHERE id=$1 AND status='active'`,
         [meetingId, mediaId],
       );
-      return NextResponse.json({ success: true, mediaId });
+      return NextResponse.json({ success: true, mediaId, page: 1 });
+    }
+
+    if (action === "page") {
+      if (!participant.is_host) return NextResponse.json({ error: "Only the host can change presentation pages." }, { status: 403 });
+      const page = Number(body.page);
+      if (!Number.isSafeInteger(page) || page < 1 || page > 500) {
+        return NextResponse.json({ error: "Presentation page must be between 1 and 500." }, { status: 400 });
+      }
+      const updated = await db.query(
+        `UPDATE blink_meetings SET presentation_page=$2
+         WHERE id=$1 AND status='active' AND presentation_media_id IS NOT NULL
+         RETURNING presentation_page`,
+        [meetingId, page],
+      );
+      if (!updated.rows[0]) return NextResponse.json({ error: "No active presentation to control." }, { status: 409 });
+      return NextResponse.json({ success: true, page: Number(updated.rows[0].presentation_page) });
     }
     return NextResponse.json({ error: "Unknown Meet files action." }, { status: 400 });
   } catch (error) {
