@@ -34,6 +34,7 @@ export default function MeetPage() {
   const [micOn, setMicOn] = useState(true);
   const [cameraOn, setCameraOn] = useState(true);
   const [sharing, setSharing] = useState(false);
+  const [turnConfigured, setTurnConfigured] = useState(false);
 
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -162,6 +163,7 @@ export default function MeetPage() {
 
       // Fetch short-lived, participant-scoped ICE credentials before creating peer connections.
       iceServers.current = [{ urls: "stun:stun.l.google.com:19302" }];
+      setTurnConfigured(false);
       try {
         const iceResponse = await fetch(
           "/api/meet/ice?meetingId=" + encodeURIComponent(data.meeting.id),
@@ -171,6 +173,7 @@ export default function MeetPage() {
           const iceData = await iceResponse.json();
           if (Array.isArray(iceData.iceServers) && iceData.iceServers.length) {
             iceServers.current = iceData.iceServers;
+            setTurnConfigured(Boolean(iceData.turnConfigured));
           }
         }
       } catch {
@@ -181,7 +184,7 @@ export default function MeetPage() {
       setMe(mode === "create" ? Number(data.meeting.hostId) : Number(data.participant.userId));
       setNotice(audioOnly
         ? "You joined with microphone audio. Camera access was unavailable; you can continue audio-only."
-        : "You joined the meeting. Share the meeting code with invited participants.");
+        : (turnConfigured ? "You joined the meeting. TURN relay is configured for better network reachability." : "You joined the meeting. STUN is available, but TURN is not configured; some restrictive networks may prevent video connections. Share the meeting code with invited participants."));
     } catch (error) {
       stopLocalMedia();
       setNotice(error instanceof Error ? error.message : "Unable to start BLINK Meet.");
@@ -411,6 +414,7 @@ export default function MeetPage() {
               <p className="meet-live-label"><span /> LIVE ROOM</p>
               <h2>{room.title}</h2>
               <p>{people.length}/10 participants</p>
+              <p className="text-xs text-slate-500">Network relay: {turnConfigured ? "TURN configured" : "STUN fallback only"}</p>
             </div>
             <div className="meet-code">
               <span>MEETING CODE</span>
