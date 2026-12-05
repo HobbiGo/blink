@@ -135,11 +135,24 @@ export default function MeetPage() {
         throw new Error("Camera and microphone access requires a secure HTTPS connection and a supported browser.");
       }
 
-      const local = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: { facingMode: "user" },
-      });
+      let local: MediaStream;
+      let audioOnly = false;
+      try {
+        local = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: { facingMode: "user" },
+        });
+      } catch (mediaError) {
+        // Keep the meeting usable when a camera is unavailable or permission is denied.
+        try {
+          local = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          audioOnly = true;
+        } catch {
+          throw mediaError;
+        }
+      }
       stream.current = local;
+      setCameraOn(local.getVideoTracks().length > 0);
       if (video.current) video.current.srcObject = local;
 
       const data =
@@ -166,7 +179,9 @@ export default function MeetPage() {
 
       setRoom(data.meeting);
       setMe(mode === "create" ? Number(data.meeting.hostId) : Number(data.participant.userId));
-      setNotice("You joined the meeting. Share the meeting code with invited participants.");
+      setNotice(audioOnly
+        ? "You joined with microphone audio. Camera access was unavailable; you can continue audio-only."
+        : "You joined the meeting. Share the meeting code with invited participants.");
     } catch (error) {
       stopLocalMedia();
       setNotice(error instanceof Error ? error.message : "Unable to start BLINK Meet.");
