@@ -17,7 +17,7 @@ This is the provider-neutral contract for the Logistics module. The application 
 
 ## 2. Provider adapter boundary
 
-Keep provider-specific code isolated from core Logistics. A future adapter must translate a provider's API response/webhook into this normalized internal event:
+Keep provider-specific code isolated from core Logistics. The TypeScript adapter contract is defined in `src/lib/logistics/carrier-adapter.ts`. It defines rate quotes, shipment booking, tracking, cancellation, and webhook normalization. The registry is intentionally empty until providers are selected. A future adapter must translate a provider's API response/webhook into this normalized internal event:
 
 ```ts
 type NormalizedCarrierEvent = {
