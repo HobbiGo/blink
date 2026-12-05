@@ -1,6 +1,7 @@
 "use client";
 
 import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 
 type Product = {
   id: string;
@@ -38,6 +39,7 @@ function dateLabel(value: string) {
 }
 
 export default function AdsPage() {
+  const { t } = useGlobalLanguage();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [campaignType, setCampaignType] = useState<"advertisement" | "product_promotion">("advertisement");
@@ -231,7 +233,7 @@ export default function AdsPage() {
       <header className="module-page-header">
         <a href="/dashboard">← Workspace</a>
         <span>GROWTH & PROMOTION</span>
-        <h1>BLINK Ads<span>.</span></h1>
+        <h1>BLIN9 {t("ads")}<span>.</span></h1>
         <p>Create scheduled advertising campaigns and product promotions with fixed duration options.</p>
       </header>
 
