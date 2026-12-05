@@ -249,6 +249,23 @@ export async function GET(request: NextRequest) {
                AND active_member.membership_status='active'
            )
          )
+         AND (
+           c.circle_id IS NULL
+           OR EXISTS (
+             SELECT 1 FROM blink_circle_members circle_member
+             WHERE circle_member.circle_id=c.circle_id
+               AND circle_member.user_id=$1
+               AND circle_member.status='active'
+           )
+         )
+         AND (
+           c.hub_id IS NULL
+           OR EXISTS (
+             SELECT 1 FROM blink_hub_members hub_member
+             WHERE hub_member.hub_id=c.hub_id
+               AND hub_member.user_id=$1
+           )
+         )
        ORDER BY COALESCE(c.last_message_at,c.updated_at) DESC
        LIMIT 60`,
       [userId],
