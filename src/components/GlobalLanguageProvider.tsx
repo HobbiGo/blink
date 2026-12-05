@@ -17,13 +17,11 @@ export const BLIN9_LANGUAGES = [
 ] as const;
 
 export type Blin9Language = (typeof BLIN9_LANGUAGES)[number]["code"];
-
 type LanguageContextValue = {
   language: Blin9Language;
   setLanguage: (language: Blin9Language) => void;
   languages: typeof BLIN9_LANGUAGES;
 };
-
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 const STORAGE_KEY = "blin9-language";
 const COOKIE_KEY = "blin9_language";
@@ -36,14 +34,30 @@ export function GlobalLanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Blin9Language>("en");
 
   useEffect(() => {
+    let active = true;
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       const cookie = document.cookie.split("; ").find((item) => item.startsWith(COOKIE_KEY + "="))?.split("=")[1];
       const preferred = saved || (cookie ? decodeURIComponent(cookie) : "");
       if (preferred && isLanguage(preferred)) setLanguageState(preferred);
     } catch {
-      // Keep English as a safe default when browser storage is unavailable.
+      // Browser storage is optional; English remains the fallback.
     }
+
+    fetch("/api/preferences/language", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (active && typeof data?.language === "string" && isLanguage(data.language)) {
+          setLanguageState(data.language);
+          try {
+            window.localStorage.setItem(STORAGE_KEY, data.language);
+            document.cookie = COOKIE_KEY + "=" + encodeURIComponent(data.language) + "; Path=/; Max-Age=31536000; SameSite=Lax; Secure";
+          } catch { /* Keep the account preference in memory. */ }
+        }
+      })
+      .catch(() => undefined);
+
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -56,9 +70,14 @@ export function GlobalLanguageProvider({ children }: { children: ReactNode }) {
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
       document.cookie = COOKIE_KEY + "=" + encodeURIComponent(next) + "; Path=/; Max-Age=31536000; SameSite=Lax; Secure";
-    } catch {
-      // The in-memory preference still works for this session.
-    }
+    } catch { /* The current session still updates. */ }
+
+    fetch("/api/preferences/language", {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language: next }),
+    }).catch(() => undefined);
   }, []);
 
   const value = useMemo(() => ({ language, setLanguage, languages: BLIN9_LANGUAGES }), [language, setLanguage]);
