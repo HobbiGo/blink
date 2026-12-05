@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 
 type View = "products" | "following" | "rfqs" | "my-rfqs" | "my-quotes" | "my-products" | "my-orders" | "supplier-orders" | "orders" | "samples";
 
@@ -116,6 +117,7 @@ function dateLabel(value?: string | null) {
 }
 
 export default function MarketPage() {
+  const { t } = useGlobalLanguage();
   const [view, setView] = useState<View>("products");
   const [products, setProducts] = useState<Product[]>([]);
   const [rfqs, setRfqs] = useState<Rfq[]>([]);
@@ -487,7 +489,7 @@ export default function MarketPage() {
       <section className="module-panel">
         <div className="module-toolbar">
           <div>
-            <h2>Marketplace</h2>
+            <h2>{t("marketplace")}</h2>
             <p>Explore products, source requests, purchase orders, and sample workflows.</p>
           </div>
           <span className="module-chip">BLINK Market</span>
