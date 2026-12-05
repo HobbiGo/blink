@@ -83,6 +83,7 @@ export async function GET(request: NextRequest) {
         `SELECT p.id, p.company_id, p.name, p.description, p.category, p.sku,
                 p.price, p.currency, p.moq, p.stock_quantity, p.listing_expires_at,
                 p.created_at, c.company_name, c.country, c.city,
+                EXISTS (SELECT 1 FROM feed_follows ff WHERE ff.follower_user_id = $2 AND ff.target_type = 'company' AND ff.target_company_id = p.company_id) AS is_following,
                 COALESCE((
                   SELECT json_agg(json_build_object('id', ma.id, 'url', ma.public_url) ORDER BY bpm.position)
                   FROM blink_product_media bpm
@@ -99,7 +100,7 @@ export async function GET(request: NextRequest) {
                 OR c.company_name ILIKE '%' || $1 || '%')
          ORDER BY p.created_at DESC
          LIMIT 60`,
-        [query],
+        [query, userId],
       );
       return NextResponse.json({ products: result.rows });
     }
