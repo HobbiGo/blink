@@ -18,6 +18,8 @@ type Campaign = {
   creative_url: string;
   creative_type: "image" | "video";
   product_name: string | null;
+  review_status: string;
+  billing_status: string;
 };
 
 function dateLabel(value: string) {
@@ -114,7 +116,7 @@ export default function AdsReviewPage() {
                 <button type="button" disabled={!!busyId} onClick={() => void decide(campaign.id, "approve")}>Approve campaign</button>
                 <button type="button" className="module-chip" disabled={!!busyId || (notes[campaign.id] || "").trim().length < 8} onClick={() => void decide(campaign.id, "reject")}>Reject</button>
               </div>
-              <p className="text-xs text-amber-200/80">Billing: unpaid / pending. Campaign remains undisplayed until a signed payment webhook confirms the exact amount and currency.</p>
+              <p className="text-xs text-amber-200/80">Review: {campaign.review_status} · Billing: {campaign.billing_status}. Campaign remains undisplayed until it is approved and a signed payment webhook confirms the exact amount and currency.</p>
             </div>
           </article>
         ))}
