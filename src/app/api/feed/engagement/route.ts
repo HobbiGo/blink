@@ -1,9 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+
+async function notifyPostAuthor(postId: string, actorId: number, eventType: string, title: string, body: string, activityId: string) {
+  try {
+    const post = await db.query(
+      "SELECT author_id FROM feed_posts WHERE id = $1",
+      [postId],
+    );
+    const recipientId = Number(post.rows[0]?.author_id);
+    if (!recipientId || recipientId === actorId) return;
+    await createNotification({
+      recipientId,
+      actorId,
+      eventType,
+      title,
+      body,
+      actionUrl: "/feed?postId=" + postId,
+      entityType: "feed_post",
+      entityId: postId,
+      idempotencyKey: "feed-activity:" + activityId + ":" + recipientId,
+    });
+  } catch (error) {
+    console.error("Feed activity notification:", error);
+  }
+}
 
 async function currentUserId() {
   const session = await auth();
@@ -229,10 +255,12 @@ export async function POST(request: NextRequest) {
 
     if (action === "like") {
       const publisher = await getPublisherContext(userId);
-      await db.query(
-        "INSERT INTO feed_likes (post_id, user_id, publisher_type, company_id) VALUES ($1, $2, $3, $4) ON CONFLICT (post_id, user_id) DO UPDATE SET publisher_type = EXCLUDED.publisher_type, company_id = EXCLUDED.company_id, created_at = NOW()",
+      const liked = await db.query(
+        "INSERT INTO feed_likes (post_id, user_id, publisher_type, company_id) VALUES ($1, $2, $3, $4) ON CONFLICT (post_id, user_id) DO UPDATE SET publisher_type = EXCLUDED.publisher_type, company_id = EXCLUDED.company_id, created_at = NOW() RETURNING created_at",
         [postId, userId, publisher.publisherType, publisher.companyId],
       );
+      const dayKey = new Date(liked.rows[0].created_at).toISOString().slice(0, 10);
+      await notifyPostAuthor(postId, userId, "feed.post_liked", "Your post received a like", "Someone liked your Feed post.", postId + ":" + userId + ":" + dayKey);
       return NextResponse.json({ success: true, liked: true });
     }
 
@@ -260,6 +288,7 @@ export async function POST(request: NextRequest) {
         "INSERT INTO feed_comments (post_id, author_id, parent_id, content, publisher_type, company_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, parent_id, content, created_at, publisher_type, company_id",
         [postId, userId, parentId, content, publisher.publisherType, publisher.companyId],
       );
+      await notifyPostAuthor(postId, userId, "feed.post_commented", "New comment on your post", "Someone commented on your Feed post.", result.rows[0].id);
       return NextResponse.json({ comment: { ...result.rows[0], author_id: userId }, success: true }, { status: 201 });
     }
 
