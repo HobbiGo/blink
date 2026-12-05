@@ -6,6 +6,22 @@ export const runtime="nodejs";
 async function uid(){const s=await auth();const n=Number(s?.user?.id);return Number.isSafeInteger(n)&&n>0?n:null;}
 const str=(v:unknown,n=2000)=>typeof v==="string"?v.trim().slice(0,n):"";
 async function member(hubId:string,user:number){const r=await db.query("SELECT role FROM blink_hub_members WHERE hub_id=$1 AND user_id=$2",[hubId,user]);return r.rows[0]||null;}
+
+async function notifyHubUser(recipientId: number, actorId: number, eventType: string, title: string, body: string, entityId: string) {
+ try {
+  if (!Number.isSafeInteger(recipientId) || recipientId <= 0 || recipientId === actorId) return;
+  await createNotification({
+   recipientId, actorId, eventType, title, body,
+   actionUrl: "/hub",
+   entityType: "hub_task",
+   entityId,
+   idempotencyKey: "hub-task:" + entityId + ":" + eventType + ":" + recipientId
+  });
+ } catch(error) {
+  console.error("Hub task notification:", error);
+ }
+}
+
 export async function GET(req:NextRequest){
  const user=await uid();if(!user)return NextResponse.json({error:"Authentication required."},{status:401});
  const hubId=req.nextUrl.searchParams.get("hubId");
@@ -142,6 +158,12 @@ export async function POST(req:NextRequest){
     "INSERT INTO blink_hub_tasks(project_id,title,description,created_by,assignee_id,due_at) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",
     [projectId,title,str(b.description),user,assigneeId,dueAt]
    );
+   if(assigneeId!==null) {
+    await notifyHubUser(
+     assigneeId,user,"hub.task_assigned","New task assigned",
+     "You were assigned a task: "+title,r.rows[0].id
+    );
+   }
    return NextResponse.json({task:r.rows[0]},{status:201});
   }
   return NextResponse.json({error:"Unknown Hub action."},{status:400});
@@ -254,7 +276,7 @@ export async function PATCH(req:NextRequest){
  if(!taskId||!["todo","in_progress","done"].includes(status))return NextResponse.json({error:"Invalid task update."},{status:400});
  try{
   const context=await db.query(
-   `SELECT p.hub_id,m.role,t.assignee_id,t.created_by
+   `SELECT p.hub_id,m.role,t.assignee_id,t.created_by,t.title
     FROM blink_hub_tasks t
     JOIN blink_hub_projects p ON p.id=t.project_id
     JOIN blink_hub_members m ON m.hub_id=p.hub_id AND m.user_id=$2
@@ -281,6 +303,14 @@ export async function PATCH(req:NextRequest){
   const result=assigneeId===undefined
    ? await db.query("UPDATE blink_hub_tasks SET status=$2,updated_at=NOW() WHERE id=$1 RETURNING *",[taskId,status])
    : await db.query("UPDATE blink_hub_tasks SET status=$2,assignee_id=$3,updated_at=NOW() WHERE id=$1 RETURNING *",[taskId,status,assigneeId]);
-  return NextResponse.json({task:result.rows[0]});
+  const task=result.rows[0];
+  const notifyTarget=assigneeId!==undefined ? assigneeId : (row.assignee_id===user ? row.created_by : row.assignee_id);
+  if(notifyTarget) {
+   await notifyHubUser(
+    Number(notifyTarget),user,"hub.task_updated","Task updated",
+    "Task status changed to "+status.replace("_"," ")+": "+row.title,taskId
+   );
+  }
+  return NextResponse.json({task});
  }catch(e){console.error("PATCH hub",e);return NextResponse.json({error:"Unable to update task."},{status:500});}
 }
