@@ -102,6 +102,8 @@ export default function ConnectPage() {
             <Link className="rounded-full bg-blue-500/15 px-3 py-2 text-blue-200" href="/connect">Connect</Link>
             <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/account">Account</Link>
             <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/companies">Companies</Link>
+            <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/circle">Circle</Link>
+            <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/hub">Hub</Link>
           </nav>
         </header>
 
