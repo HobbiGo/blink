@@ -147,6 +147,21 @@ const marketLabels: Record<Blin9Language, Record<string, string>> = {
   km: { market_products:"ផលិតផល", market_following:"កំពុងតាមដាន", market_rfqs:"សំណើសម្រង់តម្លៃបើកចំហ", market_my_rfqs:"សំណើរបស់ខ្ញុំ", market_my_quotes:"សម្រង់តម្លៃរបស់ខ្ញុំ", market_my_products:"បញ្ជីផលិតផលរបស់ខ្ញុំ", market_my_orders:"ការបញ្ជាទិញរបស់អ្នកទិញ", market_supplier_orders:"ការបញ្ជាទិញរបស់អ្នកផ្គត់ផ្គង់", market_orders:"ការបញ្ជាទិញទាំងអស់", market_samples:"សំណើគំរូ", marketplace:"ទីផ្សារ" },
 };
 
+
+const feedLabels: Record<Blin9Language, Record<string, string>> = {
+  en:{feed_follow:"Follow",feed_following:"Following",feed_public:"Public",feed_private:"Private",feed_publish:"Publish post",feed_write:"What's happening in your business?"},
+  id:{feed_follow:"Ikuti",feed_following:"Mengikuti",feed_public:"Publik",feed_private:"Pribadi",feed_publish:"Terbitkan postingan",feed_write:"Apa kabar bisnis Anda?"},
+  "zh-CN":{feed_follow:"关注",feed_following:"已关注",feed_public:"公开",feed_private:"私密",feed_publish:"发布动态",feed_write:"您的业务有什么新动态？"},
+  ja:{feed_follow:"フォロー",feed_following:"フォロー中",feed_public:"公開",feed_private:"非公開",feed_publish:"投稿する",feed_write:"ビジネスの最新情報を共有しましょう"},
+  ko:{feed_follow:"팔로우",feed_following:"팔로잉",feed_public:"공개",feed_private:"비공개",feed_publish:"게시물 게시",feed_write:"비즈니스의 새로운 소식을 공유하세요"},
+  es:{feed_follow:"Seguir",feed_following:"Siguiendo",feed_public:"Público",feed_private:"Privado",feed_publish:"Publicar",feed_write:"¿Qué novedades hay en tu negocio?"},
+  fr:{feed_follow:"Suivre",feed_following:"Abonné",feed_public:"Public",feed_private:"Privé",feed_publish:"Publier",feed_write:"Quoi de neuf dans votre entreprise ?"},
+  ar:{feed_follow:"متابعة",feed_following:"تتم المتابعة",feed_public:"عام",feed_private:"خاص",feed_publish:"نشر المنشور",feed_write:"ما الجديد في عملك؟"},
+  fil:{feed_follow:"Sundan",feed_following:"Sinusundan",feed_public:"Pampubliko",feed_private:"Pribado",feed_publish:"I-publish ang post",feed_write:"Ano ang bago sa iyong negosyo?"},
+  vi:{feed_follow:"Theo dõi",feed_following:"Đang theo dõi",feed_public:"Công khai",feed_private:"Riêng tư",feed_publish:"Đăng bài",feed_write:"Doanh nghiệp của bạn có tin gì mới?"},
+  km:{feed_follow:"តាមដាន",feed_following:"កំពុងតាមដាន",feed_public:"សាធារណៈ",feed_private:"ឯកជន",feed_publish:"បង្ហោះ",feed_write:"តើមានអ្វីថ្មីអំពីអាជីវកម្មរបស់អ្នក?"},
+};
+
 type LanguageContextValue = {
   language: Blin9Language;
   setLanguage: (language: Blin9Language) => void;
@@ -196,7 +211,7 @@ export function GlobalLanguageProvider({ children }: { children: ReactNode }) {
     } catch {}
     fetch("/api/preferences/language", { method:"PATCH", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({language:next}) }).catch(() => undefined);
   }, []);
-  const t = useCallback((key: string) => marketLabels[language][key] || dictionaries[language][key] || marketLabels.en[key] || dictionaries.en[key] || key, [language]);
+  const t = useCallback((key: string) => feedLabels[language][key] || marketLabels[language][key] || dictionaries[language][key] || feedLabels.en[key] || marketLabels.en[key] || dictionaries.en[key] || key, [language]);
   const value = useMemo(() => ({ language, setLanguage, languages: BLIN9_LANGUAGES, t }), [language, setLanguage, t]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
