@@ -21,7 +21,7 @@ async function getAuthenticatedUser() {
 
 // GET /api/feed
 // Load published posts visible to the authenticated user.
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const userId = await getAuthenticatedUser();
 
@@ -31,6 +31,8 @@ export async function GET() {
         { status: 401 }
       );
     }
+
+    const query = (request.nextUrl.searchParams.get("q") || "").trim().slice(0, 100);
 
     const result = await db.query(
       `
@@ -113,6 +115,14 @@ export async function GET() {
         p.status = 'published'
         AND p.moderation_status = 'approved'
 
+        AND (
+          $2 = ''
+          OR COALESCE(p.title, '') ILIKE '%' || $2 || '%'
+          OR p.content ILIKE '%' || $2 || '%'
+          OR COALESCE(u.name, '') ILIKE '%' || $2 || '%'
+          OR COALESCE(publisher.company_name, '') ILIKE '%' || $2 || '%'
+        )
+
         AND EXISTS (
           SELECT 1
           FROM feed_post_destinations d
@@ -147,7 +157,7 @@ export async function GET() {
 
       LIMIT 30
       `,
-      [userId]
+      [userId, query]
     );
 
     return NextResponse.json({
