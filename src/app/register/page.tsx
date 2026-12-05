@@ -3,8 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
+import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 
 export default function RegisterPage() {
+  const { t } = useGlobalLanguage();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -77,11 +79,11 @@ export default function RegisterPage() {
 
         <section className="auth-card auth-card-register">
           <div className="auth-kicker"><span /> START YOUR JOURNEY</div>
-          <h1>Create your account.</h1>
-          <p className="auth-intro">Join a connected ecosystem for business, people, ideas, and opportunities.</p>
+          <h1>{t("createYourAccount")}</h1>
+          <p className="auth-intro">{t("createYourAccount") === "Create your account." ? "Join a connected ecosystem for business, people, ideas, and opportunities." : "Bergabunglah dengan ekosistem bisnis, manusia, ide, dan peluang."}</p>
 
           <form onSubmit={handleRegister} className="auth-form">
-            <label htmlFor="register-name">Full name</label>
+            <label htmlFor="register-name">{t("fullName")}</label>
             <input
               id="register-name"
               required
@@ -94,7 +96,7 @@ export default function RegisterPage() {
               disabled={loading}
             />
 
-            <label htmlFor="register-email">Email address</label>
+            <label htmlFor="register-email">{t("email")}</label>
             <input
               id="register-email"
               required
@@ -107,7 +109,7 @@ export default function RegisterPage() {
               disabled={loading}
             />
 
-            <label htmlFor="register-password">Password</label>
+            <label htmlFor="register-password">{t("password")}</label>
             <input
               id="register-password"
               required
@@ -121,7 +123,7 @@ export default function RegisterPage() {
               disabled={loading}
             />
 
-            <label htmlFor="register-confirm">Confirm password</label>
+            <label htmlFor="register-confirm">{t("confirmPassword")}</label>
             <input
               id="register-confirm"
               required
@@ -137,13 +139,13 @@ export default function RegisterPage() {
             {error && <p className="auth-error" role="alert">{error}</p>}
 
             <button type="submit" className="auth-submit" disabled={loading}>
-              {loading ? "Creating account..." : "Create Account"}
+              {loading ? t("creatingAccount") : t("createAccount")}
               <span aria-hidden="true">↗</span>
             </button>
           </form>
 
           <p className="auth-switch">
-            Already have an account? <Link href="/login">Sign in</Link>
+            {t("alreadyHave")} <Link href="/login">{t("signIn")}</Link>
           </p>
         </section>
 
