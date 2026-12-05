@@ -2270,3 +2270,39 @@ section {
 @media (prefers-reduced-motion: reduce) {
   .globe-shell { scroll-behavior: auto; }
 }
+
+
+/* BLIN9 Global Language Center */
+.blin9-language-control {
+  position: fixed;
+  z-index: 1000;
+  top: 14px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid rgba(120, 169, 240, .34);
+  border-radius: 11px;
+  background: rgba(7, 15, 29, .94);
+  color: #dceaff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .24);
+  backdrop-filter: blur(14px);
+}
+.blin9-language-control > span { color: #8ebaff; font-size: 17px; }
+.blin9-language-control select {
+  max-width: 170px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #eaf2ff;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.blin9-language-control select option { background: #101b2c; color: #f5f8ff; }
+@media (max-width: 640px) {
+  .blin9-language-control { top: 9px; right: 10px; min-height: 34px; padding: 0 7px; }
+  .blin9-language-control select { max-width: 125px; font-size: 11px; }
+}
