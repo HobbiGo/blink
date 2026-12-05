@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
 
       const result = await client.query("SELECT * FROM blink_invoices WHERE id=$1 FOR UPDATE", [invoiceId]);
       const invoice = result.rows[0];
-      if (!invoice || !["issued", "overdue"].includes(invoice.status) ||
+      if (!invoice || !["issued", "overdue"].includes(invoice.status) || !invoice.buyer_approved_at ||
           invoice.currency.trim() !== currency || toMinorUnits(invoice.total_amount) !== toMinorUnits(amount)) {
         await client.query(
           "UPDATE blink_payment_events SET processing_status='ignored',processed_at=NOW() WHERE provider=$1 AND provider_event_id=$2",
