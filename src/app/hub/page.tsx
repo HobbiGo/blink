@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+type ConnectPerson = { user_id: number; full_name: string | null; username: string | null };
+
 type Hub = {
   id: string;
   name: string;
@@ -60,6 +62,7 @@ const statusLabel: Record<Task["status"], string> = {
 
 export default function HubPage() {
   const [hubs, setHubs] = useState<Hub[]>([]);
+  const [connections, setConnections] = useState<ConnectPerson[]>([]);
   const [invitations, setInvitations] = useState<HubInvitation[]>([]);
   const [inviteUsername, setInviteUsername] = useState("");
   const [selectedHub, setSelectedHub] = useState("");
@@ -146,14 +149,16 @@ export default function HubPage() {
       try {
         setLoading(true);
         setError("");
-        const [data, invitationData] = await Promise.all([
+        const [data, invitationData, connectionData] = await Promise.all([
           request("/api/hub"),
           request("/api/hub?view=invitations"),
+          request("/api/connect?view=connections"),
         ]);
         if (!active) return;
         const rows: Hub[] = Array.isArray(data.hubs) ? data.hubs : [];
         setHubs(rows);
         setInvitations(Array.isArray(invitationData.invitations) ? invitationData.invitations : []);
+        setConnections(Array.isArray(connectionData.people) ? connectionData.people : []);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Unable to load Hub.");
       } finally {
@@ -321,8 +326,8 @@ export default function HubPage() {
   return (
     <main className="module-page">
       <header className="module-page-header">
-        <a href="/dashboard">← Workspace</a>
-        <span>COLLABORATION WORKSPACE</span>
+        <nav className="module-toolbar"><a href="/dashboard">← Workspace</a><a href="/connect">Connect</a><a href="/circle">Circle</a></nav>
+        <span>BLIN9 COLLABORATION WORKSPACE</span>
         <h1>Hub<span>.</span></h1>
         <p>Organize teams, projects, and tasks in one shared workspace.</p>
       </header>
@@ -358,7 +363,7 @@ export default function HubPage() {
         <div className="module-toolbar">
           <div>
             <h2>Incoming invitations</h2>
-            <p>Invitations are sent to your BLINK user account, regardless of active account type.</p>
+            <p>Invitations are sent to your BLIN9 user account, regardless of active account type.</p>
           </div>
           <span className="module-chip">{invitations.length} pending</span>
         </div>
@@ -447,10 +452,13 @@ export default function HubPage() {
               event.preventDefault();
               void submit({ action: "inviteMember", hubId: selectedHub, username: inviteUsername });
             }}>
-              <h3>Invite a BLINK member</h3>
-              <p>Enter the member&apos;s exact BLINK username. They can accept or decline from their Hub page.</p>
+              <h3>Invite a Connect member</h3>
+              <p>Choose a connected member or enter a BLIN9 username. Invitations are sent to user accounts, independent of active account type.</p>
               <div className="module-inline-fields">
-                <input aria-label="BLINK username" placeholder="Member username" value={inviteUsername} onChange={(event) => setInviteUsername(event.target.value)} minLength={3} maxLength={30} required />
+                <input aria-label="BLIN9 username" list="hub-connect-people" placeholder="Member username" value={inviteUsername} onChange={(event) => setInviteUsername(event.target.value)} minLength={3} maxLength={30} required />
+                <datalist id="hub-connect-people">
+                  {connections.filter((person) => person.username).map((person) => <option key={person.user_id} value={person.username || ""}>{person.full_name || person.username}</option>)}
+                </datalist>
                 <button disabled={busy}>Send invitation</button>
               </div>
             </form>
