@@ -704,6 +704,10 @@ export default function MarketPage() {
                   </div>
                 </div>
                 <p className="text-sm">Status: {selectedOrder.status.replaceAll("_"," ")} · Total: {selectedOrder.currency} {selectedOrder.total_amount}</p>
+                <div className="module-toolbar">
+                  <a className="module-chip" href={"/logistics?orderId=" + encodeURIComponent(selectedOrder.id)}>Open Logistics</a>
+                  <a className="module-chip" href="/finance">Open Finance</a>
+                </div>
                 {orderItems.map((item) => (
                   <article className="module-list-item" key={item.id}>
                     <div><strong>{item.description}</strong><small>Quantity {item.quantity} · {item.currency} {item.unit_price} each</small></div>
