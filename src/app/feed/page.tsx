@@ -84,9 +84,23 @@ type FeedPost = {
   viewer_follows: boolean;
 };
 
+type SponsoredCampaign = {
+  id: string;
+  headline: string;
+  body: string;
+  destination_url: string | null;
+  campaign_type: "advertisement" | "product_promotion";
+  product_id: string | null;
+  company_name: string;
+  creative_url: string;
+  creative_type: "image" | "video";
+  product_name: string | null;
+};
+
 type FeedResponse = {
   success?: boolean;
   posts?: FeedPost[];
+  sponsoredCampaigns?: SponsoredCampaign[];
   error?: string;
 };
 
@@ -138,6 +152,7 @@ export default function FeedPage() {
   const router = useRouter();
 
   const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [sponsoredCampaigns, setSponsoredCampaigns] = useState<SponsoredCampaign[]>([]);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, FeedComment[]>>({});
   const [likesByPost, setLikesByPost] = useState<Record<string, FeedActor[]>>({});
   const [sharesByPost, setSharesByPost] = useState<Record<string, FeedActor[]>>({});
@@ -206,6 +221,7 @@ export default function FeedPage() {
     }
 
     setPosts(Array.isArray(data.posts) ? data.posts : []);
+    setSponsoredCampaigns(Array.isArray(data.sponsoredCampaigns) ? data.sponsoredCampaigns : []);
   }, [router, searchQuery]);
 
   useEffect(() => {
@@ -302,6 +318,11 @@ export default function FeedPage() {
           setPosts(
             Array.isArray(feedData.posts)
               ? feedData.posts
+              : []
+          );
+          setSponsoredCampaigns(
+            Array.isArray(feedData.sponsoredCampaigns)
+              ? feedData.sponsoredCampaigns
               : []
           );
         }
@@ -1104,6 +1125,44 @@ export default function FeedPage() {
               ↻ Refresh
             </button>
           </div>
+
+          {/* APPROVED AND PAID SPONSORED CAMPAIGNS */}
+          {sponsoredCampaigns.length > 0 && (
+            <section aria-label="Sponsored campaigns" className="mb-5 space-y-3">
+              {sponsoredCampaigns.map((campaign) => (
+                <article key={campaign.id} className="overflow-hidden rounded-2xl border border-cyan-400/20 bg-[#0c1827]">
+                  <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-white">{campaign.company_name}</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-cyan-300">Sponsored</p>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-cyan-400/20 px-2 py-1 text-[9px] text-cyan-200">
+                      {campaign.campaign_type === "product_promotion" ? "Product promotion" : "Advertisement"}
+                    </span>
+                  </div>
+                  {campaign.creative_type === "video" ? (
+                    <video src={campaign.creative_url} controls playsInline preload="metadata" className="max-h-[360px] w-full bg-black object-contain" />
+                  ) : (
+                    <img src={campaign.creative_url} alt={campaign.headline} loading="lazy" className="max-h-[360px] w-full bg-black object-contain" />
+                  )}
+                  <div className="p-4">
+                    <h3 className="text-sm font-bold text-white">{campaign.headline}</h3>
+                    {campaign.body && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-300">{campaign.body}</p>}
+                    {(campaign.destination_url || campaign.product_id) && (
+                      <a
+                        href={campaign.destination_url || "/market"}
+                        target={campaign.destination_url ? "_blank" : undefined}
+                        rel={campaign.destination_url ? "noopener noreferrer" : undefined}
+                        className="mt-3 inline-flex rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
+                      >
+                        {campaign.product_name ? "View " + campaign.product_name : "Learn more"}
+                      </a>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
 
           {/* POST LIST */}
           {posts.length === 0 ? (
