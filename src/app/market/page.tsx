@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
-type View = "products" | "rfqs" | "my-rfqs" | "my-quotes" | "my-products" | "my-orders" | "supplier-orders" | "orders" | "samples";
+type View = "products" | "following" | "rfqs" | "my-rfqs" | "my-quotes" | "my-products" | "my-orders" | "supplier-orders" | "orders" | "samples";
 
 type Product = {
   id: string;
@@ -98,6 +98,7 @@ type Rfq = {
 
 const views: { id: View; label: string }[] = [
   { id: "products", label: "Products" },
+  { id: "following", label: "Following" },
   { id: "rfqs", label: "Open RFQs" },
   { id: "my-rfqs", label: "My RFQs" },
   { id: "my-quotes", label: "My Quotations" },
@@ -177,7 +178,7 @@ export default function MarketPage() {
             ? "/api/market/samples"
             : "/api/market?" + new URLSearchParams({
                 view,
-                ...((view === "products" || view === "rfqs") ? { q: query } : {}),
+                ...((view === "products" || view === "following" || view === "rfqs") ? { q: query } : {}),
               }).toString();
       const response = await fetch(endpoint, {
         cache: "no-store",
@@ -186,7 +187,7 @@ export default function MarketPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to load Market.");
 
-      if (view === "products" || view === "my-products") {
+      if (view === "products" || view === "following" || view === "my-products") {
         setProducts(Array.isArray(data.products) ? data.products : []);
       } else if (view === "rfqs" || view === "my-rfqs") {
         setRfqs(Array.isArray(data.rfqs) ? data.rfqs : []);
@@ -317,7 +318,7 @@ export default function MarketPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const requestedView = params.get("view") as View | null;
-    const allowedViews: View[] = ["products","rfqs","my-rfqs","my-quotes","my-products","my-orders","supplier-orders","orders","samples"];
+    const allowedViews: View[] = ["products","following","rfqs","my-rfqs","my-quotes","my-products","my-orders","supplier-orders","orders","samples"];
     if (requestedView && allowedViews.includes(requestedView)) setView(requestedView);
     const orderId = params.get("orderId");
     if (orderId) {
@@ -506,10 +507,10 @@ export default function MarketPage() {
           ))}
         </div>
 
-        {(view === "products" || view === "rfqs") && (
+        {(view === "products" || view === "following" || view === "rfqs") && (
           <input
             aria-label="Search Market"
-            placeholder={view === "products" ? "Search products, categories or suppliers" : "Search sourcing requests"}
+            placeholder={view === "rfqs" ? "Search sourcing requests" : "Search products, categories or suppliers"}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -517,8 +518,8 @@ export default function MarketPage() {
 
         {loading ? <p>Loading Market…</p> : null}
 
-        {!loading && view === "products" && (
-          products.length === 0 ? <p>No products match your search yet.</p> : products.map((product) => (
+        {!loading && (view === "products" || view === "following") && (
+          products.length === 0 ? <p>{view === "following" ? "You are not following any suppliers yet." : "No products match your search yet."}</p> : products.map((product) => (
             <article className="module-list-item" key={product.id}>
               {product.images?.[0]?.url && (
                 <img src={product.images[0].url} alt={product.name} loading="lazy" className="h-28 w-28 rounded-lg object-cover" />
