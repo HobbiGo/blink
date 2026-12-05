@@ -22,6 +22,14 @@ type Room = {
   hostId: number;
 };
 
+type MeetMessage = {
+  id: number;
+  user_id: number;
+  display_name: string;
+  message_text: string;
+  created_at: string;
+};
+
 export default function MeetPage() {
   const [name, setName] = useState("");
   const [title, setTitle] = useState("BLINK Meeting");
@@ -35,6 +43,12 @@ export default function MeetPage() {
   const [cameraOn, setCameraOn] = useState(true);
   const [sharing, setSharing] = useState(false);
   const [turnConfigured, setTurnConfigured] = useState(false);
+  const [messages, setMessages] = useState<MeetMessage[]>([]);
+  const [messageDraft, setMessageDraft] = useState("");
+  const [messageBusy, setMessageBusy] = useState(false);
+  const [targetLanguage, setTargetLanguage] = useState("Indonesian");
+  const [translations, setTranslations] = useState<Record<number, string>>({});
+  const [translatingId, setTranslatingId] = useState<number | null>(null);
 
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -44,6 +58,7 @@ export default function MeetPage() {
   const remoteStreams = useRef(new Map<number, MediaStream>());
   const pendingIce = useRef(new Map<number, RTCIceCandidateInit[]>());
   const after = useRef(0);
+  const afterMessageId = useRef(0);
   const polling = useRef(false);
   const iceServers = useRef<RTCIceServer[]>([{ urls: "stun:stun.l.google.com:19302" }]);
 
@@ -180,6 +195,9 @@ export default function MeetPage() {
         // STUN remains available if the optional TURN service is not configured.
       }
 
+      setMessages([]);
+      setTranslations({});
+      afterMessageId.current = 0;
       setRoom(data.meeting);
       setMe(mode === "create" ? Number(data.meeting.hostId) : Number(data.participant.userId));
       setNotice(audioOnly
@@ -205,7 +223,7 @@ export default function MeetPage() {
 
       try {
         const response = await fetch(
-          `/api/meet?id=${encodeURIComponent(roomId)}&after=${after.current}`,
+          `/api/meet?id=${encodeURIComponent(roomId)}&after=${after.current}&afterMessageId=${afterMessageId.current}`,
           { cache: "no-store", credentials: "same-origin" },
         );
         if (response.status === 410) {
@@ -226,6 +244,11 @@ export default function MeetPage() {
         const participants = (data.participants || []) as Person[];
         setPeople(participants);
         after.current = data.nextAfter || after.current;
+        const incomingMessages = (data.messages || []) as MeetMessage[];
+        if (incomingMessages.length) {
+          setMessages((current) => [...current, ...incomingMessages].slice(-200));
+          afterMessageId.current = Number(data.nextMessageAfter) || afterMessageId.current;
+        }
 
         for (const item of (data.signals || []) as Signal[]) {
           const senderId = Number(item.from_user_id);
@@ -363,8 +386,51 @@ export default function MeetPage() {
     stopLocalMedia();
     setRoom(null);
     setPeople([]);
+    setMessages([]);
+    setTranslations({});
     setMe(0);
     after.current = 0;
+    afterMessageId.current = 0;
+  }
+
+  async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!room || !messageDraft.trim() || messageBusy) return;
+    setMessageBusy(true);
+    try {
+      const data = await api({ action: "sendMessage", meetingId: room.id, message: messageDraft.trim() });
+      const sent = data.message as MeetMessage;
+      setMessages((current) => [...current, sent].slice(-200));
+      afterMessageId.current = Math.max(afterMessageId.current, Number(sent.id) || 0);
+      setMessageDraft("");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to send meeting message.");
+    } finally {
+      setMessageBusy(false);
+    }
+  }
+
+  async function translateMessage(message: MeetMessage) {
+    setTranslatingId(message.id);
+    try {
+      const response = await fetch("/api/ai/translate", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: message.message_text,
+          sourceLanguage: "Auto-detect",
+          targetLanguage,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Translation failed.");
+      setTranslations((current) => ({ ...current, [message.id]: data.translation || "" }));
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Translation is temporarily unavailable.");
+    } finally {
+      setTranslatingId(null);
+    }
   }
 
   async function copyCode() {
@@ -454,6 +520,48 @@ export default function MeetPage() {
             <button type="button" className={sharing ? "is-active" : ""} onClick={() => void toggleScreenShare()}>{sharing ? "Stop sharing" : "Share screen"}</button>
             <button type="button" className="meet-leave" onClick={() => void exit(me === room.hostId)}>{me === room.hostId ? "End meeting" : "Leave meeting"}</button>
           </div>
+
+          <section className="meet-chat" aria-label="Meeting text chat">
+            <div className="meet-chat-heading">
+              <div>
+                <h3>Meeting messages</h3>
+                <p>Text messages are shared with everyone in this room.</p>
+              </div>
+              <label>
+                <span>Translate to</span>
+                <select value={targetLanguage} onChange={(event) => setTargetLanguage(event.target.value)}>
+                  {["Indonesian", "English", "Chinese (Simplified)", "Japanese", "Korean", "Spanish", "French", "Arabic"].map((language) => (
+                    <option key={language} value={language}>{language}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="meet-chat-list" aria-live="polite">
+              {messages.length === 0 ? (
+                <p className="meet-chat-empty">No messages yet. Send the first message to the room.</p>
+              ) : messages.map((message) => (
+                <article className="meet-chat-message" key={message.id}>
+                  <div className="meet-chat-message-top">
+                    <strong>{message.display_name}{Number(message.user_id) === me ? " · You" : ""}</strong>
+                    <time>{new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                  </div>
+                  <p>{message.message_text}</p>
+                  {translations[message.id] ? (
+                    <p className="meet-chat-translation"><span>Translation · {targetLanguage}:</span> {translations[message.id]}</p>
+                  ) : (
+                    <button type="button" className="meet-translate-button" disabled={translatingId === message.id} onClick={() => void translateMessage(message)}>
+                      {translatingId === message.id ? "Translating…" : "Translate message"}
+                    </button>
+                  )}
+                </article>
+              ))}
+            </div>
+            <form className="meet-chat-form" onSubmit={(event) => void sendMessage(event)}>
+              <input value={messageDraft} onChange={(event) => setMessageDraft(event.target.value)} maxLength={2000} placeholder="Write a message to everyone…" aria-label="Meeting message" />
+              <button type="submit" disabled={messageBusy || !messageDraft.trim()}>{messageBusy ? "Sending…" : "Send"}</button>
+            </form>
+            <p className="meet-chat-footnote">Translations are generated on request and shown only to you. Your original message remains unchanged.</p>
+          </section>
         </section>
       )}
 
@@ -488,6 +596,25 @@ export default function MeetPage() {
         .meet-controls .is-off { border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.12); color: #fecaca; }
         .meet-controls .is-active { border-color: rgba(32,214,173,.35); background: rgba(32,214,173,.12); color: #9ff3df; }
         .meet-controls .meet-leave { border-color: rgba(248,113,113,.4); background: #7f1d1d; color: white; }
+        .meet-chat { margin-top: 24px; border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 16px; background: rgba(2,8,18,.45); }
+        .meet-chat-heading, .meet-chat-message-top, .meet-chat-form { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .meet-chat-heading h3 { color: white; font-size: 16px; font-weight: 800; }
+        .meet-chat-heading p, .meet-chat-footnote { color: #8192aa; font-size: 11px; margin-top: 4px; }
+        .meet-chat-heading label { display: grid; gap: 4px; color: #8192aa; font-size: 10px; }
+        .meet-chat-heading select, .meet-chat-form input { min-width: 0; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; background: #091525; color: white; padding: 9px 11px; }
+        .meet-chat-list { display: grid; gap: 9px; max-height: 300px; overflow: auto; margin: 14px 0; }
+        .meet-chat-empty { color: #8192aa; text-align: center; padding: 22px 8px; font-size: 12px; }
+        .meet-chat-message { border: 1px solid rgba(255,255,255,.08); border-radius: 11px; background: rgba(255,255,255,.025); padding: 10px 12px; }
+        .meet-chat-message-top strong { color: #dceaff; font-size: 11px; }
+        .meet-chat-message-top time { color: #71829a; font-size: 10px; }
+        .meet-chat-message > p { color: #f1f5f9; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; }
+        .meet-chat-message > .meet-chat-translation { color: #a8d9d0; border-left: 2px solid #20d6ad; padding-left: 9px; }
+        .meet-chat-translation span { color: #7edac5; font-size: 10px; font-weight: 700; }
+        .meet-translate-button { color: #91b9ff; font-size: 10px; margin-top: 7px; text-decoration: underline; }
+        .meet-chat-form input { flex: 1; }
+        .meet-chat-form button { border: 1px solid rgba(79,140,255,.3); border-radius: 10px; background: rgba(79,140,255,.16); color: #dceaff; padding: 9px 15px; font-size: 12px; font-weight: 700; }
+        .meet-chat-form button:disabled { opacity: .5; }
+        .meet-chat-footnote { margin-top: 8px; }
         .meet-notice { max-width: 900px; margin: 16px auto 0; border: 1px solid rgba(79,140,255,.2); border-radius: 12px; background: rgba(79,140,255,.08); padding: 12px 14px; color: #bfd5ff; font-size: 13px; }
         @media(max-width:640px) { .meet-code { width: 100%; } .meet-code strong { flex: 1; } .meet-controls { display: grid; grid-template-columns: 1fr 1fr; } .meet-controls button { padding: 11px 8px; font-size: 11px; } }
       `}</style>
