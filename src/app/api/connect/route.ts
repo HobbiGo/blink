@@ -255,26 +255,42 @@ export async function DELETE(request: NextRequest) {
     }
 
     const targetId = positiveId(request.nextUrl.searchParams.get("targetUserId"));
-    if (!targetId || targetId === userId) {
-      return NextResponse.json({ error: "Choose a valid member." }, { status: 400 });
+    const action = request.nextUrl.searchParams.get("action") || "cancel";
+    if (!targetId || targetId === userId || !["cancel", "remove"].includes(action)) {
+      return NextResponse.json({ error: "Choose a valid member and action." }, { status: 400 });
     }
 
-    const result = await db.query(
-      `DELETE FROM user_connections
-       WHERE user_low_id = LEAST($1, $2)
-         AND user_high_id = GREATEST($1, $2)
-         AND requester_id = $1
-         AND recipient_id = $2
-         AND status = 'pending'
-       RETURNING id`,
-      [userId, targetId]
-    );
+    const result = action === "remove"
+      ? await db.query(
+          `DELETE FROM user_connections
+           WHERE user_low_id = LEAST($1, $2)
+             AND user_high_id = GREATEST($1, $2)
+             AND status = 'accepted'
+           RETURNING id`,
+          [userId, targetId]
+        )
+      : await db.query(
+          `DELETE FROM user_connections
+           WHERE user_low_id = LEAST($1, $2)
+             AND user_high_id = GREATEST($1, $2)
+             AND requester_id = $1
+             AND recipient_id = $2
+             AND status = 'pending'
+           RETURNING id`,
+          [userId, targetId]
+        );
 
     if (!result.rows[0]) {
-      return NextResponse.json({ error: "Outgoing request not found." }, { status: 404 });
+      return NextResponse.json(
+        { error: action === "remove" ? "Connection not found." : "Outgoing request not found." },
+        { status: 404 }
+      );
     }
 
-    return NextResponse.json({ success: true, message: "Request cancelled." });
+    return NextResponse.json({
+      success: true,
+      message: action === "remove" ? "Connection removed." : "Request cancelled."
+    });
   } catch (error) {
     console.error("DELETE /api/connect:", error);
     return NextResponse.json({ error: "Unable to cancel request." }, { status: 500 });
