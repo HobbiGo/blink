@@ -3,8 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
+import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 
 export default function LoginPage() {
+  const { t } = useGlobalLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -71,13 +73,13 @@ export default function LoginPage() {
             <span /> YOUR GLOBAL BUSINESS NETWORK
           </div>
 
-          <h1>Welcome back.</h1>
+          <h1>{t("welcomeBack")}</h1>
           <p className="auth-intro">
-            Sign in to continue building connections across the BLIN9 ecosystem.
+            {t("welcomeBack") === "Welcome back." ? "Sign in to continue building connections across the BLIN9 ecosystem." : "Masuk untuk melanjutkan koneksi di ekosistem BLIN9."}
           </p>
 
           <form onSubmit={handleLogin} className="auth-form">
-            <label htmlFor="login-email">Email address</label>
+            <label htmlFor="login-email">{t("email")}</label>
             <input
               id="login-email"
               required
@@ -90,7 +92,7 @@ export default function LoginPage() {
               disabled={loading}
             />
 
-            <label htmlFor="login-password">Password</label>
+            <label htmlFor="login-password">{t("password")}</label>
             <input
               id="login-password"
               required
@@ -98,7 +100,7 @@ export default function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="Enter your password"
+              placeholder={t("enterPassword")}
               disabled={loading}
             />
 
@@ -109,13 +111,13 @@ export default function LoginPage() {
             )}
 
             <button type="submit" className="auth-submit" disabled={loading}>
-              {loading ? "Signing in..." : "Sign In"}
+              {loading ? t("signingIn") : t("signIn")}
               <span aria-hidden="true">↗</span>
             </button>
           </form>
 
           <p className="auth-switch">
-            New to BLIN9? <Link href="/register">Create an account</Link>
+            {t("newTo")} <Link href="/register">{t("createAccount")}</Link>
           </p>
         </section>
 
