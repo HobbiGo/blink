@@ -241,9 +241,12 @@ export default function AdsPage() {
             <h2>Campaign manager</h2>
             <p>Advertising and product promotion are scheduled separately from product listing lifetime.</p>
           </div>
-          <span className="module-chip">{campaigns.length} campaigns</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="module-chip">{campaigns.length} campaigns</span>
+            <a href="/ads/review" className="module-chip">Reviewer workspace</a>
+          </div>
         </div>
-        <p className="text-sm leading-6 text-amber-200/80">New campaigns are saved as drafts. They do not run until review is approved and payment is verified by an authorized billing integration.</p>
+        <p className="text-sm leading-6 text-amber-200/80">Campaigns require an authorized reviewer approval and a signed payment-provider webhook before they can be delivered. The reviewer workspace is restricted by BLINK_ADS_REVIEWER_USER_IDS.</p>
       </section>
 
       <section className="module-panel">
@@ -336,6 +339,9 @@ export default function AdsPage() {
                 <small>{campaign.campaign_type === "product_promotion" ? `Product: ${campaign.product_name || "Listing"}` : "Advertisement"} · {campaign.placement} · {campaign.duration_days} days</small>
                 <small>{dateLabel(campaign.starts_at)} → {dateLabel(campaign.ends_at)}</small>
                 <small>Review: {campaign.review_status} · Billing: {campaign.billing_status} · Status: {campaign.status}</small>
+                {campaign.billing_status !== "paid" && (
+                  <small className="break-all text-amber-200/80">Payment reference: {campaign.id} · Exact amount: {campaign.currency} {campaign.budget_amount}</small>
+                )}
               </div>
             </div>
             {["draft","scheduled","paused","active"].includes(campaign.status) && (
