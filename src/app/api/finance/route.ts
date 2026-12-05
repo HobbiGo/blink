@@ -93,11 +93,13 @@ export async function GET(request:NextRequest) {
          UPDATE blink_invoices
          SET status='overdue',updated_at=NOW()
          WHERE status='issued' AND due_at<NOW()
+           AND (buyer_company_id=$1 OR supplier_company_id=$1)
          RETURNING id
        )
        INSERT INTO blink_invoice_events(invoice_id,changed_by,from_status,to_status,note)
        SELECT id,NULL,'issued','overdue','Invoice due date passed.'
        FROM changed`,
+      [company.id],
     );
 
     const invoiceId=clean(request.nextUrl.searchParams.get("invoiceId"),36);
