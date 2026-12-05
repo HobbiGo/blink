@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type ConnectPerson = { user_id: number; full_name: string | null; username: string | null };
 
@@ -61,6 +62,7 @@ const statusLabel: Record<Task["status"], string> = {
 };
 
 export default function HubPage() {
+  const router = useRouter();
   const [hubs, setHubs] = useState<Hub[]>([]);
   const [connections, setConnections] = useState<ConnectPerson[]>([]);
   const [invitations, setInvitations] = useState<HubInvitation[]>([]);
@@ -319,6 +321,27 @@ export default function HubPage() {
     }
   }
 
+  async function openHubChat() {
+    if (!selectedHub) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "createHubConversation", hubId: selectedHub }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to open Hub Chat.");
+      router.push("/chat?conversationId=" + encodeURIComponent(data.conversationId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to open Hub Chat.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const selectedHubName = hubs.find((hub) => hub.id === selectedHub)?.name;
   const selectedHubRole = hubs.find((hub) => hub.id === selectedHub)?.role || "member";
   const selectedProjectName = projects.find((project) => project.id === selectedProject)?.name;
@@ -419,7 +442,10 @@ export default function HubPage() {
           <div className="module-toolbar">
             <div>
               <span className="module-chip">WORKSPACE</span>
-              <h2>{selectedHubName || "Selected workspace"}</h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2>{selectedHubName || "Selected workspace"}</h2>
+                <button type="button" className="module-chip" disabled={busy} onClick={() => void openHubChat()}>Open Hub Chat</button>
+              </div>
             </div>
             <button type="button" className="module-chip" onClick={() => {
               setSelectedHub("");
