@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
 
   const payloadHash = createHash("sha256").update(raw).digest("hex");
   const client = await db.connect();
-  let notification: { companyId: string; entityId: string; title: string; body: string; eventType: string } | null = null;
+  let notification: { companyIds: string[]; entityId: string; title: string; body: string; eventType: string } | null = null;
   try {
     await client.query("BEGIN");
 
@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
         [provider, eventId],
       );
       notification = {
-        companyId: invoice.supplier_company_id,
+        companyIds: [invoice.buyer_company_id, invoice.supplier_company_id],
         entityId: invoiceId,
         title: "Invoice payment confirmed",
         body: "Payment for invoice " + invoice.invoice_number + " was confirmed by the payment provider.",
@@ -164,7 +164,7 @@ export async function POST(request: NextRequest) {
         [provider, eventId],
       );
       notification = {
-        companyId: campaign.company_id,
+        companyIds: [campaign.company_id],
         entityId: campaignId,
         title: "Ad campaign payment confirmed",
         body: campaign.review_status === "approved"
@@ -186,8 +186,8 @@ export async function POST(request: NextRequest) {
   if (notification) {
     try {
       const members = await db.query(
-        "SELECT user_id FROM company_members WHERE company_id=$1 AND membership_status='active' AND role IN ('owner','admin')",
-        [notification.companyId],
+        "SELECT DISTINCT user_id FROM company_members WHERE company_id=ANY($1::uuid[]) AND membership_status='active' AND role IN ('owner','admin')",
+        [notification.companyIds],
       );
       await Promise.all(members.rows.map(async (member: { user_id: number }) => {
         try {
