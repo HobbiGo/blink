@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +15,64 @@ async function uid() {
 
 function clean(value: unknown, maxLength = 5000) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+
+async function notifyCircleOwner(circleId: string, actorId: number, eventType: string, title: string, body: string) {
+  try {
+    const result = await db.query(
+      `SELECT c.owner_id, c.name
+       FROM blink_circles c
+       WHERE c.id = $1 AND c.owner_id <> $2`,
+      [circleId, actorId],
+    );
+    const ownerId = Number(result.rows[0]?.owner_id);
+    if (!ownerId) return;
+    await createNotification({
+      recipientId: ownerId,
+      actorId,
+      eventType,
+      title,
+      body,
+      actionUrl: "/circle?circleId=" + circleId,
+      entityType: "circle",
+      entityId: circleId,
+      idempotencyKey: "circle:" + circleId + ":" + eventType + ":" + actorId,
+    });
+  } catch (error) {
+    console.error("Circle owner notification:", error);
+  }
+}
+
+async function notifyCircleMembers(circleId: string, actorId: number, postId: string, circleName: string) {
+  try {
+    const members = await db.query(
+      `SELECT user_id
+       FROM blink_circle_members
+       WHERE circle_id = $1 AND status = 'active' AND user_id <> $2
+       LIMIT 500`,
+      [circleId, actorId],
+    );
+    await Promise.all(members.rows.map(async (member: { user_id: number }) => {
+      try {
+        await createNotification({
+          recipientId: Number(member.user_id),
+          actorId,
+          eventType: "circle.new_post",
+          title: "New post in " + circleName.slice(0, 100),
+          body: "A Circle member shared a new discussion.",
+          actionUrl: "/circle?circleId=" + circleId,
+          entityType: "circle_post",
+          entityId: postId,
+          idempotencyKey: "circle-post:" + postId + ":" + member.user_id,
+        });
+      } catch (error) {
+        console.error("Circle post notification:", error);
+      }
+    }));
+  } catch (error) {
+    console.error("Circle member notification lookup:", error);
+  }
 }
 
 export async function GET(request: NextRequest) {
@@ -191,6 +250,9 @@ export async function POST(request: NextRequest) {
       if (status === "banned") {
         return NextResponse.json({ error: "You cannot rejoin this Circle." }, { status: 403 });
       }
+      if (status === "pending") {
+        await notifyCircleOwner(circleId, userId, "circle.join_requested", "Circle membership requested", "A member requested access to your private Circle.");
+      }
       return NextResponse.json({ success: true, status });
     }
 
@@ -221,6 +283,8 @@ export async function POST(request: NextRequest) {
          RETURNING *`,
         [circleId, userId, content],
       );
+      const circle = await db.query("SELECT name FROM blink_circles WHERE id = $1", [circleId]);
+      await notifyCircleMembers(circleId, userId, created.rows[0].id, circle.rows[0]?.name || "your Circle");
       return NextResponse.json({ post: created.rows[0] }, { status: 201 });
     }
 
@@ -284,6 +348,21 @@ export async function PATCH(request: NextRequest) {
       );
       if (!approved.rows[0]) {
         return NextResponse.json({ error: "Pending request not found or you are not the Circle owner." }, { status: 404 });
+      }
+      try {
+        await createNotification({
+          recipientId: targetUserId,
+          actorId: userId,
+          eventType: "circle.join_approved",
+          title: "Circle request approved",
+          body: "Your request to join a Circle has been approved.",
+          actionUrl: "/circle?circleId=" + circleId,
+          entityType: "circle",
+          entityId: circleId,
+          idempotencyKey: "circle-approved:" + circleId + ":" + targetUserId,
+        });
+      } catch (error) {
+        console.error("Circle approval notification:", error);
       }
       return NextResponse.json({ membership: approved.rows[0] });
     }
