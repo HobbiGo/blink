@@ -131,19 +131,32 @@ export default function ChatPage() {
       setMembers([]);
       return;
     }
+
     let active = true;
-    const refresh = async (markRead = false) => {
+    const refreshMessages = async (markRead = false) => {
       try {
-        await Promise.all([loadMessages(selectedId, markRead), loadConversations()]);
+        await loadMessages(selectedId, markRead);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Unable to refresh messages.");
       }
     };
-    void refresh(true);
-    const timer = window.setInterval(() => void refresh(false), 3000);
+    const refreshInbox = async () => {
+      try {
+        await loadConversations();
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Unable to refresh conversations.");
+      }
+    };
+
+    // Initial read updates the inbox itself; avoid issuing a duplicate inbox request.
+    void refreshMessages(true);
+    const messageTimer = window.setInterval(() => void refreshMessages(false), 5000);
+    const inboxTimer = window.setInterval(() => void refreshInbox(), 15000);
+
     return () => {
       active = false;
-      window.clearInterval(timer);
+      window.clearInterval(messageTimer);
+      window.clearInterval(inboxTimer);
     };
   }, [selectedId, loadMessages, loadConversations]);
 
