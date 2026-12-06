@@ -224,12 +224,105 @@ export function useGlobalLanguage() {
 
 export function GlobalLanguageSwitcher() {
   const { language, setLanguage, languages, t } = useGlobalLanguage();
-  return <label className="blin9-language-control" aria-label={t("chooseLanguage")}>
-    <span aria-hidden="true">文</span>
-    <select value={language} onChange={(event) => setLanguage(event.target.value as Blin9Language)} aria-label={t("chooseLanguage")}>
-      {languages.map((item) => <option key={item.code} value={item.code}>{item.flag} {item.native}</option>)}
-    </select>
-  </label>;
+  const [open, setOpen] = useState(false);
+  const current = languages.find((item) => item.code === language) || languages[1];
+
+  return (
+    <div
+      className="blin9-language-control"
+      style={{
+        position: "fixed",
+        top: 14,
+        right: 14,
+        zIndex: 1100,
+        display: "block",
+        minHeight: 0,
+        padding: 0,
+        border: 0,
+        borderRadius: 12,
+        background: "transparent",
+        boxShadow: "none",
+        backdropFilter: "none",
+      }}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-label={t("chooseLanguage")}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        style={{
+          minHeight: 40,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 8,
+          padding: "0 12px",
+          border: "1px solid rgba(120,169,240,.34)",
+          borderRadius: 11,
+          background: "rgba(7,15,29,.96)",
+          color: "#eaf2ff",
+          boxShadow: "0 8px 28px rgba(0,0,0,.24)",
+          fontSize: 12,
+          fontWeight: 700,
+        }}
+      >
+        <span aria-hidden="true" style={{ fontSize: 18 }}>{current.flag}</span>
+        <span>{current.code.toUpperCase()}</span>
+        <span aria-hidden="true" style={{ color: "#8ebaff" }}>▾</span>
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          aria-label={t("chooseLanguage")}
+          style={{
+            position: "absolute",
+            top: "calc(100% + 8px)",
+            right: 0,
+            width: 224,
+            maxHeight: "min(70vh, 420px)",
+            overflowY: "auto",
+            padding: 7,
+            border: "1px solid rgba(120,169,240,.28)",
+            borderRadius: 14,
+            background: "rgba(8,16,30,.98)",
+            boxShadow: "0 18px 48px rgba(0,0,0,.42)",
+          }}
+        >
+          {languages.map((item) => (
+            <button
+              key={item.code}
+              type="button"
+              role="menuitemradio"
+              aria-checked={language === item.code}
+              onClick={() => {
+                setLanguage(item.code);
+                setOpen(false);
+              }}
+              style={{
+                width: "100%",
+                minHeight: 38,
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "7px 9px",
+                border: language === item.code ? "1px solid rgba(88,151,245,.42)" : "1px solid transparent",
+                borderRadius: 9,
+                background: language === item.code ? "rgba(58,123,225,.16)" : "transparent",
+                color: "#eaf2ff",
+                textAlign: "left",
+                fontSize: 12,
+              }}
+            >
+              <span aria-hidden="true" style={{ fontSize: 17 }}>{item.flag}</span>
+              <span style={{ flex: 1 }}>{item.native}</span>
+              {language === item.code && <span aria-hidden="true" style={{ color: "#8ebaff" }}>✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 
