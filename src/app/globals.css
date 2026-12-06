@@ -2306,3 +2306,22 @@ section {
   .blin9-language-control { top: 66px; right: 10px; min-height: 34px; padding: 0 7px; }
   .blin9-language-control select { max-width: 125px; font-size: 11px; }
 }
+
+
+/* Keep the global picker elsewhere, but place it beside the profile on Dashboard. */
+body:has(.workspace-page) .blin9-language-control[data-placement="global"] { display: none !important; }
+.workspace-topbar-actions .blin9-language-control[data-placement="inline"] {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  flex: 0 0 auto;
+  margin-left: 2px;
+}
+.workspace-topbar-actions .blin9-language-control[data-placement="inline"] > button {
+  min-height: 36px !important;
+  padding: 0 10px !important;
+}
+@media (max-width: 900px) {
+  .workspace-topbar { align-items: flex-start; }
+  .workspace-topbar-actions { gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+}
