@@ -227,7 +227,7 @@ export default function CirclePage() {
     }
   }
 
-  async function manageMember(userId: number, action: "approve" | "ban" | "remove") {
+  async function manageMember(userId: number, action: "approve" | "ban" | "remove" | "promoteModerator" | "removeModerator") {
     if (!selected) return;
     setBusy(true);
     setError("");
@@ -236,9 +236,10 @@ export default function CirclePage() {
       await postJson("/api/circle", {
         circleId: selected.circle.id,
         userId,
-        action,
+        action: action === "promoteModerator" || action === "removeModerator" ? "setModerator" : action,
+        role: action === "promoteModerator" ? "moderator" : "member",
       }, "PATCH");
-      setMessage(action === "approve" ? "Membership approved." : action === "ban" ? "Member blocked." : "Member removed.");
+      setMessage(action === "approve" ? "Membership approved." : action === "ban" ? "Member blocked." : action === "remove" ? "Member removed." : action === "promoteModerator" ? "Moderator role assigned." : "Moderator role removed.");
       await openCircle(selected.circle.id);
       await loadCircles();
     } catch (err) {
@@ -387,16 +388,16 @@ export default function CirclePage() {
             </>
           )}
 
-          {selected.circle.role === "owner" && (
+          {["owner", "moderator"].includes(selected.circle.role || "") && (
             <div>
-              <form onSubmit={inviteConnection}>
+              {selected.circle.role === "owner" && <form onSubmit={inviteConnection}>
                 <h3>Invite a Connect connection</h3>
                 <p>Enter the exact username of someone already connected with you in Connect.</p>
                 <div className="module-inline-fields">
                   <input aria-label="Connected member username" placeholder="BLIN9 username" value={inviteUsername} onChange={(event) => setInviteUsername(event.target.value)} minLength={3} maxLength={30} required />
                   <button disabled={busy}>Send invitation</button>
                 </div>
-              </form>
+              </form>}
               <h3>Manage members</h3>
               {selected.members.length === 0 ? <p>No members found.</p> : selected.members.map((member) => (
                 <article className="module-list-item" key={member.user_id}>
@@ -404,7 +405,7 @@ export default function CirclePage() {
                     <strong>{member.display_name || "BLIN9 member"}</strong>
                     <p>{member.role} · {member.status}</p>
                   </div>
-                  {member.role !== "owner" && (
+                  {member.role !== "owner" && (selected.circle.role === "owner" || member.role !== "moderator") && (
                     <div className="module-toolbar">
                       {member.status === "pending" && (
                         <button type="button" disabled={busy} onClick={() => void manageMember(member.user_id, "approve")}>Approve</button>
@@ -413,6 +414,11 @@ export default function CirclePage() {
                         <button type="button" className="module-chip" disabled={busy} onClick={() => void manageMember(member.user_id, "ban")}>Block</button>
                       )}
                       <button type="button" className="module-chip" disabled={busy} onClick={() => void manageMember(member.user_id, "remove")}>Remove</button>
+                      {selected.circle.role === "owner" && member.status === "active" && (
+                        <button type="button" className="module-chip" disabled={busy} onClick={() => void manageMember(member.user_id, member.role === "moderator" ? "removeModerator" : "promoteModerator")}>
+                          {member.role === "moderator" ? "Remove moderator" : "Make moderator"}
+                        </button>
+                      )}
                     </div>
                   )}
                 </article>

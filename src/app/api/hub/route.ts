@@ -272,6 +272,31 @@ export async function PATCH(req:NextRequest){
   }finally{client.release();}
  }
 
+ if(b?.action==="leaveHub"){
+  const hubId=str(b.hubId,36);
+  if(!/^[0-9a-f-]{36}$/i.test(hubId))return NextResponse.json({error:"Invalid Hub workspace."},{status:400});
+  const current=await member(hubId,user);
+  if(!current)return NextResponse.json({error:"You are not a member of this Hub."},{status:404});
+  if(current.role==="owner")return NextResponse.json({error:"The workspace owner cannot leave before transferring ownership."},{status:409});
+  const client=await db.connect();
+  try{
+   await client.query("BEGIN");
+   await client.query(
+    `UPDATE blink_hub_tasks SET assignee_id=NULL,updated_at=NOW()
+     WHERE assignee_id=$2 AND project_id IN (SELECT id FROM blink_hub_projects WHERE hub_id=$1)`,
+    [hubId,user]
+   );
+   await client.query(
+    "UPDATE blink_hub_invitations SET status='cancelled',responded_at=NOW() WHERE hub_id=$1 AND invitee_id=$2 AND status='pending'",
+    [hubId,user]
+   );
+   await client.query("DELETE FROM blink_hub_members WHERE hub_id=$1 AND user_id=$2",[hubId,user]);
+   await client.query("COMMIT");
+   return NextResponse.json({success:true,left:true});
+  }catch(error){await client.query("ROLLBACK");throw error;}
+  finally{client.release();}
+ }
+
  if(b?.action==="updateProjectStatus"){
   const projectId=str(b.projectId,36),nextStatus=str(b.status,20);
   if(!/^[0-9a-f-]{36}$/i.test(projectId)||!["active","on_hold","completed"].includes(nextStatus)){

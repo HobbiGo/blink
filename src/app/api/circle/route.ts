@@ -128,7 +128,7 @@ export async function GET(request: NextRequest) {
           )
         : { rows: [] };
 
-      const members = circle.role === "owner"
+      const members = ["owner", "moderator"].includes(circle.role)
         ? await db.query(
             `SELECT m.user_id, m.role, m.status, m.joined_at, u.name AS display_name
              FROM blink_circle_members m
@@ -447,72 +447,91 @@ export async function PATCH(request: NextRequest) {
   }
 
   try {
-    if (action === "remove") {
-      const removed = await db.query(
-        `DELETE FROM blink_circle_members m
-         USING blink_circles c
-         WHERE m.circle_id = c.id
-           AND m.circle_id = $1
-           AND m.user_id = $2
-           AND c.owner_id = $3
-         RETURNING m.user_id`,
-        [circleId, targetUserId, userId],
-      );
-      if (!removed.rows[0]) {
-        return NextResponse.json({ error: "Member not found or you are not the Circle owner." }, { status: 404 });
+    const access = await db.query(
+      `SELECT c.owner_id, actor.role AS actor_role,
+              target.role AS target_role, target.status AS target_status
+       FROM blink_circles c
+       JOIN blink_circle_members actor
+         ON actor.circle_id=c.id AND actor.user_id=$2 AND actor.status='active'
+       LEFT JOIN blink_circle_members target
+         ON target.circle_id=c.id AND target.user_id=$3
+       WHERE c.id=$1
+       LIMIT 1`,
+      [circleId, userId, targetUserId],
+    );
+    const permission = access.rows[0];
+    if (!permission || !["owner", "moderator"].includes(permission.actor_role)) {
+      return NextResponse.json({ error: "Only the Circle owner or an active moderator can manage members." }, { status: 403 });
+    }
+    if (!permission.target_role) {
+      return NextResponse.json({ error: "Circle member not found." }, { status: 404 });
+    }
+    if (permission.target_role === "owner") {
+      return NextResponse.json({ error: "The Circle owner cannot be moderated." }, { status: 403 });
+    }
+    if (permission.actor_role === "moderator" && permission.target_role === "moderator") {
+      return NextResponse.json({ error: "Moderators cannot change another moderator's membership." }, { status: 403 });
+    }
+
+    if (action === "setModerator") {
+      if (permission.actor_role !== "owner") {
+        return NextResponse.json({ error: "Only the Circle owner can assign or remove moderators." }, { status: 403 });
       }
-      return NextResponse.json({ success: true, removed: true });
+      if (permission.target_status !== "active") {
+        return NextResponse.json({ error: "Only active members can be assigned as moderators." }, { status: 409 });
+      }
+      const nextRole = body?.role === "moderator" ? "moderator" : "member";
+      const updated = await db.query(
+        `UPDATE blink_circle_members
+         SET role=$3
+         WHERE circle_id=$1 AND user_id=$2 AND status='active' AND role<>'owner'
+         RETURNING user_id,role,status`,
+        [circleId,targetUserId,nextRole],
+      );
+      if (!updated.rows[0]) return NextResponse.json({ error: "Unable to update moderator role." }, { status: 409 });
+      return NextResponse.json({ membership: updated.rows[0] });
     }
 
     if (action === "approve") {
       const approved = await db.query(
-        `UPDATE blink_circle_members m
-         SET status = 'active', joined_at = COALESCE(m.joined_at, NOW())
-         FROM blink_circles c
-         WHERE m.circle_id = c.id
-           AND m.circle_id = $1
-           AND m.user_id = $2
-           AND c.owner_id = $3
-           AND m.status = 'pending'
-         RETURNING m.user_id, m.status`,
-        [circleId, targetUserId, userId],
+        `UPDATE blink_circle_members
+         SET status='active',joined_at=COALESCE(joined_at,NOW())
+         WHERE circle_id=$1 AND user_id=$2 AND status='pending'
+         RETURNING user_id,status,role`,
+        [circleId,targetUserId],
       );
-      if (!approved.rows[0]) {
-        return NextResponse.json({ error: "Pending request not found or you are not the Circle owner." }, { status: 404 });
-      }
+      if (!approved.rows[0]) return NextResponse.json({ error: "Pending membership request not found." }, { status: 404 });
       try {
         await createNotification({
-          recipientId: targetUserId,
-          actorId: userId,
-          eventType: "circle.join_approved",
-          title: "Circle request approved",
+          recipientId: targetUserId, actorId: userId,
+          eventType: "circle.join_approved", title: "Circle request approved",
           body: "Your request to join a Circle has been approved.",
-          actionUrl: "/circle?circleId=" + circleId,
-          entityType: "circle",
-          entityId: circleId,
-          idempotencyKey: "circle-approved:" + circleId + ":" + targetUserId,
+          actionUrl: "/circle?circleId=" + circleId, entityType: "circle",
+          entityId: circleId, idempotencyKey: "circle-approved:" + circleId + ":" + targetUserId,
         });
-      } catch (error) {
-        console.error("Circle approval notification:", error);
-      }
+      } catch (error) { console.error("Circle approval notification:", error); }
       return NextResponse.json({ membership: approved.rows[0] });
     }
 
-    const banned = await db.query(
-      `UPDATE blink_circle_members m
-       SET status = 'banned'
-       FROM blink_circles c
-       WHERE m.circle_id = c.id
-         AND m.circle_id = $1
-         AND m.user_id = $2
-         AND c.owner_id = $3
-         AND m.status IN ('pending', 'active')
-       RETURNING m.user_id, m.status`,
-      [circleId, targetUserId, userId],
-    );
-    if (!banned.rows[0]) {
-      return NextResponse.json({ error: "Member not found or you are not the Circle owner." }, { status: 404 });
+    if (action === "remove") {
+      const removed = await db.query(
+        `DELETE FROM blink_circle_members
+         WHERE circle_id=$1 AND user_id=$2 AND role<>'owner'
+         RETURNING user_id`,
+        [circleId,targetUserId],
+      );
+      if (!removed.rows[0]) return NextResponse.json({ error: "Member not found." }, { status: 404 });
+      return NextResponse.json({ success: true, removed: true });
     }
+
+    const banned = await db.query(
+      `UPDATE blink_circle_members
+       SET status='banned'
+       WHERE circle_id=$1 AND user_id=$2 AND status IN ('pending','active') AND role<>'owner'
+       RETURNING user_id,status,role`,
+      [circleId,targetUserId],
+    );
+    if (!banned.rows[0]) return NextResponse.json({ error: "Member not found or already blocked." }, { status: 404 });
     return NextResponse.json({ membership: banned.rows[0] });
   } catch (error) {
     console.error("PATCH /api/circle:", error);

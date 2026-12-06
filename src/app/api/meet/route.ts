@@ -29,7 +29,6 @@ async function isActiveParticipant(meetingId: string, userId: number) {
      WHERE p.meeting_id = $1
        AND p.user_id = $2
        AND p.left_at IS NULL
-       AND p.last_seen_at > NOW() - INTERVAL '45 seconds'
        AND m.status = 'active'
      LIMIT 1`,
     [meetingId, userId],

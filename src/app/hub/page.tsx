@@ -323,6 +323,28 @@ export default function HubPage() {
     }
   }
 
+  async function leaveHub() {
+    if (!selectedHub || selectedHubRole === "owner") return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await request("/api/hub", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "leaveHub", hubId: selectedHub }),
+      });
+      setMessage("You left this workspace.");
+      setSelectedHub("");
+      setSelectedProject("");
+      await Promise.all([loadHubs(), loadInvitations()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to leave workspace.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function openHubChat() {
     if (!selectedHub) return;
     setBusy(true);
@@ -446,7 +468,10 @@ export default function HubPage() {
               <span className="module-chip">WORKSPACE</span>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2>{selectedHubName || "Selected workspace"}</h2>
-                <button type="button" className="module-chip" disabled={busy} onClick={() => void openHubChat()}>Open Hub Chat</button>
+                <div className="module-toolbar">
+                  <button type="button" className="module-chip" disabled={busy} onClick={() => void openHubChat()}>Open Hub Chat</button>
+                  {selectedHubRole !== "owner" && <button type="button" className="module-chip" disabled={busy} onClick={() => void leaveHub()}>Leave workspace</button>}
+                </div>
               </div>
             </div>
             <button type="button" className="module-chip" onClick={() => {

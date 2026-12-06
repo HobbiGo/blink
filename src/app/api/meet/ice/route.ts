@@ -25,16 +25,13 @@ export async function GET(request: NextRequest) {
 
   try {
     const participant = await db.query(
-      `SELECT 1
-       FROM blink_meet_participants p
-       JOIN blink_meetings m ON m.id = p.meeting_id
-       WHERE p.meeting_id = $1
-         AND p.user_id = $2
-         AND p.left_at IS NULL
-         AND p.last_seen_at > NOW() - INTERVAL '45 seconds'
-         AND m.status = 'active'
-       LIMIT 1`,
-      [meetingId, userId],
+      `UPDATE blink_meet_participants p
+       SET last_seen_at=NOW()
+       FROM blink_meetings m
+       WHERE p.meeting_id=$1 AND p.user_id=$2
+         AND p.left_at IS NULL AND m.id=p.meeting_id AND m.status='active'
+       RETURNING p.user_id`,
+      [meetingId,userId],
     );
     if (!participant.rows[0]) {
       return NextResponse.json({ error: "Active meeting participant access is required." }, { status: 403 });
