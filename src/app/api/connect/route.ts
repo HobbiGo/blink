@@ -33,8 +33,9 @@ export async function GET(request: NextRequest) {
     if (view === "discover") {
       const result = await db.query(
         `SELECT
-           p.user_id, p.full_name, p.username, p.avatar_url, p.headline,
+           p.user_id, p.public_id, p.full_name, p.username, p.avatar_url, p.headline,
            p.country, p.city, p.visibility,
+           EXISTS (SELECT 1 FROM feed_follows ff WHERE ff.follower_user_id=$1 AND ff.target_type='personal' AND ff.target_user_id=p.user_id) AS is_following,
            CASE
              WHEN uc.status = 'accepted' THEN 'connected'
              WHEN uc.status = 'pending' AND uc.requester_id = $1 THEN 'sent'

@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 
 type Person = {
   user_id: number;
+  public_id: string;
+  is_following?: boolean;
   full_name: string | null;
   username: string | null;
   avatar_url: string | null;
@@ -58,6 +60,16 @@ export default function ConnectPage() {
     } finally {
       setBusyId(null);
     }
+  }
+
+  async function toggleFollow(person: Person) {
+    setBusyId(person.user_id); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/follow", { method: person.is_following ? "DELETE" : "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ targetType: "personal", publicId: person.public_id }) });
+      const data = await response.json(); if (!response.ok) throw new Error(data.error || "Unable to update Follow.");
+      setMessage(person.is_following ? "Unfollowed." : "Following this profile."); await load(view, query);
+    } catch (err) { setError(err instanceof Error ? err.message : "Unable to update Follow."); }
+    finally { setBusyId(null); }
   }
 
   const load = useCallback(async (selectedView: View, search: string) => {
@@ -128,6 +140,7 @@ export default function ConnectPage() {
             <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/dashboard">Home</Link>
             <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/feed">Feed</Link>
             <Link className="rounded-full bg-blue-500/15 px-3 py-2 text-blue-200" href="/connect">Connect</Link>
+            <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/following">Following</Link>
             <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/account">Account</Link>
             <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/companies">Companies</Link>
             <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/circle">Circle</Link>
@@ -212,6 +225,7 @@ export default function ConnectPage() {
                           {busyId === person.user_id ? "Please wait..." : status === "connected" ? "Connected" : status === "sent" ? "Request sent" : status === "received" ? "Respond in Received" : "Connect +"}
                         </button>
                       )}
+                      {view === "discover" && <button type="button" disabled={busyId === person.user_id} onClick={() => void toggleFollow(person)} className="rounded-full border border-cyan-400/30 px-3 py-2 text-xs font-semibold text-cyan-200 disabled:opacity-50">{person.is_following ? "Following" : "Follow"}</button>}
                       {view === "incoming" && (
                         <div className="flex gap-2">
                           <button type="button" disabled={busyId === person.user_id} onClick={() => mutate(person, "PATCH", "accept")} className="rounded-full bg-blue-500 px-3 py-2 text-xs font-bold disabled:opacity-50">Accept</button>
