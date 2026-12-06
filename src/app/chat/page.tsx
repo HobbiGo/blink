@@ -60,6 +60,8 @@ export default function ChatPage() {
   const [viewerId, setViewerId] = useState(0);
   const [draft, setDraft] = useState("");
   const [directUsername, setDirectUsername] = useState("");
+  const [externalCompanyId, setExternalCompanyId] = useState("");
+  const [inboxFilter, setInboxFilter] = useState("all");
   const [groupTitle, setGroupTitle] = useState("");
   const [groupUsernames, setGroupUsernames] = useState("");
   const [busy, setBusy] = useState(false);
