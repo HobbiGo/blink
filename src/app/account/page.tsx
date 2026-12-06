@@ -432,6 +432,23 @@ export default function PersonalAccountPage() {
       </header>
 
       <div className="mx-auto max-w-7xl px-5 py-10">
+        <section aria-label="Profile shortcuts" className="mb-8 grid gap-3 sm:grid-cols-3">
+          <Link href="/feed?create=1" className="group rounded-2xl border border-blue-400/25 bg-gradient-to-br from-blue-500/15 to-cyan-500/5 p-5 transition hover:-translate-y-0.5 hover:border-blue-300/50">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-500/20 text-2xl text-blue-200">＋</span>
+            <span className="mt-4 block text-sm font-bold text-white">Upload & Create</span>
+            <span className="mt-1 block text-xs leading-5 text-slate-400">Share a photo, video, or update to Feed</span>
+          </Link>
+          <Link href="/feed" className="rounded-2xl border border-white/10 bg-[#0c192a] p-5 transition hover:-translate-y-0.5 hover:border-cyan-300/30">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-500/10 text-xl text-cyan-200">◈</span>
+            <span className="mt-4 block text-sm font-bold text-white">My Feed</span>
+            <span className="mt-1 block text-xs leading-5 text-slate-400">Return to the social stream</span>
+          </Link>
+          <Link href="/following" className="rounded-2xl border border-white/10 bg-[#0c192a] p-5 transition hover:-translate-y-0.5 hover:border-cyan-300/30">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-500/10 text-xl text-cyan-200">◎</span>
+            <span className="mt-4 block text-sm font-bold text-white">Following</span>
+            <span className="mt-1 block text-xs leading-5 text-slate-400">Manage people and companies you follow</span>
+          </Link>
+        </section>
         <div className="mb-9">
           <p className="text-xs font-semibold tracking-[0.3em] text-blue-400">
             ACCOUNT MANAGEMENT
