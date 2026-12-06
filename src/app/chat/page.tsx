@@ -374,7 +374,7 @@ export default function ChatPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <strong className="truncate text-sm text-white">{conversation.title}</strong>
-                      <span className="text-[10px] text-slate-500">{conversation.conversation_type}</span>
+                      <span className="text-[10px] text-slate-500">{conversation.circle_id ? "circle" : conversation.hub_id ? "hub" : conversation.conversation_type}</span>
                     </div>
                     <p className="mt-1 truncate text-xs text-slate-400">{conversation.last_message || "No messages yet"}</p>
                     <div className="mt-2 flex items-center justify-between">
