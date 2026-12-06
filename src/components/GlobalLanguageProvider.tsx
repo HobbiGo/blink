@@ -232,8 +232,6 @@ export function GlobalLanguageSwitcher() {
       className="blin9-language-control"
       style={{
         position: "fixed",
-        top: 14,
-        right: 14,
         zIndex: 1100,
         display: "block",
         minHeight: 0,
