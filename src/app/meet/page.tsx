@@ -752,7 +752,7 @@ export default function MeetPage() {
               <label>
                 <span>Translate to</span>
                 <select value={targetLanguage} onChange={(event) => setTargetLanguage(event.target.value)}>
-                  {["Indonesian", "English", "Chinese (Simplified)", "Japanese", "Korean", "Spanish", "French", "Arabic"].map((language) => (
+                  {["Indonesian", "English", "Chinese (Simplified)", "Japanese", "Korean", "Spanish", "French", "Arabic", "Filipino", "Vietnamese", "Khmer"].map((language) => (
                     <option key={language} value={language}>{language}</option>
                   ))}
                 </select>

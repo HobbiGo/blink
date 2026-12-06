@@ -211,7 +211,9 @@ export async function POST(request: NextRequest) {
         const count = await client.query(
           `SELECT COUNT(*)::int AS total
            FROM blink_meet_participants
-           WHERE meeting_id = $1 AND left_at IS NULL`,
+           WHERE meeting_id = $1
+             AND left_at IS NULL
+             AND last_seen_at > NOW() - INTERVAL '45 seconds'`,
           [meeting.id],
         );
 
