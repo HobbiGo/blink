@@ -222,7 +222,7 @@ export function useGlobalLanguage() {
   return context;
 }
 
-export function GlobalLanguageSwitcher() {
+export function GlobalLanguageSwitcher({ placement = "global" }: { placement?: "global" | "inline" }) {
   const { language, setLanguage, languages, t } = useGlobalLanguage();
   const [open, setOpen] = useState(false);
   const current = languages.find((item) => item.code === language) || languages[1];
@@ -230,8 +230,11 @@ export function GlobalLanguageSwitcher() {
   return (
     <div
       className="blin9-language-control"
+      data-placement={placement}
       style={{
-        position: "fixed",
+        position: placement === "inline" ? "relative" : "fixed",
+        top: placement === "inline" ? "auto" : undefined,
+        right: placement === "inline" ? "auto" : undefined,
         zIndex: 1100,
         display: "block",
         minHeight: 0,
