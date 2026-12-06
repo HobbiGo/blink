@@ -61,9 +61,9 @@ export default function SystemCheckDashboard() {
         <a href="/dashboard" style={{ color: "#8da8c8", textDecoration: "none", fontSize: 13 }}>← Back to Workspace</a>
         <div style={{ marginTop: 30, display: "flex", justifyContent: "space-between", gap: 20, alignItems: "end", flexWrap: "wrap" }}>
           <div>
-            <div style={{ color: "#54a8ff", letterSpacing: 3, fontSize: 11, fontWeight: 700 }}>BLINK PLATFORM OPERATIONS</div>
-            <h1 style={{ fontSize: "clamp(32px,5vw,52px)", margin: "12px 0 8px", letterSpacing: -1.5 }}>System Check<span style={{ color: "#54a8ff" }}>.</span></h1>
-            <p style={{ color: "#9aadc4", maxWidth: 620, lineHeight: 1.7, margin: 0 }}>Satu pemeriksaan untuk 10 modul BLINK, koneksi database, penyimpanan, dan kesiapan layanan eksternal. Pemeriksaan ini hanya membaca status—tidak membuat transaksi atau mengubah data.</p>
+            <div style={{ color: "#54a8ff", letterSpacing: 3, fontSize: 11, fontWeight: 700 }}>BLIN9 DEVELOPER OPERATIONS</div>
+            <h1 style={{ fontSize: "clamp(32px,5vw,52px)", margin: "12px 0 8px", letterSpacing: -1.5 }}>Developer Console<span style={{ color: "#54a8ff" }}>.</span></h1>
+            <p style={{ color: "#9aadc4", maxWidth: 620, lineHeight: 1.7, margin: 0 }}>Satu pemeriksaan untuk 10 modul BLIN9, koneksi database, penyimpanan, dan kesiapan layanan eksternal. Pemeriksaan ini hanya membaca status—tidak membuat transaksi atau mengubah data.</p>
           </div>
           <button onClick={runCheck} disabled={loading} style={{ border: 0, borderRadius: 12, padding: "14px 22px", background: loading ? "#29405b" : "#347ff0", color: "white", fontWeight: 700, cursor: loading ? "wait" : "pointer", minWidth: 170 }}>
             {loading ? "Checking all modules…" : "▶ Run Full Check"}
@@ -113,7 +113,7 @@ export default function SystemCheckDashboard() {
           </div>
         </> : <div style={{ marginTop: 30, border: "1px dashed #35506e", borderRadius: 16, padding: "36px 22px", textAlign: "center", color: "#9aadc4" }}>
           <div style={{ fontSize: 30, marginBottom: 10 }}>◎</div>
-          <strong style={{ color: "#e8f1ff" }}>Ready to inspect BLINK</strong>
+          <strong style={{ color: "#e8f1ff" }}>Ready to inspect BLIN9</strong>
           <p style={{ margin: "8px 0 0", fontSize: 13 }}>Tekan Run Full Check untuk memeriksa semua modul sekaligus.</p>
         </div>}
         <p style={{ color: "#657d98", fontSize: 11, lineHeight: 1.6, marginTop: 24 }}>Status READY berarti pemeriksaan dasar lulus, bukan jaminan seluruh alur pengguna telah diuji. Integrasi provider eksternal memerlukan kredensial dan akun resmi sebelum dapat dinyatakan aktif.</p>

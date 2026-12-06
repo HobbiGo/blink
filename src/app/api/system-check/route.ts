@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { isDeveloperConsoleUser } from "@/lib/system-check-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,6 +35,9 @@ function envCheck(id: string, label: string, names: string[], required: boolean)
 export async function GET(request: NextRequest) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!isDeveloperConsoleUser(session.user.email)) {
+    return NextResponse.json({ error: "Developer access required." }, { status: 403 });
+  }
 
   const platform: Check[] = [];
   let dbReady = false;

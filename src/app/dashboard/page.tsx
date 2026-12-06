@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { GlobalLanguageText, GlobalLanguageSwitcher } from "@/components/GlobalLanguageProvider";
 import { db } from "@/lib/db";
+import { isDeveloperConsoleUser } from "@/lib/system-check-access";
 
 export const runtime = "nodejs";
 
@@ -26,6 +27,7 @@ export default async function DashboardPage() {
   const userName = session.user.name || "BLINK Member";
   const userEmail = session.user.email || "";
   const initial = userName.trim().charAt(0).toUpperCase() || "B";
+  const canAccessDeveloperConsole = isDeveloperConsoleUser(userEmail);
 
   let sidebarCampaigns: Array<{
     id: string; headline: string; body: string; destination_url: string | null;
@@ -74,9 +76,11 @@ export default async function DashboardPage() {
             <Link href="/dashboard" className="workspace-nav-link active">
               <span>⌂</span> <GlobalLanguageText k="dashboard" fallback="Overview" />
             </Link>
-            <Link href="/system-check" className="workspace-nav-link">
-              <span>◎</span> <GlobalLanguageText k="systemCheck" fallback="System Check" />
-            </Link>
+            {canAccessDeveloperConsole && (
+              <Link href="/system-check" className="workspace-nav-link">
+                <span>⚙</span> Developer Console
+              </Link>
+            )}
             <Link href="/feed" className="workspace-nav-link">
               <span>◈</span> <GlobalLanguageText k="feed" fallback="BLINK Business Feed" />
             </Link>
