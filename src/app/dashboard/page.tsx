@@ -68,6 +68,9 @@ export default async function DashboardPage() {
             <Link href="/account" className="workspace-nav-link">
               <span>◎</span> Personal Account
             </Link>
+            <Link href="/settings" className="workspace-nav-link">
+              <span>⚙</span> <GlobalLanguageText k="accountSettings" fallback="Settings" />
+            </Link>
             <Link href="/companies" className="workspace-nav-link">
               <span>▦</span> Company Accounts
             </Link>
