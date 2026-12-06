@@ -27,6 +27,19 @@ async function isMember(conversationId: string, userId: number) {
      JOIN blink_conversations c ON c.id=cm.conversation_id
      WHERE cm.conversation_id=$1 AND cm.user_id=$2
        AND (
+         c.conversation_type<>'direct'
+         OR EXISTS (
+           SELECT 1
+           FROM blink_conversation_members other_member
+           JOIN user_connections accepted_connection
+             ON accepted_connection.status='accepted'
+            AND accepted_connection.user_low_id=LEAST(other_member.user_id,$2)
+            AND accepted_connection.user_high_id=GREATEST(other_member.user_id,$2)
+           WHERE other_member.conversation_id=c.id
+             AND other_member.user_id<>$2
+         )
+       )
+       AND (
          c.conversation_type<>'company'
          OR EXISTS (
            SELECT 1 FROM company_members active_member
@@ -347,8 +360,12 @@ export async function POST(request: NextRequest) {
          LIMIT 1`,
         [userId,targetId],
       );
-      const visible = target.rows[0].visibility === "public" || Boolean(acceptedConnection.rows[0]);
-      if (!visible) return NextResponse.json({ error: "This profile does not accept new direct conversations." }, { status: 403 });
+      if (!acceptedConnection.rows[0]) {
+        return NextResponse.json(
+          { error: "Send a connection request and wait for acceptance before starting a personal chat." },
+          { status: 403 },
+        );
+      }
       if (await isBlocked(userId,targetId)) return NextResponse.json({ error: "A conversation cannot be started because one account has blocked the other." }, { status: 403 });
 
       const directKey = [userId,targetId].sort((a,b) => a-b).join(":");
@@ -479,17 +496,15 @@ export async function POST(request: NextRequest) {
       if (targetIds.includes(userId)) return NextResponse.json({ error: "Do not include your own username in the member list." },{status:400});
 
       for (const row of targets.rows) {
-        if (row.visibility === "private") {
-          return NextResponse.json({ error: "A private profile cannot be added to a group without their permission." },{status:403});
-        }
-        if (row.visibility === "connections" && !(await db.query(
+        if (!(await db.query(
           `SELECT 1 FROM user_connections
            WHERE status='accepted'
-             AND ((requester_id=$1 AND recipient_id=$2) OR (recipient_id=$1 AND requester_id=$2))
+             AND user_low_id=LEAST($1,$2)
+             AND user_high_id=GREATEST($1,$2)
            LIMIT 1`,
           [userId,row.user_id],
         )).rows[0]) {
-          return NextResponse.json({ error: "Group members must be public profiles or accepted connections." },{status:403});
+          return NextResponse.json({ error: "Group members must accept a connection request before being added." },{status:403});
         }
         if (await isBlocked(userId,Number(row.user_id))) {
           return NextResponse.json({ error: "A blocked account cannot be added to this group." },{status:403});

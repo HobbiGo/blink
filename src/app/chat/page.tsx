@@ -449,7 +449,7 @@ export default function ChatPage() {
       {error && <p role="alert" className="mt-4 text-sm text-rose-300">{error}</p>}
       {notice && <p role="status" className="mt-4 text-sm text-emerald-300">{notice}</p>}
       <section className="module-panel mt-5">
-        <p className="text-xs leading-6 text-slate-500">Chat currently refreshes conversations every few seconds. Media attachments, full group administration, and push-based realtime delivery are being added in later steps.</p>
+        <p className="text-xs leading-6 text-slate-500">Personal chats are available after a connection request is accepted. Group conversations are limited to your accepted connections. Circle, Hub, and company workspaces follow their own membership permissions.</p>
       </section>
     </main>
   );
