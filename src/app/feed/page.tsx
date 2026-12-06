@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useState,
+  useRef,
 } from "react";
 import Link from "next/link";
 import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
@@ -147,6 +148,54 @@ function getInitials(value: string) {
       .map((part) => part[0])
       .join("")
       .toUpperCase() || "BL"
+  );
+}
+
+
+function FeedVideo({ src }: { src: string }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    video.muted = true;
+    if (typeof IntersectionObserver === "undefined") {
+      void video.play().catch(() => undefined);
+      return () => video.pause();
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+            void video.play().catch(() => undefined);
+          } else {
+            video.pause();
+          }
+        }
+      },
+      { threshold: [0, 0.5, 1], rootMargin: "160px 0px" }
+    );
+
+    observer.observe(video);
+    return () => {
+      observer.disconnect();
+      video.pause();
+    };
+  }, [src]);
+
+  return (
+    <video
+      ref={videoRef}
+      src={src}
+      controls
+      muted
+      loop
+      playsInline
+      preload="none"
+      className="max-h-[620px] w-full bg-black object-cover sm:rounded-xl"
+    />
   );
 }
 
@@ -1192,7 +1241,7 @@ export default function FeedPage() {
                     </span>
                   </div>
                   {campaign.creative_type === "video" ? (
-                    <video src={campaign.creative_url} controls playsInline preload="metadata" className="max-h-[360px] w-full bg-black object-contain" />
+                    <video src={campaign.creative_url} controls playsInline preload="none" className="max-h-[360px] w-full bg-black object-contain" />
                   ) : (
                     <img src={campaign.creative_url} alt={campaign.headline} loading="lazy" className="max-h-[360px] w-full bg-black object-contain" />
                   )}
@@ -1248,6 +1297,7 @@ export default function FeedPage() {
                     id={`post-${post.id}`}
                     key={post.id}
                     className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422] transition hover:border-blue-400/20"
+                    style={{ contentVisibility: "auto", containIntrinsicSize: "1px 720px" }}
                   >
                     <div className="p-4 sm:p-5">
                       {/* POST AUTHOR */}
@@ -1312,7 +1362,7 @@ export default function FeedPage() {
                           {post.media.map((media) => (
                             <div key={media.id} className="overflow-hidden rounded-xl border border-white/10 bg-black/20">
                               {media.type === "video" ? (
-                                <video src={media.url} controls autoPlay muted loop playsInline preload="metadata" className="max-h-[620px] w-full bg-black object-cover sm:rounded-xl" />
+                                <FeedVideo src={media.url} />
                               ) : (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={media.url} alt="BLIN9 Feed attachment" loading="lazy" className="max-h-[420px] w-full object-contain" />
