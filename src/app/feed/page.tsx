@@ -182,6 +182,7 @@ export default function FeedPage() {
   const [includeCompanySpace, setIncludeCompanySpace] = useState(false);
   const [guidelinesAccepted, setGuidelinesAccepted] =
     useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [publishing, setPublishing] = useState(false);
@@ -227,6 +228,12 @@ export default function FeedPage() {
     setPosts(Array.isArray(data.posts) ? data.posts : []);
     setSponsoredCampaigns(Array.isArray(data.sponsoredCampaigns) ? data.sponsoredCampaigns : []);
   }, [router, searchQuery]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("create") === "1") {
+      setComposerOpen(true);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -773,6 +780,10 @@ export default function FeedPage() {
               Dashboard
             </Link>
 
+            <button type="button" onClick={() => setComposerOpen(true)} className="hidden rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 sm:inline-flex">
+              + Create
+            </button>
+
             <Link
               href="/account"
               className="grid h-9 w-9 place-items-center rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200"
@@ -890,8 +901,17 @@ export default function FeedPage() {
             </div>
           )}
 
-          {/* CREATE POST */}
-          <section className="mb-6 rounded-2xl border border-white/10 bg-[#0c1422] p-4 shadow-xl shadow-black/10 sm:p-5">
+          {/* POST COMPOSER — opened from the floating create action */}
+          {composerOpen && (
+            <div className="fixed inset-0 z-[1300] flex items-end justify-center bg-[#020611]/80 p-0 backdrop-blur-md sm:items-center sm:p-5" onClick={() => !publishing && setComposerOpen(false)}>
+              <section role="dialog" aria-modal="true" aria-labelledby="create-post-title" className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0b1728] p-5 shadow-2xl shadow-black/60 sm:rounded-3xl sm:p-7" onClick={(event) => event.stopPropagation()}>
+                <div className="mb-5 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[10px] font-extrabold tracking-[0.24em] text-cyan-300">BLIN9 CREATOR STUDIO</p>
+                    <h2 id="create-post-title" className="mt-1 text-xl font-bold text-white">Create a post</h2>
+                  </div>
+                  <button type="button" disabled={publishing} onClick={() => setComposerOpen(false)} aria-label="Close create post" className="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-xl text-slate-300 hover:bg-white/10 disabled:opacity-40">×</button>
+                </div>
             <div className="mb-4 flex items-center gap-3">
               <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-blue-400/30 bg-blue-500/15 font-bold text-blue-200">
                 {getInitials(publisherName)}
@@ -1120,7 +1140,9 @@ export default function FeedPage() {
                 </button>
               </div>
             </form>
-          </section>
+              </section>
+            </div>
+          )}
 
           {/* FEED HEADER */}
           <div className="mb-4 flex items-center justify-between">
@@ -1525,17 +1547,15 @@ export default function FeedPage() {
 
           <button
             type="button"
-            onClick={() =>
-              document
-                .querySelector("textarea")
-                ?.scrollIntoView({
-                  behavior: "smooth",
-                  block: "center",
-                })
-            }
-            className="flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] text-slate-400"
+            onClick={() => {
+              setError("");
+              setMessage("");
+              setComposerOpen(true);
+            }}
+            aria-label="Create a post"
+            className="flex flex-col items-center gap-1 rounded-xl py-1 text-[10px] font-semibold text-slate-200"
           >
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-blue-600 text-lg text-white">
+            <span className="grid h-9 w-9 place-items-center rounded-2xl border border-blue-300/30 bg-gradient-to-br from-blue-500 to-cyan-400 text-2xl text-white shadow-lg shadow-blue-950/50">
               +
             </span>
             Create
