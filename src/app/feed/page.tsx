@@ -1289,7 +1289,7 @@ export default function FeedPage() {
                           {post.media.map((media) => (
                             <div key={media.id} className="overflow-hidden rounded-xl border border-white/10 bg-black/20">
                               {media.type === "video" ? (
-                                <video src={media.url} controls playsInline preload="metadata" className="max-h-[420px] w-full bg-black object-contain" />
+                                <video src={media.url} controls autoPlay muted loop playsInline preload="metadata" className="max-h-[620px] w-full bg-black object-cover sm:rounded-xl" />
                               ) : (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={media.url} alt="BLIN9 Feed attachment" loading="lazy" className="max-h-[420px] w-full object-contain" />
