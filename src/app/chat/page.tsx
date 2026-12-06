@@ -320,18 +320,32 @@ export default function ChatPage() {
             <button type="button" className="module-chip mt-3 w-full" disabled={busy} onClick={() => void createCompanyConversation()}>
               Open company conversation
             </button>
+            <div className="my-4 border-t border-white/10" />
+            <form onSubmit={(event) => void createBusinessConversation(event)} className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">External Business Chat</p>
+              <input aria-label="External Company BLIN9 ID" placeholder="External Company ID · BLIN9-C-…" value={externalCompanyId} onChange={(event) => setExternalCompanyId(event.target.value.toUpperCase())} minLength={20} maxLength={20} required />
+              <button className="w-full" disabled={busy || !externalCompanyId.trim()}>Open company-to-company chat</button>
+              <p className="text-xs text-slate-500">Requires an active Owner/Admin role in your company. Only active company Owners/Admins are included.</p>
+            </form>
           </section>
 
           <section className="module-panel">
             <div className="module-toolbar">
-              <h2>Conversations</h2>
+              <h2>Unified Inbox</h2>
               <span className="module-chip">{conversations.length}</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(["all","personal","group","business","circle","hub"] as const).map((filter) => (
+                <button key={filter} type="button" onClick={() => setInboxFilter(filter)} aria-pressed={inboxFilter === filter} className="module-chip">
+                  {filter === "all" ? "All" : filter === "personal" ? "Personal" : filter[0].toUpperCase() + filter.slice(1)}
+                </button>
+              ))}
             </div>
             {loading ? <p>Loading conversations…</p> : conversations.length === 0 ? (
               <p>No conversations yet. Start with a BLIN9 username.</p>
             ) : (
               <div className="space-y-2">
-                {conversations.map((conversation) => (
+                {conversations.filter((conversation) => inboxFilter === "all" || (inboxFilter === "personal" && conversation.conversation_type === "direct") || (inboxFilter === "group" && conversation.conversation_type === "group" && !conversation.circle_id && !conversation.hub_id) || (inboxFilter === "business" && (conversation.conversation_type === "business" || conversation.conversation_type === "company")) || (inboxFilter === "circle" && Boolean(conversation.circle_id)) || (inboxFilter === "hub" && Boolean(conversation.hub_id))).map((conversation) => (
                   <button
                     type="button"
                     key={conversation.id}
