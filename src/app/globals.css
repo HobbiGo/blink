@@ -2519,3 +2519,96 @@ body:has(.workspace-page) { overflow-x: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .workspace-destination, .workspace-nav-link, .workspace-top-link { transition: none; }
 }
+
+
+/* BLIN9 visual redesign — Feed-first workspace, communication-first actions */
+.blin9-dashboard-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1.15fr) minmax(280px,.85fr);
+  align-items: center;
+  gap: clamp(22px,4vw,54px);
+  min-height: 360px;
+  padding: clamp(28px,4vw,54px);
+  overflow: hidden;
+  border: 1px solid rgba(100,170,255,.28);
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse at 82% 15%,rgba(21,124,255,.28),transparent 34%),
+    radial-gradient(ellipse at 10% 100%,rgba(31,92,194,.16),transparent 40%),
+    linear-gradient(130deg,#0b1d34 0%,#071426 58%,#06101e 100%);
+  box-shadow: 0 28px 80px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.06);
+}
+.blin9-dashboard-hero:after {
+  content:"";
+  position:absolute;
+  width:430px;height:430px;right:14%;top:-58%;
+  border:1px solid rgba(93,170,255,.13);border-radius:50%;
+  box-shadow:0 0 0 38px rgba(93,170,255,.035),0 0 0 86px rgba(93,170,255,.025);
+  pointer-events:none;
+}
+.blin9-dashboard-hero .workspace-welcome-content { position:relative;z-index:2;max-width:640px; }
+.blin9-dashboard-hero .workspace-greeting { color:#76baff;letter-spacing:2.4px;font-weight:800; }
+.blin9-dashboard-hero h1 { font-size:clamp(34px,4vw,56px);letter-spacing:-2px;line-height:1.05; }
+.blin9-dashboard-hero .workspace-welcome-copy { max-width:530px;color:#b8cbe2;font-size:14px;line-height:1.85; }
+.blin9-dashboard-hero .workspace-primary-action {
+  border:1px solid rgba(123,190,255,.5);
+  background:linear-gradient(110deg,#1677e8,#1552b5);
+  box-shadow:0 10px 28px rgba(20,104,220,.27);
+}
+.blin9-communication-cards { position:relative;z-index:2;display:grid;gap:13px; }
+.blin9-communication-card {
+  display:grid;grid-template-columns:48px 1fr;column-gap:13px;align-items:center;
+  min-height:116px;padding:17px 19px;border:1px solid rgba(139,186,245,.22);
+  border-radius:19px;background:linear-gradient(120deg,rgba(17,43,73,.92),rgba(8,22,40,.9));
+  box-shadow:0 14px 36px rgba(0,0,0,.18);transition:transform .2s,border-color .2s,background .2s;
+}
+.blin9-communication-card:hover { transform:translateY(-3px);border-color:rgba(92,176,255,.6);background:linear-gradient(120deg,rgba(22,59,99,.96),rgba(8,25,47,.96)); }
+.blin9-communication-icon { grid-row:1 / span 3;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:rgba(50,135,235,.16);color:#9bd1ff;font-size:23px; }
+.blin9-communication-card.meet .blin9-communication-icon { background:rgba(27,190,205,.13);color:#8cecf0; }
+.blin9-communication-label { color:#78a9d9;font-size:8px;font-weight:850;letter-spacing:1.8px; }
+.blin9-communication-card strong { color:#f0f7ff;font-size:22px;line-height:1.15; }
+.blin9-communication-card small { color:#9fb4ce;font-size:10px; }
+.blin9-communication-card b { grid-column:2;color:#8fcaff;font-size:10px;margin-top:5px; }
+.workspace-section { margin-top:36px; }
+.workspace-section-heading { margin-bottom:17px; }
+.workspace-section-heading h2 { letter-spacing:-.7px; }
+.workspace-destination-grid { gap:15px; }
+.workspace-destination {
+  position:relative;min-height:245px;padding:22px;border-radius:19px;
+  background:linear-gradient(145deg,rgba(16,35,59,.97),rgba(6,16,30,.98));
+}
+.workspace-destination-icon { width:45px;height:45px;border-radius:14px;display:grid;place-items:center;background:rgba(48,127,221,.16);color:#a8d6ff;font-size:22px; }
+.workspace-destination h3 { color:#eff7ff;font-size:19px;letter-spacing:-.35px; }
+.workspace-destination-description { color:#9fb3ca;line-height:1.7; }
+.workspace-destination-open { color:#86c3ff;font-weight:750; }
+.workspace-account-strip { border:1px solid rgba(117,167,228,.16);border-radius:18px;background:rgba(11,25,43,.8); }
+.workspace-footer { border-top-color:rgba(120,163,218,.13); }
+@media(max-width:900px) {
+  .blin9-dashboard-hero { grid-template-columns:1fr;min-height:0;padding:30px; }
+  .blin9-communication-cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .blin9-communication-card { grid-template-columns:40px 1fr;padding:14px; }
+  .blin9-communication-icon { width:38px;height:38px; }
+}
+@media(max-width:600px) {
+  .blin9-dashboard-hero { gap:22px;padding:23px 18px 34px;border-radius:21px; }
+  .blin9-dashboard-hero h1 { font-size:34px;letter-spacing:-1.3px; }
+  .blin9-dashboard-hero .workspace-welcome-copy { font-size:12px; }
+  .blin9-dashboard-hero .workspace-welcome-actions { display:flex;flex-wrap:wrap;gap:9px; }
+  .blin9-communication-cards { grid-template-columns:1fr 1fr;gap:8px; }
+  .blin9-communication-card { grid-template-columns:1fr;gap:7px;min-height:150px;padding:13px;border-radius:15px; }
+  .blin9-communication-icon { grid-row:auto;width:36px;height:36px;font-size:18px; }
+  .blin9-communication-card strong { font-size:19px; }
+  .blin9-communication-card small { min-height:28px;font-size:9px;line-height:1.5; }
+  .blin9-communication-card b { grid-column:1;font-size:9px; }
+  .workspace-section { margin-top:27px; }
+  .workspace-destination-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .workspace-destination { min-height:220px;padding:14px; }
+  .workspace-destination h3 { font-size:15px; }
+  .workspace-destination-description { font-size:10px; }
+}
+@media(max-width:370px) {
+  .blin9-communication-cards { grid-template-columns:1fr; }
+  .blin9-communication-card { grid-template-columns:42px 1fr;min-height:112px; }
+  .blin9-communication-icon { grid-row:1 / span 3; }
+}
