@@ -373,7 +373,7 @@ export default function HubPage() {
   return (
     <main className="module-page">
       <header className="module-page-header">
-        <nav className="module-toolbar"><a href="/dashboard">← Workspace</a><a href="/connect">Connect</a><a href="/circle">Circle</a></nav>
+        <nav className="module-toolbar"><a href="/dashboard">← Workspace</a><a href="/connect">Connect</a><a href="/circle">Circle</a><a href="/meet">◉ Meet</a></nav>
         <span>BLIN9 COLLABORATION WORKSPACE</span>
         <h1>{t("hub")}<span>.</span></h1>
         <p>Organize teams, projects, and tasks in one shared workspace.</p>
