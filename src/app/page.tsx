@@ -22,9 +22,9 @@ export default async function Home() {
   return (
     <main>
       <header className="site-header">
-        <a href="#home" className="brand" aria-label="BLINK Home">
+        <a href="#home" className="brand" aria-label="BLIN9 Home">
           <span className="brand-symbol">◇</span>
-          <span>BLINK<span className="brand-dot">.</span></span>
+          <span>BLIN9<span className="brand-dot">.</span></span>
         </a>
         <nav className="main-nav" aria-label="Main navigation">
           <a href="#home"><GlobalLanguageText k="home" fallback="Home" /></a><a href="#ecosystem"><GlobalLanguageText k="ecosystem" fallback="Ecosystem" /></a><a href="#translation"><GlobalLanguageText k="globalNetwork" fallback="Global Network" /></a><a href="#about"><GlobalLanguageText k="about" fallback="About" /></a>
@@ -47,12 +47,12 @@ export default async function Home() {
           </summary>
           <nav className="mobile-menu-panel" aria-label="Mobile navigation">
             <div className="mobile-menu-heading">
-              <span>EXPLORE BLINK</span><span className="mobile-menu-live"><i /> GLOBAL ECOSYSTEM</span>
+              <span>EXPLORE BLIN9</span><span className="mobile-menu-live"><i /> GLOBAL ECOSYSTEM</span>
             </div>
             <a href="#home"><span>01</span> Home <b>↗</b></a>
             <a href="#ecosystem"><span>02</span> Ecosystem <b>↗</b></a>
             <a href="#translation"><span>03</span> Global Network <b>↗</b></a>
-            <a href="#about"><span>04</span> About BLINK <b>↗</b></a>
+            <a href="#about"><span>04</span> About BLIN9 <b>↗</b></a>
             <div className="mobile-menu-actions">
               {isLoggedIn ? (
                 <>
@@ -77,12 +77,12 @@ export default async function Home() {
           <h1>Connect people.<br /><span>Unlock opportunities.</span></h1>
           <p className="hero-description">A global social and business ecosystem where people, communities, professionals, and companies discover one another, build relationships, collaborate, and grow beyond boundaries with BLIN9.</p>
           <div className="hero-buttons">
-            {isLoggedIn ? <a href="/feed" className="primary-button">Enter BLINK <span>↗</span></a> : <><a href="/register" className="primary-button">Get Started <span>↗</span></a><a href="#ecosystem" className="secondary-button">Explore Ecosystem <span>↓</span></a></>}
+            {isLoggedIn ? <a href="/feed" className="primary-button">Enter BLIN9 <span>↗</span></a> : <><a href="/register" className="primary-button">Get Started <span>↗</span></a><a href="#ecosystem" className="secondary-button">Explore Ecosystem <span>↓</span></a></>}
           </div>
           <div className="hero-caption"><span className="caption-line" /> CONNECT BEYOND BOUNDARIES</div>
           <div className="hero-proof"><span className="hero-proof-mark">✦</span><span><strong>One destination.</strong> Ten connected experiences.</span></div>
         </div>
-        <div className="hero-visual" aria-label="A glowing digital globe representing the BLINK global business network">
+        <div className="hero-visual" aria-label="A glowing digital globe representing the BLIN9 global business network">
           <div className="visual-grid" />
           <div className="hero-visual-halo" />
           <div className="globe-orbit globe-orbit-a" />
@@ -96,7 +96,7 @@ export default async function Home() {
           </div>
           <div className="globe-brand">
             <span className="globe-brand-mark">◇</span>
-            <strong>BLINK</strong>
+            <strong>BLIN9</strong>
             <small>GLOBAL BUSINESS NETWORK</small>
           </div>
           <div className="globe-node globe-node-one"><span>✦</span></div>
@@ -110,13 +110,13 @@ export default async function Home() {
         <a className="hero-scroll-cue" href="#ecosystem" aria-label="Scroll to explore the ecosystem"><span /> SCROLL TO EXPLORE</a>
       </section>
 
-      <section className="trust-strip" aria-label="BLINK ecosystem highlights">
+      <section className="trust-strip" aria-label="BLIN9 ecosystem highlights">
         <div><strong>ONE</strong><span>CONNECTED ECOSYSTEM</span></div><div><strong>GLOBAL</strong><span>BUSINESS NETWORK</span></div><div><strong>INTEGRATED</strong><span>DIGITAL EXPERIENCE</span></div>
       </section>
 
       <section className="ecosystem-section" id="ecosystem">
         <div className="section-heading">
-          <div><div className="section-label">THE BLINK ECOSYSTEM</div><h2>Everything works.<br /><span>Better together.</span></h2></div>
+          <div><div className="section-label">THE BLIN9 ECOSYSTEM</div><h2>Everything works.<br /><span>Better together.</span></h2></div>
           <p>A connected ecosystem designed to help people and communities build relationships first, then collaborate, discover opportunities, and grow businesses together.</p>
         </div>
         <div className="module-grid">
@@ -131,16 +131,16 @@ export default async function Home() {
       </section>
 
       <section className="translation-section" id="translation">
-        <div className="translation-visual"><div className="translation-orbit"><span>EN</span><span>ID</span><span>中文</span><span>ES</span><span>FR</span><span>AR</span></div><div className="translation-center"><span>文</span><strong>BLINK</strong><small>GLOBAL LANGUAGE</small></div></div>
-        <div className="translation-content"><div className="section-label">WITHOUT LANGUAGE BARRIERS</div><h2>Speak globally.<br /><span>Connect naturally.</span></h2><p>A centralized translation experience designed to help people and businesses communicate across languages throughout the BLINK ecosystem.</p><div className="translation-tags"><span>Messages</span><span>Business Content</span><span>Documents</span></div></div>
+        <div className="translation-visual"><div className="translation-orbit"><span>EN</span><span>ID</span><span>中文</span><span>ES</span><span>FR</span><span>AR</span></div><div className="translation-center"><span>文</span><strong>BLIN9</strong><small>GLOBAL LANGUAGE</small></div></div>
+        <div className="translation-content"><div className="section-label">WITHOUT LANGUAGE BARRIERS</div><h2>Speak globally.<br /><span>Connect naturally.</span></h2><p>A centralized translation experience designed to help people and businesses communicate across languages throughout the BLIN9 ecosystem.</p><div className="translation-tags"><span>Messages</span><span>Business Content</span><span>Documents</span></div></div>
       </section>
 
       <section className="vision-section" id="about">
         <div className="vision-label">A NEW WAY TO CONNECT</div><h2>Not just another platform.<br /><span>A world of connections.</span></h2><p>BLIN9 brings people, communities, professional networks, collaboration, and business opportunities into one connected global environment.</p><a href="#home" className="primary-button">Back to top ↑</a>
       </section>
       <footer className="site-footer">
-        <a href="#home" className="brand"><span className="brand-symbol">◇</span><span>BLINK<span className="brand-dot">.</span></span></a>
-        <span>© 2026 BLINK. Building a connected business world.</span><span>CONNECT BEYOND BOUNDARIES.</span>
+        <a href="#home" className="brand"><span className="brand-symbol">◇</span><span>BLIN9<span className="brand-dot">.</span></span></a>
+        <span>© 2026 BLIN9. Building a connected business world.</span><span>CONNECT BEYOND BOUNDARIES.</span>
       </footer>
     </main>
   );
