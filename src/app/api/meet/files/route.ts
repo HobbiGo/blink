@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
   if (!validId(meetingId)) return NextResponse.json({ error: "Invalid meeting ID." }, { status: 400 });
   if (!(await activeParticipant(meetingId, userId))) return NextResponse.json({ error: "Active meeting participant required." }, { status: 403 });
   try {
-    const [files, presentation, available] = await Promise.all([
+    const [files, presentation] = await Promise.all([
       db.query(
         `SELECT mf.media_id, ma.original_filename, ma.mime_type, ma.media_type, ma.size_bytes,
                 p.display_name AS added_by_name, mf.created_at AS added_at
@@ -53,32 +53,10 @@ export async function GET(request: NextRequest) {
          FROM blink_meetings WHERE id=$1 AND status='active'`,
         [meetingId],
       ),
-      db.query(
-        `SELECT DISTINCT ma.id AS media_id, ma.original_filename, ma.mime_type, ma.media_type, ma.size_bytes
-         FROM media_assets ma
-         WHERE ma.media_type IN ('image','video')
-           AND (
-             (ma.user_id=$1 AND ma.category IN ('feed','product'))
-             OR (ma.category='feed' AND EXISTS (
-               SELECT 1 FROM feed_post_media fpm JOIN feed_posts fp ON fp.id=fpm.post_id
-               JOIN feed_post_destinations fd ON fd.post_id=fp.id
-               WHERE fpm.media_id=ma.id AND fp.status='published'
-                 AND fp.moderation_status='approved' AND fd.destination_type='public'
-             ))
-             OR (ma.category='product' AND EXISTS (
-               SELECT 1 FROM blink_product_media bpm JOIN blink_products bp ON bp.id=bpm.product_id
-               WHERE bpm.media_id=ma.id AND bp.status='published'
-                 AND (bp.listing_expires_at IS NULL OR bp.listing_expires_at>NOW())
-             ))
-           )
-         ORDER BY ma.original_filename LIMIT 100`,
-        [userId],
-      ),
     ]);
     return NextResponse.json({
       files: files.rows,
       presentation: presentation.rows[0] || null,
-      available: available.rows,
     });
   } catch (error) {
     console.error("GET /api/meet/files:", error);
