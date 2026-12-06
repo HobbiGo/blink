@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 export const BLIN9_LANGUAGES = [
   { code: "en", label: "English", native: "English", flag: "🇬🇧" },
@@ -240,10 +240,28 @@ export function useGlobalLanguage() {
 export function GlobalLanguageSwitcher({ placement = "global" }: { placement?: "global" | "inline" }) {
   const { language, setLanguage, languages, t } = useGlobalLanguage();
   const [open, setOpen] = useState(false);
+  const controlRef = useRef<HTMLDivElement>(null);
   const current = languages.find((item) => item.code === language) || languages[1];
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !controlRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
 
   return (
     <div
+      ref={controlRef}
       className="blin9-language-control"
       data-placement={placement}
       style={{
@@ -295,7 +313,7 @@ export function GlobalLanguageSwitcher({ placement = "global" }: { placement?: "
             position: "absolute",
             top: "calc(100% + 8px)",
             right: 0,
-            width: 224,
+            width: "min(248px, calc(100vw - 20px))",
             maxHeight: "min(70vh, 420px)",
             overflowY: "auto",
             padding: 7,
@@ -330,8 +348,8 @@ export function GlobalLanguageSwitcher({ placement = "global" }: { placement?: "
                 fontSize: 12,
               }}
             >
-              <span aria-hidden="true" style={{ fontSize: 17 }}>{item.flag}</span>
-              <span style={{ flex: 1 }}>{item.native}</span>
+              <span aria-hidden="true" style={{ fontSize: 18, width: 24, textAlign: "center" }}>{item.flag}</span>
+              <span style={{ flex: 1, minWidth: 0 }}>{item.native}</span>
               {language === item.code && <span aria-hidden="true" style={{ color: "#8ebaff" }}>✓</span>}
             </button>
           ))}
