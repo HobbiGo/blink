@@ -195,36 +195,84 @@ export function GlobalLanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Blin9Language>("en");
   useEffect(() => {
     let active = true;
+    let localPreference: Blin9Language = "en";
+
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      const cookie = document.cookie.split("; ").find((item) => item.startsWith(COOKIE_KEY + "="))?.split("=")[1];
+      const cookie = document.cookie
+        .split("; ")
+        .find((item) => item.startsWith(COOKIE_KEY + "="))
+        ?.split("=")[1];
       const preferred = saved || (cookie ? decodeURIComponent(cookie) : "");
-      if (preferred && isLanguage(preferred)) setLanguageState(preferred);
-    } catch {}
-    fetch("/api/preferences/language", { credentials:"same-origin", cache:"no-store" })
-      .then(async (response) => response.ok ? response.json() : null)
-      .then((data) => {
-        if (active && typeof data?.language === "string" && isLanguage(data.language)) {
+      if (preferred && isLanguage(preferred)) {
+        localPreference = preferred;
+        setLanguageState(preferred);
+      }
+    } catch {
+      // The account preference endpoint remains the source of truth when available.
+    }
+
+    fetch("/api/preferences/language", {
+      credentials: "same-origin",
+      cache: "no-store",
+    })
+      .then(async (response) => (response.ok ? response.json() : null))
+      .then(async (data) => {
+        if (!active || !data) return;
+
+        if (typeof data.language === "string" && isLanguage(data.language)) {
+          // A saved account preference takes priority over this browser's fallback.
           setLanguageState(data.language);
           try {
             window.localStorage.setItem(STORAGE_KEY, data.language);
             document.cookie = COOKIE_KEY + "=" + encodeURIComponent(data.language) + "; Path=/; Max-Age=31536000; SameSite=Lax; Secure";
           } catch {}
+          return;
         }
-      }).catch(() => undefined);
-    return () => { active = false; };
+
+        // First authenticated visit: migrate the browser's existing choice to the account.
+        if (data.language === null) {
+          const saveResponse = await fetch("/api/preferences/language", {
+            method: "PATCH",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ language: localPreference }),
+          });
+          if (active && saveResponse.ok) {
+            setLanguageState(localPreference);
+          }
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
   }, []);
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
   }, [language]);
   const setLanguage = useCallback((next: Blin9Language) => {
+    // Apply immediately, then persist to the signed-in account in the background.
     setLanguageState(next);
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
       document.cookie = COOKIE_KEY + "=" + encodeURIComponent(next) + "; Path=/; Max-Age=31536000; SameSite=Lax; Secure";
     } catch {}
-    fetch("/api/preferences/language", { method:"PATCH", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({language:next}) }).catch(() => undefined);
+
+    void fetch("/api/preferences/language", {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language: next }),
+    }).then((response) => {
+      if (!response.ok && response.status !== 401) {
+        console.error("BLIN9 could not save the account language preference.");
+      }
+    }).catch(() => {
+      // Keep the browser preference as a fallback when the network is unavailable.
+    });
   }, []);
   const t = useCallback((key: string) => dashboardLabels[language][key] || feedLabels[language][key] || marketLabels[language][key] || dictionaries[language][key] || dashboardLabels.en[key] || feedLabels.en[key] || marketLabels.en[key] || dictionaries.en[key] || key, [language]);
   const value = useMemo(() => ({ language, setLanguage, languages: BLIN9_LANGUAGES, t }), [language, setLanguage, t]);
