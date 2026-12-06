@@ -97,7 +97,7 @@ export default async function DashboardPage() {
           <header className="workspace-topbar">
             <div>
               <p className="workspace-topbar-kicker">GLOBAL BUSINESS ECOSYSTEM</p>
-              <p className="workspace-topbar-title">Your workspace</p>
+              <p className="workspace-topbar-title"><GlobalLanguageText k="yourWorkspace" fallback="Your workspace" /></p>
             </div>
             <div className="workspace-topbar-actions">
               <Link href="/invitations" className="workspace-top-link">Invitations</Link>
@@ -120,15 +120,15 @@ export default async function DashboardPage() {
             <section className="workspace-welcome">
               <div className="workspace-welcome-glow" />
               <div className="workspace-welcome-content">
-                <span className="workspace-pill"><i /> PERSONAL WORKSPACE</span>
-                <p className="workspace-greeting">WELCOME BACK</p>
+                <span className="workspace-pill"><i /> <GlobalLanguageText k="personalWorkspace" fallback="PERSONAL WORKSPACE" /></span>
+                <p className="workspace-greeting"><GlobalLanguageText k="welcomeUpper" fallback="WELCOME BACK" /></p>
                 <h1>{userName}<span>.</span></h1>
                 <p className="workspace-welcome-copy">
-                  Your connections, company identity, and business conversations — all in one connected ecosystem.
+                  <GlobalLanguageText k="welcomeCopy" fallback="Your connections, company identity, and business conversations — all in one connected ecosystem." />
                 </p>
                 <div className="workspace-welcome-actions">
-                  <Link href="/feed" className="workspace-primary-action">Explore Business Feed <span>↗</span></Link>
-                  <Link href="/assistant" className="workspace-secondary-action">Ask BLINK AI</Link>
+                  <Link href="/feed" className="workspace-primary-action"><GlobalLanguageText k="exploreFeed" fallback="Explore Business Feed" /> <span>↗</span></Link>
+                  <Link href="/assistant" className="workspace-secondary-action"><GlobalLanguageText k="askBlin9AI" fallback="Ask BLINK AI" /></Link>
                 </div>
               </div>
               <div className="workspace-welcome-art" aria-hidden="true">
@@ -139,16 +139,16 @@ export default async function DashboardPage() {
                 <span className="workspace-art-node node-b">◎</span>
                 <span className="workspace-art-node node-c">▦</span>
               </div>
-              <div className="workspace-welcome-foot"><span>ONE ACCOUNT</span><b>•</b><span>CONNECTED OPPORTUNITIES</span></div>
+              <div className="workspace-welcome-foot"><span><GlobalLanguageText k="oneAccount" fallback="ONE ACCOUNT" /></span><b>•</b><span><GlobalLanguageText k="connectedOpportunities" fallback="CONNECTED OPPORTUNITIES" /></span></div>
             </section>
 
             <section className="workspace-section">
               <div className="workspace-section-heading">
                 <div>
-                  <p>YOUR BLINK ACCESS</p>
-                  <h2>Workspace shortcuts</h2>
+                  <p><GlobalLanguageText k="yourAccess" fallback="YOUR BLINK ACCESS" /></p>
+                  <h2><GlobalLanguageText k="workspaceShortcuts" fallback="Workspace shortcuts" /></h2>
                 </div>
-                <span>10 MODULE WORKSPACES · ALL ACCESSIBLE</span>
+                <span><GlobalLanguageText k="modulesAccessible" fallback="10 MODULE WORKSPACES · ALL ACCESSIBLE" /></span>
               </div>
 
               <div className="workspace-destination-grid">
@@ -163,7 +163,7 @@ export default async function DashboardPage() {
                       <h3>{item.title}</h3>
                       <p className="workspace-destination-description">{item.description}</p>
                       <span className="workspace-destination-open">
-                        {item.href ? <>Open module <b>↗</b></> : <>In development <b>◌</b></>}
+                        {item.href ? <><GlobalLanguageText k="openModule" fallback="Open module" /> <b>↗</b></> : <>In development <b>◌</b></>}
                       </span>
                     </>
                   );
@@ -182,16 +182,16 @@ export default async function DashboardPage() {
 
             <section className="workspace-account-strip">
               <div>
-                <span className="workspace-account-status"><i /> SESSION ACTIVE</span>
-                <h2>Signed in as {userName}</h2>
-                <p>{userEmail || "Your BLINK account is ready."}</p>
+                <span className="workspace-account-status"><i /> <GlobalLanguageText k="sessionActive" fallback="SESSION ACTIVE" /></span>
+                <h2><GlobalLanguageText k="signedInAs" fallback="Signed in as" /> {userName}</h2>
+                <p>{userEmail || "<GlobalLanguageText k="accountReady" fallback="Your BLINK account is ready." />"}</p>
               </div>
-              <Link href="/account">Account settings <span>↗</span></Link>
+              <Link href="/account"><GlobalLanguageText k="accountSettings" fallback="Account settings" /> <span>↗</span></Link>
             </section>
 
             <footer className="workspace-footer">
               <Link href="/" className="workspace-footer-brand">BLINK<span>.</span></Link>
-              <span>CONNECT BEYOND BOUNDARIES</span>
+              <span><GlobalLanguageText k="connectBeyond" fallback="CONNECT BEYOND BOUNDARIES" /></span>
               <span>© {new Date().getFullYear()} BLINK</span>
             </footer>
           </div>
