@@ -814,8 +814,14 @@ export default function FeedPage() {
           </div>
 
           <div className="blin9-feed-header-actions flex items-center gap-2">
-            <Link href="/chat" aria-label="Chat" title="Chat" className="blin9-feed-icon-link">✉</Link>
-            <Link href="/meet" aria-label="Meet" title="Meet" className="blin9-feed-icon-link">◉</Link>
+            <Link href="/chat" aria-label="Open Chat" title="Chat" className="blin9-feed-communication-link">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>
+              <span>Chat</span>
+            </Link>
+            <Link href="/meet" aria-label="Open Meet" title="Meet" className="blin9-feed-communication-link blin9-feed-meet-link">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
+              <span>Meet</span>
+            </Link>
             <Link href="/dashboard" aria-label="Dashboard" title="Dashboard" className="blin9-feed-icon-link hidden sm:grid">▦</Link>
             <button type="button" onClick={() => setComposerOpen(true)} className="hidden rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 sm:inline-flex">
               + Create
