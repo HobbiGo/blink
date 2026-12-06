@@ -517,26 +517,6 @@ export default function MeetPage() {
     }
   }
 
-  async function attachExistingFile(mediaId: string) {
-    if (!room || fileBusy) return;
-    setFileBusy(true);
-    try {
-      const response = await fetch("/api/meet/files", {
-        method: "POST", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "attach", meetingId: room.id, mediaId }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Unable to attach this file.");
-      await refreshMeetFiles(room.id);
-      setFileNotice("Feed/Market file added to this meeting.");
-    } catch (error) {
-      setFileNotice(error instanceof Error ? error.message : "Unable to attach file.");
-    } finally {
-      setFileBusy(false);
-    }
-  }
-
   async function changePresentationPage(nextPage: number) {
     if (!room || me !== room.hostId || pageBusy || nextPage < 1 || nextPage > 500) return;
     if (presentationSlideCount > 0 && nextPage > presentationSlideCount) return;
