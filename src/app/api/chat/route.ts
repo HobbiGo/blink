@@ -288,6 +288,19 @@ export async function GET(request: NextRequest) {
        ) unread ON TRUE
        WHERE mine.user_id=$1
          AND (
+           c.conversation_type<>'direct'
+           OR EXISTS (
+             SELECT 1
+             FROM blink_conversation_members direct_other
+             JOIN user_connections accepted_connection
+               ON accepted_connection.status='accepted'
+              AND accepted_connection.user_low_id=LEAST(direct_other.user_id,$1)
+              AND accepted_connection.user_high_id=GREATEST(direct_other.user_id,$1)
+             WHERE direct_other.conversation_id=c.id
+               AND direct_other.user_id<>$1
+           )
+         )
+         AND (
            c.conversation_type<>'company'
            OR EXISTS (
              SELECT 1 FROM company_members active_member

@@ -308,7 +308,7 @@ export default function ChatPage() {
           <section className="module-panel">
             <h2>Start a conversation</h2>
             <form onSubmit={(event) => void createDirect(event)} className="space-y-2">
-              <input aria-label="BLINK username" placeholder="BLINK username" value={directUsername} onChange={(event) => setDirectUsername(event.target.value)} minLength={3} maxLength={30} required />
+              <input aria-label="BLIN9 username" placeholder="BLIN9 username" value={directUsername} onChange={(event) => setDirectUsername(event.target.value)} minLength={3} maxLength={30} required />
               <button className="w-full" disabled={busy}>Open direct message</button>
             </form>
             <div className="my-4 border-t border-white/10" />
@@ -328,7 +328,7 @@ export default function ChatPage() {
               <span className="module-chip">{conversations.length}</span>
             </div>
             {loading ? <p>Loading conversations…</p> : conversations.length === 0 ? (
-              <p>No conversations yet. Start with a BLINK username.</p>
+              <p>No conversations yet. Start with a BLIN9 username.</p>
             ) : (
               <div className="space-y-2">
                 {conversations.map((conversation) => (
@@ -446,7 +446,25 @@ export default function ChatPage() {
         </section>
       </div>
 
-      {error && <p role="alert" className="mt-4 text-sm text-rose-300">{error}</p>}
+      {error && (
+        <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-400/20 bg-rose-500/5 p-3 text-sm text-rose-200">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="module-chip"
+            disabled={loading}
+            onClick={() => {
+              setLoading(true);
+              setError("");
+              void loadConversations()
+                .catch((err) => setError(err instanceof Error ? err.message : "Unable to load Chat."))
+                .finally(() => setLoading(false));
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
       {notice && <p role="status" className="mt-4 text-sm text-emerald-300">{notice}</p>}
       <section className="module-panel mt-5">
         <p className="text-xs leading-6 text-slate-500">Personal chats are available after a connection request is accepted. Group conversations are limited to your accepted connections. Circle, Hub, and company workspaces follow their own membership permissions.</p>
