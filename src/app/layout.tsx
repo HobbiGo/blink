@@ -4,8 +4,8 @@ import { GlobalLanguageProvider, GlobalLanguageSwitcher } from "@/components/Glo
 import GlobalQuickAccess from "@/components/GlobalQuickAccess";
 
 export const metadata: Metadata = {
-  title: "BLIN9 — Global Business Ecosystem",
-  description: "Connect businesses, professionals, buyers, suppliers, and communities through one global ecosystem.",
+  title: "BLIN9 — Global Social & Business Ecosystem",
+  description: "Connect people, communities, professionals, and businesses through one global social and business ecosystem.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
