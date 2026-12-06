@@ -301,7 +301,7 @@ export async function GET(request: NextRequest) {
        JOIN blink_conversations c ON c.id=mine.conversation_id
        LEFT JOIN companies co ON co.id=c.company_id
        LEFT JOIN LATERAL (
-         SELECT content FROM blink_messages
+         SELECT content,deleted_at FROM blink_messages
          WHERE conversation_id=c.id
          ORDER BY created_at DESC,id DESC LIMIT 1
        ) last_message ON TRUE
