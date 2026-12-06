@@ -11,6 +11,21 @@ async function viewerId() {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
+export async function GET() {
+  const userId = await viewerId();
+  if (!userId) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  try {
+    const result = await db.query(
+      `SELECT f.target_type, f.created_at, p.public_id, p.full_name AS display_name, p.username, p.avatar_url, p.headline, p.city, p.country, NULL::uuid AS company_id FROM feed_follows f JOIN personal_profiles p ON p.user_id=f.target_user_id WHERE f.follower_user_id=$1 AND f.target_type='personal' UNION ALL SELECT f.target_type, f.created_at, c.public_id, c.company_name AS display_name, c.slug AS username, c.logo_url AS avatar_url, c.industry AS headline, c.city, c.country, c.id AS company_id FROM feed_follows f JOIN companies c ON c.id=f.target_company_id WHERE f.follower_user_id=$1 AND f.target_type='company' ORDER BY created_at DESC LIMIT 200`,
+      [userId],
+    );
+    return NextResponse.json({ success: true, following: result.rows });
+  } catch (error) {
+    console.error("GET /api/follow:", error);
+    return NextResponse.json({ error: "Unable to load followed accounts." }, { status: 500 });
+  }
+}
+
 async function changeFollow(request: NextRequest, follow: boolean) {
   const userId = await viewerId();
   if (!userId) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
