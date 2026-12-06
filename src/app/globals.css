@@ -2353,3 +2353,41 @@ body:has(.workspace-page) .blin9-language-control[data-placement="global"] { dis
 @media (max-width: 900px) {
   .workspace-top-signout { min-height: 34px; padding-inline: 9px; }
 }
+
+
+/* BLIN9 dashboard navigation hierarchy and responsive spacing */
+.workspace-brand-caption { margin-bottom: 24px; }
+.workspace-nav {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(108,151,207,.28) transparent;
+}
+.workspace-nav-group-label {
+  margin: 15px 0 3px 11px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(155,180,215,.09);
+  color: #6f88a7;
+  font-size: 8px;
+  letter-spacing: 1.55px;
+}
+.workspace-nav-group-label:first-of-type { margin-top: 8px; }
+.workspace-topbar-actions { gap: 12px; }
+.workspace-top-link {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .workspace-topbar-actions { gap: 8px; }
+  .workspace-top-link { font-size: 10px; }
+}
+@media (max-width: 760px) {
+  .workspace-topbar { gap: 12px; }
+  .workspace-topbar-actions { gap: 8px; }
+  .workspace-topbar-actions .workspace-top-link { min-height: 30px; }
+  .workspace-top-profile { gap: 6px; }
+  .workspace-profile-name { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
