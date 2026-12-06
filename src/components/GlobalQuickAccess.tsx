@@ -5,10 +5,23 @@ import { usePathname } from "next/navigation";
 
 export default function GlobalQuickAccess() {
   const pathname = usePathname();
-  if (!pathname || pathname === "/" || pathname.startsWith("/login") || pathname.startsWith("/register") || pathname.startsWith("/feed")) return null;
 
-  const showChat = !pathname.startsWith("/chat");
-  const showMeet = !pathname.startsWith("/meet");
+  // Communication pages already provide their own workspace navigation.
+  // Keep floating shortcuts off these pages so they never cover page content.
+  if (
+    !pathname ||
+    pathname === "/" ||
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/register") ||
+    pathname.startsWith("/feed") ||
+    pathname.startsWith("/chat") ||
+    pathname.startsWith("/meet")
+  ) {
+    return null;
+  }
+
+  const showChat = true;
+  const showMeet = true;
 
   return (
     <nav
