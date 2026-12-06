@@ -14,11 +14,18 @@ function validId(value: unknown) {
   return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 async function activeParticipant(meetingId: string, userId: number) {
+  // A request made from inside the room is itself a heartbeat. Refresh it here
+  // so the files panel does not race the first meeting poll or fail after tab sleep.
   const result = await db.query(
-    `SELECT p.is_host FROM blink_meet_participants p
-     JOIN blink_meetings m ON m.id=p.meeting_id
-     WHERE p.meeting_id=$1 AND p.user_id=$2 AND p.left_at IS NULL
-       AND p.last_seen_at > NOW() - INTERVAL '45 seconds' AND m.status='active'`,
+    `UPDATE blink_meet_participants p
+     SET last_seen_at = NOW()
+     FROM blink_meetings m
+     WHERE p.meeting_id = $1
+       AND p.user_id = $2
+       AND p.left_at IS NULL
+       AND m.id = p.meeting_id
+       AND m.status = 'active'
+     RETURNING p.is_host`,
     [meetingId, userId],
   );
   return result.rows[0] || null;
