@@ -34,14 +34,6 @@ type MeetFile = {
   added_at: string;
 };
 
-type AvailableMeetFile = {
-  media_id: string;
-  original_filename: string;
-  mime_type: string;
-  media_type: "image" | "video" | "document";
-  size_bytes: number;
-};
-
 type MeetMessage = {
   id: number;
   user_id: number;
@@ -75,7 +67,6 @@ export default function MeetPage() {
   const [translations, setTranslations] = useState<Record<number, string>>({});
   const [translatingId, setTranslatingId] = useState<number | null>(null);
   const [meetFiles, setMeetFiles] = useState<MeetFile[]>([]);
-  const [availableFiles, setAvailableFiles] = useState<AvailableMeetFile[]>([]);
   const [selectedPresentation, setSelectedPresentation] = useState<string | null>(null);
   const [presentationPage, setPresentationPage] = useState(1);
   const [presentationSlideCount, setPresentationSlideCount] = useState(0);
@@ -433,7 +424,6 @@ export default function MeetPage() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Unable to load meeting files.");
     setMeetFiles((data.files || []) as MeetFile[]);
-    setAvailableFiles((data.available || []) as AvailableMeetFile[]);
     setSelectedPresentation(data.presentation?.media_id || null);
     setPresentationPage(Math.max(1, Number(data.presentation?.presentation_page) || 1));
   }, []);
@@ -454,8 +444,7 @@ export default function MeetPage() {
         if (!response.ok) throw new Error(data.error || "Unable to load meeting files.");
         if (active) {
           setMeetFiles((data.files || []) as MeetFile[]);
-          setAvailableFiles((data.available || []) as AvailableMeetFile[]);
-          setSelectedPresentation(data.presentation?.media_id || null);
+                setSelectedPresentation(data.presentation?.media_id || null);
           setPresentationPage(Math.max(1, Number(data.presentation?.presentation_page) || 1));
         }
       } catch (error) {
@@ -669,7 +658,7 @@ export default function MeetPage() {
         <section className="module-panel meet-room">
           <div className="meet-toolbar">
             <div>
-              <p className="meet-live-label"><span /> LIVE ROOM</p>
+              <p className="meet-live-label" role="status" aria-label="Meeting is live"><span /> LIVE · ACTIVE</p>
               <h2>{room.title}</h2>
               <p>{people.length}/10 participants</p>
               <p className="text-xs text-slate-500">Network relay: {turnConfigured ? "TURN configured" : "STUN fallback only"}</p>
@@ -716,16 +705,15 @@ export default function MeetPage() {
           <section className="meet-files" aria-label="Meeting files and presentation">
             <div className="meet-files-heading">
               <div>
-                <h3>Presentation &amp; shared files</h3>
-                <p>Upload PDF, PPTX, images or videos, or attach available Feed/Market media.</p>
+                <h3>Shared files</h3>
               </div>
               <label className="meet-upload-button">
-                {fileBusy ? "Uploading…" : "Upload from device"}
+                {fileBusy ? "Uploading…" : "＋ Add image or file"}
                 <input type="file" accept=".pdf,.pptx,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" disabled={fileBusy} onChange={(event) => void uploadMeetFile(event)} />
               </label>
             </div>
             <div className="meet-file-list">
-              {meetFiles.length === 0 ? <p className="meet-chat-empty">No shared files yet. Upload a presentation or attach a file.</p> : meetFiles.map((file) => (
+              {meetFiles.map((file) => (
                 <article className="meet-file-item" key={file.media_id}>
                   <div>
                     <strong>{file.original_filename}</strong>
@@ -736,17 +724,6 @@ export default function MeetPage() {
                     {me === room.hostId && <button type="button" onClick={() => void setPresentation(file.media_id)}>{selectedPresentation === file.media_id ? "Shared" : "Present"}</button>}
                   </div>
                 </article>
-              ))}
-            </div>
-            <div className="meet-existing-files">
-              <strong>Available from your Feed &amp; Market</strong>
-              {availableFiles.filter((file) => !meetFiles.some((attached) => attached.media_id === file.media_id)).length === 0 ? (
-                <p>No additional eligible media found in your Feed/Market.</p>
-              ) : availableFiles.filter((file) => !meetFiles.some((attached) => attached.media_id === file.media_id)).map((file) => (
-                <div className="meet-existing-file" key={file.media_id}>
-                  <span>{file.original_filename} · {file.media_type.toUpperCase()}</span>
-                  <button type="button" disabled={fileBusy} onClick={() => void attachExistingFile(file.media_id)}>Add to Meet</button>
-                </div>
               ))}
             </div>
             {fileNotice && <p className="meet-chat-footnote" role="status">{fileNotice}</p>}
@@ -866,15 +843,8 @@ export default function MeetPage() {
         .meet-files-heading h3 { color: white; font-size: 16px; font-weight: 800; }
         .meet-files-heading p { color: #8192aa; font-size: 11px; margin-top: 4px; }
         .meet-upload-button { position: relative; display: inline-flex; align-items: center; border: 1px solid rgba(79,140,255,.3); border-radius: 10px; background: rgba(79,140,255,.16); color: #dceaff; padding: 10px 13px; font-size: 12px; font-weight: 700; cursor: pointer; }
-        .meet-upload-button input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-        .meet-existing-files { display: grid; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); }
-        .meet-existing-files > strong { color: #b8c9e3; font-size: 11px; }
-        .meet-existing-files > p { color: #8192aa; font-size: 11px; }
-        .meet-existing-file { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,.025); }
-        .meet-existing-file span { color: #aabbd2; font-size: 11px; overflow-wrap: anywhere; }
-        .meet-existing-file button { color: #9dc2ff; font-size: 11px; font-weight: 700; }
-        .meet-existing-file button:disabled { opacity: .5; }
-        .meet-file-list { display: grid; gap: 8px; margin-top: 14px; }
+        .meet-upload-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+                .meet-file-list { display: grid; gap: 8px; margin-top: 14px; }
         .meet-file-item { border: 1px solid rgba(255,255,255,.08); border-radius: 11px; background: rgba(255,255,255,.025); padding: 10px 12px; }
         .meet-file-item > div:first-child { display: grid; gap: 4px; min-width: 0; }
         .meet-file-item strong { color: #e6efff; font-size: 12px; overflow-wrap: anywhere; }
