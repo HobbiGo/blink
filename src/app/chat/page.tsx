@@ -5,7 +5,7 @@ import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 
 type Conversation = {
   id: string;
-  conversation_type: "direct" | "group" | "company";
+  conversation_type: "direct" | "group" | "company" | "business";
   purchase_order_id?: string | null;
   circle_id?: string | null;
   hub_id?: string | null;
