@@ -2,16 +2,16 @@ import { auth, signOut } from "@/lib/auth";
 import { GlobalLanguageText } from "@/components/GlobalLanguageProvider";
 
 const modules = [
-  { name: "BLINK Feed", category: "DISCOVER", description: "Discover global business news, insights, updates, and opportunities.", icon: "◈", color: "blue", number: "01", href: "/feed" },
-  { name: "BLINK Market", category: "TRADE", description: "Connect buyers and suppliers. Discover products, samples, and RFQs.", icon: "◇", color: "cyan", number: "02", href: "/market" },
-  { name: "BLINK Connect", category: "NETWORK", description: "Build meaningful professional and business relationships worldwide.", icon: "⌘", color: "purple", number: "03", href: "/connect" },
-  { name: "BLINK Circle", category: "COMMUNITY", description: "Join communities, share knowledge, and grow together.", icon: "◎", color: "pink", number: "04", href: "/circle" },
-  { name: "BLINK Hub", category: "COLLABORATE", description: "Collaborate, exchange knowledge, and develop new ideas.", icon: "▦", color: "orange", number: "05", href: "/hub" },
-  { name: "BLINK Chat", category: "COMMUNICATE", description: "Connect and communicate with people and businesses worldwide.", icon: "◌", color: "green", number: "06", href: "/chat" },
-  { name: "BLINK Meet", category: "MEET", description: "Host and join secure browser-based video meetings for up to 10 participants.", icon: "◉", color: "blue", number: "07", href: "/meet" },
-  { name: "BLINK Ads", category: "GROW", description: "Promote products, services, and business opportunities globally.", icon: "✧", color: "pink", number: "08", href: "/ads" },
-  { name: "BLINK Logistics", category: "DELIVER", description: "Connect with logistics services and shipment solutions.", icon: "⇢", color: "cyan", number: "09", href: "/logistics" },
-  { name: "BLINK Finance", category: "FINANCE", description: "Manage billing, payments, transactions, and financial records.", icon: "▤", color: "purple", number: "10", href: "/finance" },
+  { name: "BLIN9 Feed", category: "DISCOVER", description: "Discover people, communities, stories, and opportunities from around the world.", icon: "◈", color: "blue", number: "01", href: "/feed" },
+  { name: "BLIN9 Circle", category: "COMMUNITY & INBOX", description: "Join communities and continue personal, group, and business conversations through Circle Inbox.", icon: "◎", color: "pink", number: "02", href: "/circle" },
+  { name: "BLIN9 Connect", category: "SOCIAL NETWORK", description: "Discover people and companies, follow them, and build meaningful relationships.", icon: "⌘", color: "purple", number: "03", href: "/connect" },
+  { name: "BLIN9 Hub", category: "COLLABORATE & MEET", description: "Work together in shared spaces, manage projects, and meet with up to 10 participants.", icon: "▦", color: "orange", number: "04", href: "/hub" },
+  { name: "BLIN9 Market", category: "OPPORTUNITY", description: "Connect with buyers and suppliers and discover products, samples, and RFQs.", icon: "◇", color: "cyan", number: "05", href: "/market" },
+  { name: "Circle Inbox", category: "QUICK ACCESS", description: "Open your unified conversations, including personal, community, and business chats.", icon: "◌", color: "green", number: "06", href: "/chat" },
+  { name: "Hub Meet", category: "QUICK ACCESS", description: "Start or join a secure browser-based meeting for up to 10 participants.", icon: "◉", color: "blue", number: "07", href: "/meet" },
+  { name: "BLIN9 Ads", category: "FEED & MARKET PROMOTION", description: "Promote products, services, and business opportunities across the ecosystem.", icon: "✧", color: "pink", number: "08", href: "/ads" },
+  { name: "BLIN9 Logistics", category: "BUSINESS OPERATIONS", description: "Connect with logistics services and shipment solutions.", icon: "⇢", color: "cyan", number: "09", href: "/logistics" },
+  { name: "BLIN9 Finance", category: "BUSINESS OPERATIONS", description: "Manage billing, payments, transactions, and financial records.", icon: "▤", color: "purple", number: "10", href: "/finance" },
 ];
 
 export default async function Home() {
@@ -72,10 +72,10 @@ export default async function Home() {
       <section className="hero" id="home">
         <div className="hero-glow" />
         <div className="hero-content">
-          <div className="eyebrow"><span className="status-dot" /> GLOBAL BUSINESS ECOSYSTEM</div>
-          <div className="hero-overline">A smarter way to do business worldwide</div>
-          <h1>The world of business.<br /><span>Connected.</span></h1>
-          <p className="hero-description">One connected ecosystem for businesses, people, ideas, and opportunities. Discover, communicate, collaborate, and grow beyond boundaries with BLINK.</p>
+          <div className="eyebrow"><span className="status-dot" /> GLOBAL SOCIAL & BUSINESS ECOSYSTEM</div>
+          <div className="hero-overline">A better way to connect with people worldwide</div>
+          <h1>Connect people.<br /><span>Unlock opportunities.</span></h1>
+          <p className="hero-description">A global social and business ecosystem where people, communities, professionals, and companies discover one another, build relationships, collaborate, and grow beyond boundaries with BLIN9.</p>
           <div className="hero-buttons">
             {isLoggedIn ? <a href="/feed" className="primary-button">Enter BLINK <span>↗</span></a> : <><a href="/register" className="primary-button">Get Started <span>↗</span></a><a href="#ecosystem" className="secondary-button">Explore Ecosystem <span>↓</span></a></>}
           </div>
@@ -117,7 +117,7 @@ export default async function Home() {
       <section className="ecosystem-section" id="ecosystem">
         <div className="section-heading">
           <div><div className="section-label">THE BLINK ECOSYSTEM</div><h2>Everything works.<br /><span>Better together.</span></h2></div>
-          <p>A connected suite of digital experiences designed to help businesses discover, communicate, collaborate, trade, and grow.</p>
+          <p>A connected ecosystem designed to help people and communities build relationships first, then collaborate, discover opportunities, and grow businesses together.</p>
         </div>
         <div className="module-grid">
           {modules.map((module) => (
@@ -136,7 +136,7 @@ export default async function Home() {
       </section>
 
       <section className="vision-section" id="about">
-        <div className="vision-label">A NEW WAY TO CONNECT</div><h2>Not just another platform.<br /><span>A world of connections.</span></h2><p>BLINK brings business communication, discovery, collaboration, and opportunities into one connected global environment.</p><a href="#home" className="primary-button">Back to top ↑</a>
+        <div className="vision-label">A NEW WAY TO CONNECT</div><h2>Not just another platform.<br /><span>A world of connections.</span></h2><p>BLIN9 brings people, communities, professional networks, collaboration, and business opportunities into one connected global environment.</p><a href="#home" className="primary-button">Back to top ↑</a>
       </section>
       <footer className="site-footer">
         <a href="#home" className="brand"><span className="brand-symbol">◇</span><span>BLINK<span className="brand-dot">.</span></span></a>
