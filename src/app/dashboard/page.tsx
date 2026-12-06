@@ -2,6 +2,7 @@ import { auth, signOut } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { GlobalLanguageText, GlobalLanguageSwitcher } from "@/components/GlobalLanguageProvider";
+import { db } from "@/lib/db";
 
 export const runtime = "nodejs";
 
@@ -25,6 +26,38 @@ export default async function DashboardPage() {
   const userName = session.user.name || "BLINK Member";
   const userEmail = session.user.email || "";
   const initial = userName.trim().charAt(0).toUpperCase() || "B";
+
+  let sidebarCampaigns: Array<{
+    id: string; headline: string; body: string; destination_url: string | null;
+    company_name: string; creative_url: string; creative_type: "image" | "video";
+  }> = [];
+  try {
+    await db.query(
+      `UPDATE blink_market_campaigns
+       SET status='completed',updated_at=NOW()
+       WHERE status IN ('scheduled','active') AND ends_at<=NOW()`,
+    );
+    await db.query(
+      `UPDATE blink_market_campaigns
+       SET status='active',updated_at=NOW()
+       WHERE status='scheduled' AND starts_at<=NOW() AND ends_at>NOW()
+         AND review_status='approved' AND billing_status='paid'`,
+    );
+    const ads = await db.query(
+      `SELECT c.id,c.headline,c.body,c.destination_url,co.company_name,
+              ma.public_url AS creative_url,ma.media_type AS creative_type
+       FROM blink_market_campaigns c
+       JOIN companies co ON co.id=c.company_id
+       JOIN media_assets ma ON ma.id=c.creative_media_id
+       WHERE c.placement='sidebar' AND c.status='active'
+         AND c.review_status='approved' AND c.billing_status='paid'
+         AND c.starts_at<=NOW() AND c.ends_at>NOW() AND co.status='active'
+       ORDER BY c.starts_at DESC LIMIT 2`,
+    );
+    sidebarCampaigns = ads.rows;
+  } catch (error) {
+    console.error("Dashboard sponsored sidebar:", error);
+  }
 
   return (
     <main className="workspace-page">
@@ -82,6 +115,24 @@ export default async function DashboardPage() {
             </Link>
           </nav>
 
+          {sidebarCampaigns.length > 0 && (
+            <section aria-label="Sponsored campaigns" className="mx-3 mb-4 space-y-3 rounded-xl border border-cyan-400/20 bg-cyan-950/20 p-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-300">Sponsored</p>
+              {sidebarCampaigns.map((campaign) => (
+                <article key={campaign.id} className="space-y-2">
+                  <p className="text-xs font-semibold text-white">{campaign.company_name}</p>
+                  {campaign.creative_type === "video" ? (
+                    <video src={campaign.creative_url} controls playsInline preload="metadata" className="max-h-28 w-full rounded-lg bg-black object-contain" />
+                  ) : (
+                    <img src={campaign.creative_url} alt={campaign.headline} loading="lazy" className="max-h-28 w-full rounded-lg object-contain" />
+                  )}
+                  <p className="text-xs font-semibold text-slate-100">{campaign.headline}</p>
+                  {campaign.body && <p className="text-[11px] text-slate-400">{campaign.body}</p>}
+                  <a href={campaign.destination_url || "/ads"} target={campaign.destination_url ? "_blank" : undefined} rel={campaign.destination_url ? "noopener noreferrer" : undefined} className="text-[11px] font-semibold text-cyan-300">Learn more ↗</a>
+                </article>
+              ))}
+            </section>
+          )}
           <div className="workspace-sidebar-bottom">
             <div className="workspace-user">
               <div className="workspace-avatar">{initial}</div>
