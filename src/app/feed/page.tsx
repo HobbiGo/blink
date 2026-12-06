@@ -550,6 +550,7 @@ export default function FeedPage() {
       setVisibility("public");
       setIncludeCompanySpace(false);
       setMessage(visibility === "public" ? "Post published successfully in the Public Feed." : "Private post saved. Only you can see it.");
+      setComposerOpen(false);
       await loadFeed();
     } catch (err) {
       setError(
