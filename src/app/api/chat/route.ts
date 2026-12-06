@@ -264,7 +264,7 @@ export async function GET(request: NextRequest) {
 
     const conversations = await db.query(
       `SELECT
-         c.id,c.conversation_type,c.purchase_order_id,
+         c.id,c.conversation_type,c.purchase_order_id,c.circle_id,c.hub_id,
          COALESCE(c.title,co.company_name,(
            SELECT COALESCE(pp.full_name,u.name,'BLINK Member')
            FROM blink_conversation_members other
