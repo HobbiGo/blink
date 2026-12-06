@@ -2687,3 +2687,52 @@ body:has(.blin9-feed-page) .blin9-quick-access { display:none !important; }
   .workspace-top-communication { padding-inline: 9px; }
   .workspace-top-communication svg { width: 16px; height: 16px; flex-basis: 16px; }
 }
+
+
+/* BLIN9 topbar communication controls — compact premium icon buttons */
+.workspace-topbar-actions .workspace-top-communication {
+  width: 31px;
+  min-width: 31px;
+  height: 31px;
+  min-height: 31px;
+  padding: 0;
+  justify-content: center;
+  gap: 0;
+  border: 1px solid rgba(133,177,232,.16);
+  border-radius: 10px;
+  background: rgba(255,255,255,.025);
+  color: #a9cfff;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+.workspace-topbar-actions .workspace-top-communication.meet {
+  color: #91e5e9;
+  border-color: rgba(73,197,207,.18);
+}
+.workspace-topbar-actions .workspace-top-communication:hover {
+  transform: translateY(-1px);
+  border-color: rgba(93,166,255,.42);
+  background: rgba(40,116,206,.12);
+}
+.workspace-topbar-actions .workspace-top-communication svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  stroke-width: 1.7;
+}
+.workspace-topbar-actions .workspace-top-communication > span {
+  display: none;
+}
+@media (max-width: 760px) {
+  .workspace-topbar-actions .workspace-top-communication {
+    width: 29px;
+    min-width: 29px;
+    height: 29px;
+    min-height: 29px;
+    padding: 0;
+  }
+  .workspace-topbar-actions .workspace-top-communication svg {
+    width: 14px;
+    height: 14px;
+    flex-basis: 14px;
+  }
+}
