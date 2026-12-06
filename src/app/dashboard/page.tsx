@@ -108,6 +108,11 @@ export default async function DashboardPage() {
                 <span>{initial}</span><span className="workspace-profile-name">{userName}</span>
               </Link>
               <GlobalLanguageSwitcher placement="inline" />
+              <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}>
+                <button className="workspace-top-signout" type="submit">
+                  ↗ <GlobalLanguageText k="signOut" fallback="Sign out" />
+                </button>
+              </form>
             </div>
           </header>
 
