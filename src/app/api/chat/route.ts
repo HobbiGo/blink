@@ -651,10 +651,15 @@ export async function POST(request: NextRequest) {
              AND NOT (cm.user_id = ANY($2::int[]))`,
           [conversationId, memberIds],
         );
-        for (const memberId of memberIds) {
-          const role = memberId === userId ? "owner" : "member";
+        for (const row of activeMembers.rows) {
+          const memberId = Number(row.user_id);
+          const role = isCircle
+            ? row.role === "owner" ? "owner" : row.role === "moderator" ? "admin" : "member"
+            : row.role === "owner" ? "owner" : row.role === "admin" ? "admin" : "member";
           await client.query(
-            "INSERT INTO blink_conversation_members(conversation_id,user_id,role) VALUES($1,$2,$3) ON CONFLICT(conversation_id,user_id) DO NOTHING",
+            `INSERT INTO blink_conversation_members(conversation_id,user_id,role)
+             VALUES($1,$2,$3)
+             ON CONFLICT(conversation_id,user_id) DO UPDATE SET role=EXCLUDED.role`,
             [conversationId, memberId, role],
           );
         }
