@@ -89,34 +89,22 @@ export default async function DashboardPage() {
             <Link href="/connect" className="workspace-nav-link"><span>⌘</span> <GlobalLanguageText k="connect" fallback="Connect" /></Link>
             <Link href="/hub" className="workspace-nav-link"><span>▦</span> <GlobalLanguageText k="hub" fallback="Hub" /></Link>
             <Link href="/market" className="workspace-nav-link"><span>◇</span> <GlobalLanguageText k="market" fallback="Market" /></Link>
+            <div className="workspace-nav-label workspace-nav-group-label">BUSINESS TOOLS</div>
             <Link href="/ads" className="workspace-nav-link"><span>✦</span> <GlobalLanguageText k="ads" fallback="Ads & Promotions" /></Link>
             <Link href="/logistics" className="workspace-nav-link"><span>⇢</span> <GlobalLanguageText k="logistics" fallback="Logistics" /></Link>
             <Link href="/finance" className="workspace-nav-link"><span>◫</span> <GlobalLanguageText k="finance" fallback="Finance" /></Link>
+
+            <div className="workspace-nav-label workspace-nav-group-label">DISCOVER & TOOLS</div>
             <Link href="/search" className="workspace-nav-link"><span>⌕</span> Search</Link>
-            <Link href="/connect" className="workspace-nav-link">
-              <span>⌘</span> <GlobalLanguageText k="connect" fallback="BLINK Connect" />
-            </Link>
-            <Link href="/assistant" className="workspace-nav-link">
-              <span>✦</span> BLINK AI Assistant
-            </Link>
-            <Link href="/translate" className="workspace-nav-link">
-              <span>文</span> Translate
-            </Link>
-            <Link href="/account" className="workspace-nav-link">
-              <span>◎</span> Personal Account
-            </Link>
-            <Link href="/settings" className="workspace-nav-link">
-              <span>⚙</span> <GlobalLanguageText k="accountSettings" fallback="Settings" />
-            </Link>
-            <Link href="/companies" className="workspace-nav-link">
-              <span>▦</span> Company Accounts
-            </Link>
-            <Link href="/invitations" className="workspace-nav-link">
-              <span>✉</span> Invitations
-            </Link>
-            <Link href="/notifications" className="workspace-nav-link">
-              <span>◉</span> Notifications
-            </Link>
+            <Link href="/assistant" className="workspace-nav-link"><span>✦</span> BLIN9 AI Assistant</Link>
+            <Link href="/translate" className="workspace-nav-link"><span>文</span> Translate</Link>
+
+            <div className="workspace-nav-label workspace-nav-group-label">ACCOUNT</div>
+            <Link href="/account" className="workspace-nav-link"><span>◎</span> Personal Account</Link>
+            <Link href="/companies" className="workspace-nav-link"><span>▦</span> Company Accounts</Link>
+            <Link href="/invitations" className="workspace-nav-link"><span>✉</span> Invitations</Link>
+            <Link href="/notifications" className="workspace-nav-link"><span>◉</span> Notifications</Link>
+            <Link href="/settings" className="workspace-nav-link"><span>⚙</span> <GlobalLanguageText k="accountSettings" fallback="Settings" /></Link>
           </nav>
 
           {sidebarCampaigns.length > 0 && (
@@ -158,12 +146,10 @@ export default async function DashboardPage() {
               <p className="workspace-topbar-title"><GlobalLanguageText k="yourWorkspace" fallback="Your workspace" /></p>
             </div>
             <div className="workspace-topbar-actions">
+              <Link href="/search" className="workspace-top-link">⌕ Search</Link>
               <Link href="/chat" className="workspace-top-link">✉ Chat</Link>
               <Link href="/meet" className="workspace-top-link">◉ Meet</Link>
-              <Link href="/invitations" className="workspace-top-link">Invitations</Link>
-              <Link href="/notifications" className="workspace-top-link">Notifications</Link>
-              <Link href="/assistant" className="workspace-top-link">BLINK AI</Link>
-              <Link href="/translate" className="workspace-top-link">Translate</Link>
+              <Link href="/notifications" className="workspace-top-link">◉ Notifications</Link>
               <Link href="/account" className="workspace-top-profile">
                 <span>{initial}</span><span className="workspace-profile-name">{userName}</span>
               </Link>
