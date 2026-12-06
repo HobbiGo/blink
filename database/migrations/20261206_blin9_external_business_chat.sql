@@ -11,3 +11,5 @@ CREATE TABLE IF NOT EXISTS public.blink_business_conversation_companies (
  PRIMARY KEY(conversation_id,company_id)
 );
 CREATE INDEX IF NOT EXISTS blink_business_chat_company_idx ON public.blink_business_conversation_companies(company_id,conversation_id);
+
+ALTER TABLE public.blink_messages ADD COLUMN IF NOT EXISTS sender_company_id uuid REFERENCES public.companies(id) ON DELETE SET NULL;

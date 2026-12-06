@@ -193,8 +193,8 @@ export async function GET(request: NextRequest) {
         ),
         db.query(
           `SELECT * FROM (
-             SELECT m.id,m.sender_id,m.content,m.created_at,m.edited_at,m.deleted_at,
-                    COALESCE(u.name,pp.full_name,'BLINK Member') AS sender_name,
+             SELECT m.id,m.sender_id,m.sender_company_id,m.content,m.created_at,m.edited_at,m.deleted_at,
+                    COALESCE(sender_company.company_name,u.name,pp.full_name,'BLIN9 Member') AS sender_name,
                     COALESCE((
                       SELECT json_agg(json_build_object('reaction',r.reaction,'count',r.count,'viewer_reacted',r.viewer_reacted))
                       FROM (
@@ -208,6 +208,7 @@ export async function GET(request: NextRequest) {
              FROM blink_messages m
              JOIN users u ON u.id=m.sender_id
              LEFT JOIN personal_profiles pp ON pp.user_id=m.sender_id
+             LEFT JOIN companies sender_company ON sender_company.id=m.sender_company_id
              WHERE m.conversation_id=$1
              ORDER BY m.created_at DESC,m.id DESC
              LIMIT 100
@@ -817,9 +818,22 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      let senderCompanyId: string | null = null;
+      if (conversation.rows[0]?.conversation_type === "business") {
+        const senderCompany = await db.query(
+          `SELECT bc.company_id FROM blink_business_conversation_companies bc
+           JOIN company_members cm ON cm.company_id=bc.company_id
+           LEFT JOIN user_account_settings settings ON settings.user_id=cm.user_id
+           WHERE bc.conversation_id=$1 AND cm.user_id=$2 AND cm.membership_status='active'
+           ORDER BY CASE WHEN bc.company_id=settings.active_company_id THEN 0 ELSE 1 END LIMIT 1`,
+          [conversationId,userId],
+        );
+        senderCompanyId = senderCompany.rows[0]?.company_id || null;
+        if (!senderCompanyId) return NextResponse.json({ error: "An active company membership is required to send this Business message." }, { status: 403 });
+      }
       const result = await db.query(
-        "INSERT INTO blink_messages(conversation_id,sender_id,content) VALUES($1,$2,$3) RETURNING id,created_at",
-        [conversationId,userId,content],
+        "INSERT INTO blink_messages(conversation_id,sender_id,sender_company_id,content) VALUES($1,$2,$3,$4) RETURNING id,created_at",
+        [conversationId,userId,senderCompanyId,content],
       );
       await db.query(
         "UPDATE blink_conversations SET last_message_at=NOW(),updated_at=NOW() WHERE id=$1",
