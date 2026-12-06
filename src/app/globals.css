@@ -2675,3 +2675,15 @@ body:has(.blin9-feed-page) .blin9-quick-access { display:none !important; }
 @media(prefers-reduced-motion:reduce) {
  .blin9-feed-icon-link,.blin9-side-link { transition:none; }
 }
+
+
+/* BLIN9 communication icon clarity — scoped to workspace controls */
+.blin9-communication-icon svg { width: 27px; height: 27px; display: block; }
+.workspace-top-communication { display: inline-flex; align-items: center; gap: 8px; }
+.workspace-top-communication svg { width: 17px; height: 17px; flex: 0 0 17px; }
+.workspace-top-communication.meet { color: #a8f2f4; border-color: rgba(54,211,220,.24); }
+.workspace-top-communication:not(.meet) { color: #b9d8ff; }
+@media (max-width: 760px) {
+  .workspace-top-communication { padding-inline: 9px; }
+  .workspace-top-communication svg { width: 16px; height: 16px; flex-basis: 16px; }
+}
