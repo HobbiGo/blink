@@ -50,6 +50,75 @@ export async function GET(
 
     // R2 objects are private. Authorize access to the owning record before
     // issuing a short-lived URL; possession of a media UUID is not permission.
+    // Handle Feed media with a Feed-only query. Do not let optional modules
+    // (for example, Meet tables that are not yet migrated in Preview) break
+    // image delivery for already-published Feed posts.
+    const feedMedia = await db.query(
+      `SELECT
+         ma.object_key,
+         ma.mime_type,
+         ma.category,
+         (
+           ma.user_id = $2
+           OR EXISTS (
+             SELECT 1
+             FROM feed_post_media fpm
+             JOIN feed_posts p ON p.id = fpm.post_id
+             JOIN feed_post_destinations d ON d.post_id = p.id
+             WHERE fpm.media_id = ma.id
+               AND p.status = 'published'
+               AND p.moderation_status = 'approved'
+               AND (
+                 d.destination_type = 'public'
+                 OR (
+                   d.destination_type = 'company'
+                   AND EXISTS (
+                     SELECT 1
+                     FROM company_members cm
+                     JOIN companies c ON c.id = cm.company_id
+                     WHERE cm.company_id = d.company_id
+                       AND cm.user_id = $2
+                       AND cm.membership_status = 'active'
+                       AND c.status = 'active'
+                   )
+                 )
+               )
+           )
+         ) AS can_access
+       FROM media_assets ma
+       WHERE ma.id = $1
+       LIMIT 1`,
+      [mediaId, userId]
+    );
+
+    const feedRecord = feedMedia.rows[0];
+    if (feedRecord?.category === "feed") {
+      if (feedRecord.can_access !== true) {
+        return NextResponse.json({ error: "Media not found." }, { status: 404 });
+      }
+
+      const feedBucket = process.env.R2_BUCKET_NAME;
+      if (!feedBucket) {
+        return NextResponse.json({ error: "R2 bucket is not configured." }, { status: 503 });
+      }
+
+      const feedSignedUrl = await getSignedUrl(
+        getR2Client(),
+        new GetObjectCommand({
+          Bucket: feedBucket,
+          Key: feedRecord.object_key,
+          ResponseContentType: feedRecord.mime_type,
+          ResponseCacheControl: "private, no-store",
+        }),
+        { expiresIn: 300 }
+      );
+
+      return NextResponse.redirect(feedSignedUrl, {
+        status: 302,
+        headers: { "Cache-Control": "private, no-store, max-age=0" },
+      });
+    }
+
     const result = await db.query(
       `SELECT
          ma.object_key,
