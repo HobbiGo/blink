@@ -163,29 +163,35 @@ export default async function DashboardPage() {
           </header>
 
           <div className="workspace-content">
-            <section className="workspace-welcome">
+            <section className="workspace-welcome blin9-dashboard-hero">
               <div className="workspace-welcome-glow" />
               <div className="workspace-welcome-content">
-                <span className="workspace-pill"><i /> <GlobalLanguageText k="personalWorkspace" fallback="PERSONAL WORKSPACE" /></span>
-                <p className="workspace-greeting"><GlobalLanguageText k="welcomeUpper" fallback="WELCOME BACK" /></p>
-                <h1>{userName}<span>.</span></h1>
-                <p className="workspace-welcome-copy">
-                  <GlobalLanguageText k="welcomeCopy" fallback="Your connections, company identity, and business conversations — all in one connected ecosystem." />
-                </p>
+                <span className="workspace-pill"><i /> BLIN9 · GLOBAL SOCIAL ECOSYSTEM</span>
+                <p className="workspace-greeting">YOUR WORLD. YOUR CONNECTIONS.</p>
+                <h1>Welcome, {userName}<span>.</span></h1>
+                <p className="workspace-welcome-copy">Discover what is happening across your network, meet people, and turn meaningful connections into opportunities.</p>
                 <div className="workspace-welcome-actions">
-                  <Link href="/feed" className="workspace-primary-action"><GlobalLanguageText k="exploreFeed" fallback="Explore Business Feed" /> <span>↗</span></Link>
-                  <Link href="/assistant" className="workspace-secondary-action"><GlobalLanguageText k="askBlin9AI" fallback="Ask BLINK AI" /></Link>
+                  <Link href="/feed" className="workspace-primary-action">Enter live Feed <span>↗</span></Link>
+                  <Link href="/connect" className="workspace-secondary-action">Explore people</Link>
                 </div>
               </div>
-              <div className="workspace-welcome-art" aria-hidden="true">
-                <div className="workspace-art-ring ring-a" />
-                <div className="workspace-art-ring ring-b" />
-                <div className="workspace-art-core">B<span>.</span></div>
-                <span className="workspace-art-node node-a">◈</span>
-                <span className="workspace-art-node node-b">◎</span>
-                <span className="workspace-art-node node-c">▦</span>
+              <div className="blin9-communication-cards">
+                <Link href="/chat" className="blin9-communication-card chat">
+                  <span className="blin9-communication-icon">✉</span>
+                  <span className="blin9-communication-label">YOUR INBOX</span>
+                  <strong>Chat</strong>
+                  <small>Personal · Business · Circle · Hub</small>
+                  <b>Open conversations ↗</b>
+                </Link>
+                <Link href="/meet" className="blin9-communication-card meet">
+                  <span className="blin9-communication-icon">◉</span>
+                  <span className="blin9-communication-label">CONNECT LIVE</span>
+                  <strong>Meet</strong>
+                  <small>Video meetings up to 10 participants</small>
+                  <b>Start or join a meeting ↗</b>
+                </Link>
               </div>
-              <div className="workspace-welcome-foot"><span><GlobalLanguageText k="oneAccount" fallback="ONE ACCOUNT" /></span><b>•</b><span><GlobalLanguageText k="connectedOpportunities" fallback="CONNECTED OPPORTUNITIES" /></span></div>
+              <div className="workspace-welcome-foot"><span>ONE ACCOUNT</span><b>•</b><span>CONNECTED OPPORTUNITIES</span></div>
             </section>
 
             <section className="workspace-section">
