@@ -184,7 +184,7 @@ export default async function DashboardPage() {
               <div>
                 <span className="workspace-account-status"><i /> <GlobalLanguageText k="sessionActive" fallback="SESSION ACTIVE" /></span>
                 <h2><GlobalLanguageText k="signedInAs" fallback="Signed in as" /> {userName}</h2>
-                <p>{userEmail || "<GlobalLanguageText k="accountReady" fallback="Your BLINK account is ready." />"}</p>
+                <p>{userEmail || <GlobalLanguageText k="accountReady" fallback="Your BLINK account is ready." />}</p>
               </div>
               <Link href="/account"><GlobalLanguageText k="accountSettings" fallback="Account settings" /> <span>↗</span></Link>
             </section>
