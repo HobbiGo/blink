@@ -195,6 +195,24 @@ export default function ChatPage() {
     }
   }
 
+  async function createBusinessConversation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const data = await postAction({ action: "createBusinessConversation", companyPublicId: externalCompanyId });
+      setExternalCompanyId("");
+      setSelectedId(data.conversationId);
+      await loadConversations();
+      setNotice("Business conversation opened.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to open Business Chat.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function createCompanyConversation() {
     setBusy(true);
     setError("");
