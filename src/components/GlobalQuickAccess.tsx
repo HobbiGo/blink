@@ -33,9 +33,10 @@ export default function GlobalQuickAccess() {
           href="/chat"
           aria-label="Open Chat inbox"
           title="Chat"
-          className="blin9-quick-chat grid h-10 w-10 place-items-center rounded-full border border-blue-300/30 bg-slate-950/95 text-base text-blue-100 shadow-2xl shadow-blue-950/40 backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-blue-200/60 hover:bg-slate-900"
+          className="blin9-quick-chat inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-blue-300/30 bg-slate-950/95 px-3 text-sm font-semibold text-blue-100 shadow-2xl shadow-blue-950/40 backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-blue-200/60 hover:bg-slate-900"
         >
-          <span aria-hidden="true">✉</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>
+          <span>Chat</span>
         </Link>
       )}
       {showMeet && (
@@ -43,9 +44,10 @@ export default function GlobalQuickAccess() {
           href="/meet"
           aria-label="Open Meet"
           title="Meet"
-          className="blin9-quick-meet grid h-10 w-10 place-items-center rounded-full border border-cyan-300/30 bg-slate-950/95 text-base text-cyan-100 shadow-2xl shadow-cyan-950/40 backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-cyan-200/60 hover:bg-slate-900"
+          className="blin9-quick-meet inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-cyan-300/30 bg-slate-950/95 px-3 text-sm font-semibold text-cyan-100 shadow-2xl shadow-cyan-950/40 backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-cyan-200/60 hover:bg-slate-900"
         >
-          <span aria-hidden="true">◉</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
+          <span>Meet</span>
         </Link>
       )}
     </nav>
