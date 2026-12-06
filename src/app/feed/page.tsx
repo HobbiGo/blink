@@ -785,60 +785,42 @@ export default function FeedPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#070b14] text-[#f5f8ff]">
+    <main className="blin9-feed-page min-h-screen bg-[#070b14] text-[#f5f8ff]">
       {/* HEADER */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070b14]/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 md:px-7">
-          <Link
-            href="/"
-            className="flex shrink-0 items-center gap-2 text-xl font-black tracking-tight"
-          >
-            <span className="grid h-9 w-9 place-items-center rounded-xl border border-blue-400/40 bg-blue-500/10 text-xl text-blue-300">
-              ◇
-            </span>
+      <header className="blin9-feed-header sticky top-0 z-40 border-b border-white/10 bg-[#070b14]/95 backdrop-blur-xl">
+        <div className="blin9-feed-header-inner mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 md:px-7">
+          <Link href="/feed" className="flex shrink-0 items-center gap-2 text-xl font-black tracking-tight" aria-label="BLIN9 Feed">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-blue-400/40 bg-blue-500/10 text-xl text-blue-300">◇</span>
             BLIN9<span className="text-blue-400">.</span>
           </Link>
 
-          <div className="hidden flex-1 justify-center md:flex">
+          <div className="blin9-feed-search hidden flex-1 justify-center md:flex">
             <div className="relative w-full max-w-md">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">
-                ⌕
-              </span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">⌕</span>
               <input
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     event.preventDefault();
-                    void loadFeed(searchQuery).catch((err) =>
-                      setError(err instanceof Error ? err.message : "Search failed.")
-                    );
+                    void loadFeed(searchQuery).catch((err) => setError(err instanceof Error ? err.message : "Search failed."));
                   }
                 }}
                 aria-label="Search BLIN9 Feed"
-                placeholder="Search posts, people, or companies"
+                placeholder="Search BLIN9"
                 className="w-full rounded-full border border-white/10 bg-white/[0.035] py-2.5 pl-10 pr-4 text-sm text-white outline-none placeholder:text-slate-500 focus:border-blue-400/60"
               />
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Link
-              href="/dashboard"
-              className="rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-blue-400/40 hover:text-white sm:text-sm"
-            >
-              Dashboard
-            </Link>
-
-            <button type="button" onClick={() => setComposerOpen(true)} className="hidden rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 sm:inline-flex">
+          <div className="blin9-feed-header-actions flex items-center gap-2">
+            <Link href="/chat" aria-label="Chat" title="Chat" className="blin9-feed-icon-link">✉</Link>
+            <Link href="/meet" aria-label="Meet" title="Meet" className="blin9-feed-icon-link">◉</Link>
+            <Link href="/dashboard" aria-label="Dashboard" title="Dashboard" className="blin9-feed-icon-link hidden sm:grid">▦</Link>
+            <button type="button" onClick={() => setComposerOpen(true)} className="hidden rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 sm:inline-flex">
               + Create
             </button>
-
-            <Link
-              href="/account"
-              className="grid h-9 w-9 place-items-center rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200"
-              aria-label="My account"
-            >
+            <Link href="/account" className="blin9-feed-avatar grid h-9 w-9 place-items-center rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200" aria-label="My profile">
               {getInitials(authorName)}
             </Link>
           </div>
@@ -846,76 +828,36 @@ export default function FeedPage() {
       </header>
 
       <div className="mx-auto grid max-w-[1500px] gap-6 px-4 py-6 md:px-7 lg:grid-cols-[230px_minmax(0,1fr)_260px]">
-        {/* LEFT SIDEBAR */}
-        <aside className="hidden lg:block">
-          <div className="sticky top-24 space-y-5">
-            <section className="rounded-2xl border border-white/10 bg-[#0c1422] p-4">
-              <p className="mb-4 text-[10px] font-extrabold tracking-[0.22em] text-slate-500">
-                MAIN MENU
-              </p>
-
-              <nav className="space-y-2">
-                <Link
-                  href="/feed"
-                  className="flex items-center gap-3 rounded-xl border border-blue-400/20 bg-blue-500/10 px-3 py-3 text-sm font-semibold text-blue-200"
-                >
-                  <span>◈</span>
-                  BLIN9 Feed
-                </Link>
-
-                <Link
-                  href="/dashboard"
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
-                >
-                  <span>▦</span>
-                  Dashboard
-                </Link>
-
-                <Link
-                  href="/companies"
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
-                >
-                  <span>◇</span>
-                  Companies
-                </Link>
-
-                <Link
-                  href="/account"
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
-                >
-                  <span>◎</span>
-                  My Profile
-                </Link>
+        {/* DESKTOP NAVIGATION */}
+        <aside className="blin9-feed-sidebar hidden lg:block">
+          <div className="sticky top-24">
+            <section className="rounded-2xl border border-white/10 bg-[#0c1422] p-3">
+              <p className="mb-3 px-3 text-[10px] font-extrabold tracking-[0.2em] text-slate-500">YOUR BLIN9</p>
+              <nav className="space-y-1" aria-label="Main navigation">
+                <Link href="/feed" className="blin9-side-link active"><span>◈</span> Feed</Link>
+                <Link href="/circle" className="blin9-side-link"><span>◎</span> Circle</Link>
+                <Link href="/connect" className="blin9-side-link"><span>⌘</span> Connect</Link>
+                <Link href="/hub" className="blin9-side-link"><span>▦</span> Hub</Link>
+                <Link href="/market" className="blin9-side-link"><span>◇</span> Market</Link>
               </nav>
-            </section>
-
-            <section className="rounded-2xl border border-blue-400/15 bg-gradient-to-br from-blue-500/10 to-transparent p-4">
-              <p className="text-sm font-bold text-blue-200">
-                BLIN9 Ecosystem
-              </p>
-              <p className="mt-2 text-xs leading-6 text-slate-400">
-                Discover business updates, connect with
-                people, and explore opportunities.
-              </p>
+              <div className="my-3 border-t border-white/[0.07]" />
+              <nav className="space-y-1" aria-label="Account navigation">
+                <Link href="/dashboard" className="blin9-side-link secondary"><span>▤</span> Dashboard</Link>
+                <Link href="/account" className="blin9-side-link secondary"><span>◉</span> My Profile</Link>
+                <Link href="/companies" className="blin9-side-link secondary"><span>▧</span> Companies</Link>
+              </nav>
             </section>
           </div>
         </aside>
 
         {/* MAIN FEED */}
         <section className="min-w-0">
-          <div className="mb-6">
-            <p className="text-[10px] font-extrabold tracking-[0.25em] text-blue-400">
-              GLOBAL BUSINESS NETWORK
-            </p>
-
-            <h1 className="mt-2 text-3xl font-black tracking-tight md:text-4xl">
-              BLIN9 <span className="text-blue-400">Feed.</span>
-            </h1>
-
-            <p className="mt-2 text-sm leading-6 text-slate-400">
-              Discover updates, insights, and opportunities
-              from the BLIN9 ecosystem.
-            </p>
+          <div className="blin9-feed-heading mb-4 flex items-center justify-between">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-300">Your network</p>
+              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white md:text-3xl">For you</h1>
+            </div>
+            <button type="button" onClick={async () => { try { setError(""); await loadFeed(); setMessage("Feed refreshed."); } catch (err) { setError(err instanceof Error ? err.message : "Unable to refresh Feed."); } }} aria-label="Refresh Feed" title="Refresh Feed" className="blin9-feed-refresh">↻</button>
           </div>
 
           {/* STATUS MESSAGES */}
@@ -1194,37 +1136,7 @@ export default function FeedPage() {
             </div>
           )}
 
-          {/* FEED HEADER */}
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold">
-                Latest Posts
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Published updates from your network
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  setError("");
-                  await loadFeed();
-                  setMessage("Feed refreshed.");
-                } catch (err) {
-                  setError(
-                    err instanceof Error
-                      ? err.message
-                      : "Unable to refresh Feed."
-                  );
-                }
-              }}
-              className="rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-blue-400/40 hover:text-white"
-            >
-              ↻ Refresh
-            </button>
-          </div>
+          {/* POSTS */}
 
           {/* APPROVED AND PAID SPONSORED CAMPAIGNS */}
           {sponsoredCampaigns.length > 0 && (
@@ -1578,59 +1490,17 @@ export default function FeedPage() {
       </div>
 
       {/* MOBILE NAVIGATION */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#070b14]/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl lg:hidden">
-        <div className="mx-auto grid max-w-xl grid-cols-5 gap-1">
-          <Link
-            href="/feed"
-            className="flex flex-col items-center gap-1 rounded-xl bg-blue-500/10 py-2 text-[10px] font-bold text-blue-300"
-          >
-            <span className="text-lg">◈</span>
-            Feed
-          </Link>
-
-          <Link
-            href="/circle"
-            className="flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] text-slate-400"
-          >
-            <span className="text-lg">◎</span>
-            Circle
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => {
-              setError("");
-              setMessage("");
-              setComposerOpen(true);
-            }}
-            aria-label="Create a post"
-            className="flex flex-col items-center gap-1 rounded-xl py-1 text-[10px] font-semibold text-slate-200"
-          >
-            <span className="grid h-9 w-9 place-items-center rounded-2xl border border-blue-300/30 bg-gradient-to-br from-blue-500 to-cyan-400 text-2xl text-white shadow-lg shadow-blue-950/50">
-              +
-            </span>
-            Create
-          </button>
-
-          <Link
-            href="/connect"
-            className="flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] text-slate-400"
-          >
-            <span className="text-lg">⌘</span>
-            Connect
-          </Link>
-
-          <Link
-            href="/account"
-            className="flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] text-slate-400"
-          >
-            <span className="text-lg">◎</span>
-            Profile
-          </Link>
+      <nav className="blin9-feed-mobile-nav fixed bottom-0 left-0 right-0 z-40 lg:hidden" aria-label="Main navigation">
+        <div className="mx-auto grid max-w-2xl grid-cols-6 gap-1">
+          <Link href="/feed" className="blin9-mobile-nav-link active"><span>◈</span><small>Feed</small></Link>
+          <Link href="/circle" className="blin9-mobile-nav-link"><span>◎</span><small>Circle</small></Link>
+          <button type="button" onClick={() => { setError(""); setMessage(""); setComposerOpen(true); }} aria-label="Create a post" className="blin9-mobile-create"><span>+</span><small>Create</small></button>
+          <Link href="/connect" className="blin9-mobile-nav-link"><span>⌘</span><small>Connect</small></Link>
+          <Link href="/hub" className="blin9-mobile-nav-link"><span>▦</span><small>Hub</small></Link>
+          <Link href="/market" className="blin9-mobile-nav-link"><span>◇</span><small>Market</small></Link>
         </div>
       </nav>
-
-      <div className="h-20 lg:hidden" />
+      <div className="h-24 lg:hidden" />
     </main>
   );
 }
