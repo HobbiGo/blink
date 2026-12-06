@@ -5,6 +5,19 @@ import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 
 type View = "products" | "following" | "rfqs" | "my-rfqs" | "my-quotes" | "my-products" | "my-orders" | "supplier-orders" | "orders" | "samples";
 
+type SponsoredCampaign = {
+  id: string;
+  headline: string;
+  body: string;
+  destination_url: string | null;
+  campaign_type: "advertisement" | "product_promotion";
+  product_id: string | null;
+  company_name: string;
+  creative_url: string;
+  creative_type: "image" | "video";
+  product_name: string | null;
+};
+
 type Product = {
   id: string;
   name: string;
@@ -120,6 +133,7 @@ export default function MarketPage() {
   const { t } = useGlobalLanguage();
   const [view, setView] = useState<View>("products");
   const [products, setProducts] = useState<Product[]>([]);
+  const [sponsoredCampaigns, setSponsoredCampaigns] = useState<SponsoredCampaign[]>([]);
   const [rfqs, setRfqs] = useState<Rfq[]>([]);
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
@@ -191,6 +205,7 @@ export default function MarketPage() {
 
       if (view === "products" || view === "following" || view === "my-products") {
         setProducts(Array.isArray(data.products) ? data.products : []);
+        setSponsoredCampaigns(view === "products" && Array.isArray(data.sponsoredCampaigns) ? data.sponsoredCampaigns : []);
       } else if (view === "rfqs" || view === "my-rfqs") {
         setRfqs(Array.isArray(data.rfqs) ? data.rfqs : []);
       } else if (view === "my-orders" || view === "supplier-orders" || view === "orders") {
@@ -518,6 +533,33 @@ export default function MarketPage() {
           />
         )}
 
+        {!loading && view === "products" && sponsoredCampaigns.length > 0 && (
+          <section aria-label="Sponsored Market promotions" className="my-4 space-y-3">
+            {sponsoredCampaigns.map((campaign) => (
+              <article key={campaign.id} className="module-list-item border border-cyan-400/30 bg-cyan-950/10">
+                <div className="min-w-0 flex-1">
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <strong>{campaign.company_name}</strong>
+                    <span className="module-chip">Sponsored</span>
+                    <small>{campaign.campaign_type === "product_promotion" ? "Product promotion" : "Advertisement"}</small>
+                  </div>
+                  {campaign.creative_type === "video" ? (
+                    <video src={campaign.creative_url} controls playsInline preload="metadata" className="mb-3 max-h-72 w-full rounded-xl bg-black object-contain" />
+                  ) : (
+                    <img src={campaign.creative_url} alt={campaign.headline} loading="lazy" className="mb-3 max-h-72 w-full rounded-xl bg-black object-contain" />
+                  )}
+                  <h3>{campaign.headline}</h3>
+                  {campaign.body && <p>{campaign.body}</p>}
+                  {(campaign.destination_url || campaign.product_id) && (
+                    <a className="module-chip mt-2 inline-flex" href={campaign.destination_url || "/market"} target={campaign.destination_url ? "_blank" : undefined} rel={campaign.destination_url ? "noopener noreferrer" : undefined}>
+                      {campaign.product_name ? "View " + campaign.product_name : "Learn more"} ↗
+                    </a>
+                  )}
+                </div>
+              </article>
+            ))}
+          </section>
+        )}
         {loading ? <p>Loading Market…</p> : null}
 
         {!loading && (view === "products" || view === "following") && (
