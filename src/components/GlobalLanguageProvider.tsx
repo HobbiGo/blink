@@ -3,8 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export const BLIN9_LANGUAGES = [
-  { code: "id", label: "Bahasa Indonesia", native: "Indonesia", flag: "🇮🇩" },
   { code: "en", label: "English", native: "English", flag: "🇬🇧" },
+  { code: "id", label: "Bahasa Indonesia", native: "Indonesia", flag: "🇮🇩" },
   { code: "zh-CN", label: "Chinese (Simplified)", native: "简体中文", flag: "🇨🇳" },
   { code: "ja", label: "Japanese", native: "日本語", flag: "🇯🇵" },
   { code: "ko", label: "Korean", native: "한국어", flag: "🇰🇷" },
