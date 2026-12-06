@@ -438,7 +438,7 @@ export async function PATCH(request: NextRequest) {
   const action = clean(body?.action, 20);
 
   if (!circleId || !Number.isSafeInteger(targetUserId) || targetUserId <= 0 ||
-      !["approve", "ban", "remove"].includes(action)) {
+      !["approve", "ban", "remove", "setModerator"].includes(action)) {
     return NextResponse.json({ error: "Invalid membership action." }, { status: 400 });
   }
 
