@@ -1,7 +1,7 @@
 import { auth, signOut } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { GlobalLanguageText } from "@/components/GlobalLanguageProvider";
+import { GlobalLanguageText, GlobalLanguageSwitcher } from "@/components/GlobalLanguageProvider";
 
 export const runtime = "nodejs";
 
@@ -107,6 +107,7 @@ export default async function DashboardPage() {
               <Link href="/account" className="workspace-top-profile">
                 <span>{initial}</span><span className="workspace-profile-name">{userName}</span>
               </Link>
+              <GlobalLanguageSwitcher placement="inline" />
             </div>
           </header>
 
