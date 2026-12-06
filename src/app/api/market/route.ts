@@ -107,6 +107,18 @@ export async function GET(request: NextRequest) {
          LIMIT 60`,
         [query, userId, view === "following"],
       );
+      // Promote eligible scheduled campaigns and expire completed ones before delivery.
+      await db.query(
+        `UPDATE blink_market_campaigns
+         SET status='completed',updated_at=NOW()
+         WHERE status IN ('scheduled','active') AND ends_at<=NOW()`,
+      );
+      await db.query(
+        `UPDATE blink_market_campaigns
+         SET status='active',updated_at=NOW()
+         WHERE status='scheduled' AND starts_at<=NOW() AND ends_at>NOW()
+           AND review_status='approved' AND billing_status='paid'`,
+      );
       const sponsoredResult = await db.query(
         `SELECT c.id,c.headline,c.body,c.destination_url,c.campaign_type,c.product_id,
                 co.company_name,ma.public_url AS creative_url,ma.media_type AS creative_type,
