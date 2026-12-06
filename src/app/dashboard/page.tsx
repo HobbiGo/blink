@@ -147,8 +147,8 @@ export default async function DashboardPage() {
             </div>
             <div className="workspace-topbar-actions">
               <Link href="/search" className="workspace-top-link">⌕ Search</Link>
-              <Link href="/chat" className="workspace-top-link">✉ Chat</Link>
-              <Link href="/meet" className="workspace-top-link">◉ Meet</Link>
+              <Link href="/chat" className="workspace-top-link workspace-top-communication"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5.8A2.8 2.8 0 0 1 6.8 3h10.4A2.8 2.8 0 0 1 20 5.8v8.4a2.8 2.8 0 0 1-2.8 2.8H9l-5 3v-5.2a2.8 2.8 0 0 1 0-1.2V5.8Z"/><path d="m7 7 5 4 5-4"/></svg><span>Chat</span></Link>
+              <Link href="/meet" className="workspace-top-link workspace-top-communication meet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="12.5" height="12" rx="2.2"/><path d="m15.5 10 5.5-3v10l-5.5-3"/></svg><span>Meet</span></Link>
               <Link href="/notifications" className="workspace-top-link">◉ Notifications</Link>
               <Link href="/account" className="workspace-top-profile">
                 <span>{initial}</span><span className="workspace-profile-name">{userName}</span>
@@ -177,14 +177,14 @@ export default async function DashboardPage() {
               </div>
               <div className="blin9-communication-cards">
                 <Link href="/chat" className="blin9-communication-card chat">
-                  <span className="blin9-communication-icon">✉</span>
+                  <span className="blin9-communication-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5.8A2.8 2.8 0 0 1 6.8 3h10.4A2.8 2.8 0 0 1 20 5.8v8.4a2.8 2.8 0 0 1-2.8 2.8H9l-5 3v-5.2a2.8 2.8 0 0 1 0-1.2V5.8Z"/><path d="m7 7 5 4 5-4"/></svg></span>
                   <span className="blin9-communication-label">YOUR INBOX</span>
                   <strong>Chat</strong>
                   <small>Personal · Business · Circle · Hub</small>
                   <b>Open conversations ↗</b>
                 </Link>
                 <Link href="/meet" className="blin9-communication-card meet">
-                  <span className="blin9-communication-icon">◉</span>
+                  <span className="blin9-communication-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="12.5" height="12" rx="2.2"/><path d="m15.5 10 5.5-3v10l-5.5-3"/><path d="M7.5 3.5h3"/></svg></span>
                   <span className="blin9-communication-label">CONNECT LIVE</span>
                   <strong>Meet</strong>
                   <small>Video meetings up to 10 participants</small>
