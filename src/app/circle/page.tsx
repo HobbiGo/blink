@@ -252,7 +252,10 @@ export default function CirclePage() {
   return (
     <main className="module-page">
       <header className="module-page-header">
-        <a href="/dashboard">← Workspace</a>
+        <nav className="module-toolbar">
+          <a href="/dashboard">← Workspace</a>
+          <a href="/chat">✉ Circle Inbox</a>
+        </nav>
         <span>BLIN9 COMMUNITY</span>
         <h1>{t("circle")}<span>.</span></h1>
         <p>Discover communities, request access, share knowledge, and manage your members.</p>
