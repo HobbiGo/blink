@@ -51,6 +51,16 @@ async function isMember(conversationId: string, userId: number) {
          )
        )
        AND (
+         c.conversation_type<>'business'
+         OR EXISTS (
+           SELECT 1 FROM blink_business_conversation_companies bc
+           JOIN company_members bcm ON bcm.company_id=bc.company_id
+           JOIN companies bco ON bco.id=bc.company_id
+           WHERE bc.conversation_id=c.id AND bcm.user_id=$2
+             AND bcm.membership_status='active' AND bco.status='active'
+         )
+       )
+       AND (
          c.circle_id IS NULL
          OR EXISTS (
            SELECT 1 FROM blink_circle_members circle_member
@@ -98,6 +108,15 @@ async function notifyMembers(conversationId: string, senderId: number, messageId
              WHERE active_member.company_id=c.company_id
                AND active_member.user_id=m.user_id
                AND active_member.membership_status='active'
+           )
+         )
+         AND (
+           c.conversation_type<>'business'
+           OR EXISTS (
+             SELECT 1 FROM blink_business_conversation_companies bc
+             JOIN company_members bcm ON bcm.company_id=bc.company_id
+             WHERE bc.conversation_id=c.id AND bcm.user_id=m.user_id
+               AND bcm.membership_status='active'
            )
          )
          AND (
@@ -205,11 +224,18 @@ export async function GET(request: NextRequest) {
            LEFT JOIN personal_profiles pp ON pp.user_id=m.user_id
            WHERE m.conversation_id=$1
              AND (
-               EXISTS (SELECT 1 FROM blink_conversations cx WHERE cx.id=m.conversation_id AND cx.conversation_type<>'company')
+               EXISTS (SELECT 1 FROM blink_conversations cx WHERE cx.id=m.conversation_id AND cx.conversation_type NOT IN ('company','business'))
                OR EXISTS (
                  SELECT 1 FROM blink_conversations cx
                  JOIN company_members active_member ON active_member.company_id=cx.company_id
                  WHERE cx.id=m.conversation_id AND cx.conversation_type='company'
+                   AND active_member.user_id=m.user_id AND active_member.membership_status='active'
+               )
+               OR EXISTS (
+                 SELECT 1 FROM blink_conversations cx
+                 JOIN blink_business_conversation_companies bc ON bc.conversation_id=cx.id
+                 JOIN company_members active_member ON active_member.company_id=bc.company_id
+                 WHERE cx.id=m.conversation_id AND cx.conversation_type='business'
                    AND active_member.user_id=m.user_id AND active_member.membership_status='active'
                )
              )
@@ -307,6 +333,15 @@ export async function GET(request: NextRequest) {
              WHERE active_member.company_id=c.company_id
                AND active_member.user_id=$1
                AND active_member.membership_status='active'
+           )
+         )
+         AND (
+           c.conversation_type<>'business'
+           OR EXISTS (
+             SELECT 1 FROM blink_business_conversation_companies bc
+             JOIN company_members bcm ON bcm.company_id=bc.company_id
+             WHERE bc.conversation_id=c.id AND bcm.user_id=$1
+               AND bcm.membership_status='active'
            )
          )
          AND (
@@ -547,6 +582,63 @@ export async function POST(request: NextRequest) {
       } finally {
         client.release();
       }
+    }
+
+    if (action === "createBusinessConversation") {
+      const targetPublicId = clean(body.companyPublicId, 40).toUpperCase();
+      if (!/^BLIN9-C-[A-F0-9]{12}$/.test(targetPublicId)) {
+        return NextResponse.json({ error: "Enter a valid external Company BLIN9 ID." }, { status: 400 });
+      }
+      const own = await db.query(
+        `SELECT c.id,c.company_name,cm.role
+         FROM company_members cm JOIN companies c ON c.id=cm.company_id
+         LEFT JOIN user_account_settings settings ON settings.user_id=cm.user_id
+         WHERE cm.user_id=$1 AND cm.membership_status='active'
+           AND cm.role IN ('owner','admin') AND c.status='active'
+         ORDER BY CASE WHEN c.id=settings.active_company_id THEN 0 ELSE 1 END,c.company_name LIMIT 1`,
+        [userId],
+      );
+      const ownCompany = own.rows[0];
+      if (!ownCompany) return NextResponse.json({ error: "An active company Owner/Admin role is required to start Business Chat." }, { status: 403 });
+      const target = await db.query("SELECT id,company_name FROM companies WHERE public_id=$1 AND status='active' LIMIT 1",[targetPublicId]);
+      const otherCompany = target.rows[0];
+      if (!otherCompany) return NextResponse.json({ error: "The external company was not found." }, { status: 404 });
+      if (String(ownCompany.id) === String(otherCompany.id)) return NextResponse.json({ error: "Choose another company. Use internal Company Chat for your own team." }, { status: 400 });
+      const pair = [String(ownCompany.id),String(otherCompany.id)].sort();
+      const businessKey = pair.join(":");
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const created = await client.query(
+          `INSERT INTO blink_conversations(conversation_type,title,business_key,created_by)
+           VALUES('business',$1,$2,$3)
+           ON CONFLICT(business_key) WHERE conversation_type='business' AND business_key IS NOT NULL DO NOTHING RETURNING id`,
+          [ownCompany.company_name + " ↔ " + otherCompany.company_name,businessKey,userId],
+        );
+        const existing = created.rows[0] ? null : await client.query("SELECT id FROM blink_conversations WHERE conversation_type='business' AND business_key=$1 LIMIT 1",[businessKey]);
+        const conversationId = created.rows[0]?.id || existing?.rows[0]?.id;
+        if (!conversationId) throw new Error("Unable to create Business Chat.");
+        for (const companyId of pair) {
+          await client.query("INSERT INTO blink_business_conversation_companies(conversation_id,company_id,added_by_user_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",[conversationId,companyId,userId]);
+        }
+        const participants = await client.query(
+          `SELECT DISTINCT cm.user_id,cm.role FROM company_members cm
+           WHERE cm.company_id=ANY($1::uuid[]) AND cm.membership_status='active' AND cm.role IN ('owner','admin')`,
+          [pair],
+        );
+        for (const member of participants.rows) {
+          await client.query(
+            `INSERT INTO blink_conversation_members(conversation_id,user_id,role) VALUES($1,$2,$3)
+             ON CONFLICT(conversation_id,user_id) DO UPDATE SET role=EXCLUDED.role`,
+            [conversationId,member.user_id,member.role==='owner'?'owner':'admin'],
+          );
+        }
+        await client.query("COMMIT");
+        return NextResponse.json({ conversationId, businessChat: true }, { status: created.rows[0] ? 201 : 200 });
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally { client.release(); }
     }
 
     if (action === "createCompany") {
