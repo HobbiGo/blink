@@ -122,7 +122,21 @@ export default function MeetPage() {
     });
 
     stream.current.getTracks().forEach((track) => {
-      pc.addTrack(track, stream.current as MediaStream);
+      const sender = pc.addTrack(track, stream.current as MediaStream);
+      const parameters = sender.getParameters();
+      if (!parameters.encodings?.length) parameters.encodings = [{}];
+
+      if (track.kind === "video") {
+        // Motion-oriented capture with a moderate per-peer cap for the current mesh topology.
+        track.contentHint = "motion";
+        parameters.encodings[0].maxBitrate = 2_000_000;
+        parameters.encodings[0].maxFramerate = 30;
+      } else if (track.kind === "audio") {
+        // Preserve clear voice while keeping audio bandwidth modest.
+        parameters.encodings[0].maxBitrate = 96_000;
+      }
+
+      void sender.setParameters(parameters).catch(() => undefined);
     });
 
     pc.onicecandidate = (event) => {
@@ -196,18 +210,37 @@ export default function MeetPage() {
 
       let local: MediaStream;
       let audioOnly = false;
+      const voiceProcessing: MediaTrackConstraints = {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      };
       try {
+        // Ask for up to 1080p with 30 FPS; browsers may choose a supported camera mode.
+        // The wider maximum allows capable devices to negotiate a higher mode when available.
         local = await navigator.mediaDevices.getUserMedia({
-          audio: true,
-          video: { facingMode: "user" },
+          audio: voiceProcessing,
+          video: {
+            facingMode: { ideal: "user" },
+            width: { ideal: 1920, max: 2560 },
+            height: { ideal: 1080, max: 1440 },
+            frameRate: { ideal: 30, max: 30 },
+          },
         });
-      } catch (mediaError) {
-        // Keep the meeting usable when a camera is unavailable or permission is denied.
+      } catch (qualityError) {
+        // Fall back to the browser's default camera mode before dropping to audio-only.
         try {
-          local = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-          audioOnly = true;
+          local = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: { facingMode: "user" },
+          });
         } catch {
-          throw mediaError;
+          try {
+            local = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            audioOnly = true;
+          } catch {
+            throw qualityError;
+          }
         }
       }
       stream.current = local;
