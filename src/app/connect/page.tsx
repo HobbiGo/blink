@@ -37,6 +37,7 @@ export default function ConnectPage() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [confirmRemoveId, setConfirmRemoveId] = useState<number | null>(null);
 
   async function startConversation(person: Person) {
     if (!person.username) {
@@ -132,7 +133,7 @@ export default function ConnectPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#070b14] px-4 pb-12 pt-6 text-white sm:px-7 lg:px-10">
+    <main className="blin9-connect-page min-h-screen bg-[#070b14] px-4 pb-12 pt-6 text-white sm:px-7 lg:px-10">
       <div className="mx-auto max-w-7xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
           <Link href="/" className="text-2xl font-black tracking-tight">BLIN9<span className="text-blue-400">.</span></Link>
@@ -148,7 +149,7 @@ export default function ConnectPage() {
           </nav>
         </header>
 
-        <section className="relative overflow-hidden rounded-3xl border border-blue-300/15 bg-gradient-to-br from-[#102440] via-[#0d1a2b] to-[#0a1421] p-6 sm:p-9">
+        <section className="blin9-connect-hero relative overflow-hidden rounded-3xl border border-blue-300/15 bg-gradient-to-br from-[#102440] via-[#0d1a2b] to-[#0a1421] p-6 sm:p-9">
           <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-blue-500/15 blur-3xl" />
           <p className="text-xs font-bold tracking-[0.22em] text-cyan-300">BLIN9 NETWORK</p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">{t("connect")}</h1>
@@ -162,7 +163,7 @@ export default function ConnectPage() {
           </div>
         </section>
 
-        <section className="mt-7 rounded-3xl border border-white/10 bg-[#0d1726] p-4 sm:p-6">
+        <section className="blin9-connect-panel mt-7 rounded-3xl border border-white/10 bg-[#0d1726] p-4 sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap gap-2">
               {views.map((item) => (
@@ -199,7 +200,7 @@ export default function ConnectPage() {
                 const location = [person.city, person.country].filter(Boolean).join(", ");
                 const status = person.connection_status;
                 return (
-                  <article key={person.user_id} className="flex min-w-0 flex-col rounded-2xl border border-white/10 bg-[#101e30] p-5 transition hover:border-blue-400/30">
+                  <article key={person.user_id} className="blin9-connect-card flex min-w-0 flex-col rounded-2xl border border-white/10 bg-[#101e30] p-5 transition hover:border-blue-400/30">
                     <div className="flex items-start gap-3">
                       {person.avatar_url ? (
                         <>
@@ -238,8 +239,9 @@ export default function ConnectPage() {
                       {view === "connections" && (
                         <div className="flex items-center gap-2">
                           <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200">Connected</span>
+                          <button type="button" disabled={busyId === person.user_id} onClick={() => void toggleFollow(person)} className="blin9-connect-follow">{person.is_following ? "Following" : "Follow"}</button>
                           <button type="button" disabled={busyId === person.user_id} onClick={() => void startConversation(person)} className="rounded-full bg-blue-500 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{busyId === person.user_id ? "Opening..." : "Message"}</button>
-                          <button type="button" disabled={busyId === person.user_id} onClick={() => mutate(person, "DELETE", "remove")} className="rounded-full border border-white/10 px-3 py-2 text-xs text-slate-300 disabled:opacity-50">Remove</button>
+                          {confirmRemoveId === person.user_id ? <div className="blin9-remove-confirm"><span>Remove this connection? You can reconnect later.</span><button type="button" disabled={busyId === person.user_id} onClick={() => { setConfirmRemoveId(null); void mutate(person, "DELETE", "remove"); }}>Confirm</button><button type="button" onClick={() => setConfirmRemoveId(null)}>Keep</button></div> : <button type="button" disabled={busyId === person.user_id} onClick={() => setConfirmRemoveId(person.user_id)} className="blin9-connect-remove">Remove</button>}
                         </div>
                       )}
                     </div>
