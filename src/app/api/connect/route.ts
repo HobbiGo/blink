@@ -72,8 +72,9 @@ export async function GET(request: NextRequest) {
       const result = await db.query(
         `SELECT
            uc.id AS connection_id, uc.status, uc.created_at, uc.responded_at,
-           p.user_id, p.full_name, p.username, p.avatar_url, p.headline,
-           p.country, p.city
+           p.user_id, p.public_id, p.full_name, p.username, p.avatar_url, p.headline,
+           p.country, p.city,
+           EXISTS (SELECT 1 FROM feed_follows ff WHERE ff.follower_user_id = $1 AND ff.target_type = 'personal' AND ff.target_user_id = p.user_id) AS is_following
          FROM user_connections uc
          JOIN personal_profiles p
            ON p.user_id = CASE
