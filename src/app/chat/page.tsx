@@ -328,15 +328,15 @@ export default function ChatPage() {
   }
 
   return (
-    <main className="module-page">
-      <header className="module-page-header">
+    <main className="module-page blin9-chat-page">
+      <header className="module-page-header blin9-chat-header">
         <a href="/dashboard">← Workspace</a>
         <span>BUSINESS MESSAGING</span>
         <h1>BLIN9 {t("chat")}<span>.</span></h1>
         <p>Private direct messages, group conversations, and company-wide communication.</p>
       </header>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="blin9-chat-layout grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <section className="module-panel">
             <h2>Start a conversation</h2>
@@ -401,7 +401,7 @@ export default function ChatPage() {
           </section>
         </aside>
 
-        <section className="module-panel flex min-h-[620px] flex-col">
+        <section className="module-panel blin9-chat-thread flex min-h-[620px] flex-col">
           {!selected ? (
             <div className="flex flex-1 flex-col items-center justify-center py-20 text-center">
               <span className="mb-4 text-4xl text-blue-300">✉</span>
