@@ -2891,3 +2891,27 @@ body:has(.blin9-feed-page) .blin9-quick-access { display:none !important; }
 @media(prefers-reduced-motion:reduce) {
   .blin9-chat-page * { transition:none!important; }
 }
+
+
+/* BLIN9 Connect + Following — scoped premium network styling */
+.blin9-connect-page,.blin9-following-page{background:radial-gradient(ellipse at 78% -8%,rgba(28,112,220,.13),transparent 34%),radial-gradient(ellipse at 8% 36%,rgba(24,76,145,.08),transparent 32%),#060c16}
+.blin9-connect-page>div,.blin9-following-page>div{max-width:1280px}
+.blin9-connect-page header,.blin9-following-page header{border-color:rgba(135,177,232,.13)}
+.blin9-connect-hero{border-color:rgba(108,174,250,.2);box-shadow:0 24px 65px rgba(0,0,0,.23),inset 0 1px rgba(255,255,255,.04)}
+.blin9-connect-hero h1,.blin9-following-page h1{letter-spacing:-1.4px}
+.blin9-connect-panel{border-color:rgba(131,174,230,.15);background:linear-gradient(155deg,rgba(12,27,46,.97),rgba(7,16,29,.98));box-shadow:0 18px 52px rgba(0,0,0,.18)}
+.blin9-connect-panel input{min-height:44px;border-radius:13px;background:rgba(3,11,21,.65)}
+.blin9-connect-card,.blin9-following-card{border-color:rgba(132,174,228,.14);border-radius:19px;background:linear-gradient(150deg,rgba(17,36,60,.96),rgba(8,19,34,.98));box-shadow:0 12px 30px rgba(0,0,0,.13);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.blin9-connect-card:hover,.blin9-following-card:hover{transform:translateY(-2px);border-color:rgba(77,157,245,.36);box-shadow:0 17px 38px rgba(0,0,0,.2)}
+.blin9-connect-follow,.blin9-connect-remove{min-height:34px;padding:0 12px;border:1px solid rgba(113,175,239,.25);border-radius:999px;background:rgba(44,117,197,.12);color:#b9dcff;font-size:11px;font-weight:750}
+.blin9-connect-remove{border-color:rgba(255,255,255,.13);background:rgba(255,255,255,.035);color:#aab9cc}
+.blin9-remove-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:7px;width:100%;padding:10px;border:1px solid rgba(247,179,91,.2);border-radius:13px;background:rgba(163,103,31,.09)}
+.blin9-remove-confirm span{flex:1 1 100%;color:#e9c58e;font-size:10px;line-height:1.5}
+.blin9-remove-confirm button{min-height:31px;padding:0 11px;border-radius:9px;font-size:10px;font-weight:750}
+.blin9-remove-confirm button:first-of-type{background:#9a5b24;color:#fff}
+.blin9-remove-confirm button:last-of-type{border:1px solid rgba(255,255,255,.13);color:#c3d0df}
+.blin9-following-page{min-height:100dvh}
+.blin9-following-page>div>p{line-height:1.75}
+.blin9-following-page article button{border-color:rgba(132,174,228,.2);background:rgba(255,255,255,.035)}
+@media(max-width:640px){.blin9-connect-page{padding:14px 10px calc(28px + env(safe-area-inset-bottom))}.blin9-connect-page header{gap:9px}.blin9-connect-page header nav{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px;scrollbar-width:none}.blin9-connect-page header nav a{flex:0 0 auto}.blin9-connect-hero{padding:23px 18px;border-radius:21px}.blin9-connect-hero h1{font-size:31px}.blin9-connect-panel{padding:13px;border-radius:19px}.blin9-connect-panel>div:first-child>div:first-child{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.blin9-connect-panel>div:first-child>div:first-child button{flex:0 0 auto;padding-inline:12px}.blin9-connect-card,.blin9-following-card{padding:15px;border-radius:16px}.blin9-connect-card>div:last-child{gap:8px}.blin9-connect-card>div:last-child button{min-height:35px}.blin9-following-page{padding:15px 12px calc(28px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.blin9-connect-card,.blin9-following-card{transition:none}}
