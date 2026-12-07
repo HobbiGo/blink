@@ -54,6 +54,7 @@ export default function MeetPage() {
   const [busy, setBusy] = useState(false);
   const [micOn, setMicOn] = useState(true);
   const [cameraOn, setCameraOn] = useState(true);
+  const [remoteAudioOn, setRemoteAudioOn] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [turnConfigured, setTurnConfigured] = useState(false);
   const [messages, setMessages] = useState<MeetMessage[]>([]);
@@ -132,7 +133,11 @@ export default function MeetPage() {
       const remote = event.streams[0] || new MediaStream([event.track]);
       remoteStreams.current.set(id, remote);
       const element = els.current.get(id);
-      if (element) element.srcObject = remote;
+      if (element) {
+        element.srcObject = remote;
+        element.muted = !remoteAudioOn;
+        void element.play().catch(() => undefined);
+      }
     };
 
     pc.onconnectionstatechange = () => {
@@ -143,7 +148,7 @@ export default function MeetPage() {
 
     pcs.current.set(id, pc);
     return pc;
-  }, [signal]);
+  }, [signal, remoteAudioOn]);
 
   const stopLocalMedia = useCallback(() => {
     screenStream.current?.getTracks().forEach((track) => track.stop());
@@ -193,7 +198,8 @@ export default function MeetPage() {
       }
       stream.current = local;
       setCameraOn(local.getVideoTracks().length > 0);
-      if (video.current) video.current.srcObject = local;
+      // The meeting video element mounts only after room state is set.
+      // The room effect attaches this stream once the video element exists.
 
       const data =
         mode === "create"
@@ -237,6 +243,14 @@ export default function MeetPage() {
 
   useEffect(() => {
     if (!room) return;
+
+    // Attach the local camera after the meeting UI has mounted.
+    const localVideo = video.current;
+    if (localVideo && stream.current) {
+      localVideo.srcObject = stream.current;
+      localVideo.muted = true;
+      void localVideo.play().catch(() => undefined);
+    }
 
     const roomId = room.id;
     let active = true;
@@ -659,12 +673,20 @@ export default function MeetPage() {
               <div className="meet-tile" key={person.user_id}>
                 <video
                   autoPlay
+                  muted={!remoteAudioOn}
                   playsInline
+                  onLoadedMetadata={(event) => {
+                    void event.currentTarget.play().catch(() => undefined);
+                  }}
                   ref={(element) => {
                     if (element) {
                       els.current.set(Number(person.user_id), element);
                       const remote = remoteStreams.current.get(Number(person.user_id));
-                      if (remote) element.srcObject = remote;
+                      if (remote) {
+                        element.srcObject = remote;
+                        element.muted = !remoteAudioOn;
+                        void element.play().catch(() => undefined);
+                      }
                     } else {
                       els.current.delete(Number(person.user_id));
                     }
@@ -677,6 +699,18 @@ export default function MeetPage() {
 
           <div className="meet-controls">
             <button type="button" className={!micOn ? "is-off" : ""} onClick={toggleMic}>{micOn ? "Microphone on" : "Microphone off"}</button>
+            <button
+              type="button"
+              className={remoteAudioOn ? "is-active" : ""}
+              onClick={() => {
+                const next = !remoteAudioOn;
+                setRemoteAudioOn(next);
+                els.current.forEach((element) => {
+                  element.muted = !next;
+                  if (next) void element.play().catch(() => undefined);
+                });
+              }}
+            >{remoteAudioOn ? "Participant sound on" : "Enable participant sound"}</button>
             <button type="button" disabled={!stream.current?.getVideoTracks().length} title={!stream.current?.getVideoTracks().length ? "No camera track is available in this session." : undefined} className={!cameraOn ? "is-off" : ""} onClick={toggleCamera}>{cameraOn ? "Camera on" : "Camera off"}</button>
             <button type="button" className={sharing ? "is-active" : ""} onClick={() => void toggleScreenShare()}>{sharing ? "Stop sharing" : "Share screen"}</button>
             <button type="button" className="meet-leave" onClick={() => void exit(me === room.hostId)}>{me === room.hostId ? "End meeting" : "Leave meeting"}</button>
