@@ -81,6 +81,7 @@ export default function MeetPage() {
   const screenStream = useRef<MediaStream | null>(null);
   const pcs = useRef(new Map<number, RTCPeerConnection>());
   const els = useRef(new Map<number, HTMLVideoElement>());
+  const audioEls = useRef(new Map<number, HTMLAudioElement>());
   const remoteStreams = useRef(new Map<number, MediaStream>());
   const pendingIce = useRef(new Map<number, RTCIceCandidateInit[]>());
   const after = useRef(0);
@@ -131,13 +132,23 @@ export default function MeetPage() {
     };
 
     pc.ontrack = (event) => {
-      const remote = event.streams[0] || new MediaStream([event.track]);
+      // Keep one combined remote stream so video and audio tracks are not overwritten.
+      const remote = remoteStreams.current.get(id) || new MediaStream();
+      if (!remote.getTracks().some((track) => track.id === event.track.id)) {
+        remote.addTrack(event.track);
+      }
       remoteStreams.current.set(id, remote);
-      const element = els.current.get(id);
-      if (element) {
-        element.srcObject = remote;
-        element.muted = !remoteAudioOn;
-        void element.play().catch(() => undefined);
+      const videoElement = els.current.get(id);
+      if (videoElement) {
+        videoElement.srcObject = remote;
+        videoElement.muted = true;
+        void videoElement.play().catch(() => undefined);
+      }
+      const audioElement = audioEls.current.get(id);
+      if (audioElement) {
+        audioElement.srcObject = remote;
+        audioElement.muted = !remoteAudioOn;
+        if (remoteAudioOn) void audioElement.play().catch(() => undefined);
       }
     };
 
@@ -161,6 +172,8 @@ export default function MeetPage() {
     remoteStreams.current.clear();
     pendingIce.current.clear();
     els.current.clear();
+    audioEls.current.forEach((element) => { element.pause(); element.srcObject = null; });
+    audioEls.current.clear();
     if (video.current) video.current.srcObject = null;
     setSharing(false);
     setMicOn(true);
@@ -677,7 +690,7 @@ export default function MeetPage() {
               <div className="meet-tile" key={person.user_id}>
                 <video
                   autoPlay
-                  muted={!remoteAudioOn}
+                  muted
                   playsInline
                   onLoadedMetadata={(event) => {
                     void event.currentTarget.play().catch(() => undefined);
@@ -688,11 +701,30 @@ export default function MeetPage() {
                       const remote = remoteStreams.current.get(Number(person.user_id));
                       if (remote) {
                         element.srcObject = remote;
-                        element.muted = !remoteAudioOn;
+                        element.muted = true;
                         void element.play().catch(() => undefined);
                       }
                     } else {
                       els.current.delete(Number(person.user_id));
+                    }
+                  }}
+                />
+                <audio
+                  autoPlay
+                  playsInline
+                  className="meet-remote-audio"
+                  ref={(element) => {
+                    const participantId = Number(person.user_id);
+                    if (element) {
+                      audioEls.current.set(participantId, element);
+                      const remote = remoteStreams.current.get(participantId);
+                      if (remote) {
+                        element.srcObject = remote;
+                        element.muted = !remoteAudioOn;
+                        if (remoteAudioOn) void element.play().catch(() => undefined);
+                      }
+                    } else {
+                      audioEls.current.delete(participantId);
                     }
                   }}
                 />
@@ -709,7 +741,8 @@ export default function MeetPage() {
               onClick={() => {
                 const next = !remoteAudioOn;
                 setRemoteAudioOn(next);
-                els.current.forEach((element) => {
+                // Audio playback is started directly from this user gesture for Android Chrome.
+                audioEls.current.forEach((element) => {
                   element.muted = !next;
                   if (next) void element.play().catch(() => undefined);
                 });
@@ -850,6 +883,7 @@ export default function MeetPage() {
         .meet-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 12px; margin-top: 22px; }
         .meet-tile { position: relative; aspect-ratio: 16/9; min-width: 0; overflow: hidden; border: 1px solid rgba(255,255,255,.1); border-radius: 15px; background: #020812; }
         .meet-tile video { width: 100%; height: 100%; object-fit: cover; }
+        .meet-remote-audio { display: none; }
         .meet-tile > span { position: absolute; bottom: 9px; left: 9px; max-width: calc(100% - 18px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid rgba(255,255,255,.12); border-radius: 7px; background: rgba(7,17,31,.88); color: white; padding: 5px 8px; font-size: 11px; }
         .meet-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 20px; }
         .meet-controls button { min-height: 42px; }
