@@ -48,6 +48,7 @@ export default function MeetPage() {
   const [title, setTitle] = useState("BLINK Meeting");
   const [code, setCode] = useState("");
   const [room, setRoom] = useState<Room | null>(null);
+  const roomRef = useRef<Room | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
   const [me, setMe] = useState(0);
   const [notice, setNotice] = useState("");
@@ -345,9 +346,12 @@ export default function MeetPage() {
     };
   }, [room, me, makePeer, signal, stopLocalMedia]);
 
+  // Keep the latest room for unmount cleanup without stopping media on room-state changes.
+  roomRef.current = room;
+
   useEffect(() => {
     return () => {
-      const currentRoom = room;
+      const currentRoom = roomRef.current;
       if (currentRoom) {
         void fetch("/api/meet", {
           method: "POST",
@@ -358,7 +362,7 @@ export default function MeetPage() {
       }
       stopLocalMedia();
     };
-  }, [room, stopLocalMedia]);
+  }, [stopLocalMedia]);
 
   function toggleMic() {
     const next = !micOn;
