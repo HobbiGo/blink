@@ -833,9 +833,8 @@ export default function FeedPage() {
               <p className="mb-3 px-3 text-[10px] font-extrabold tracking-[0.2em] text-slate-500">YOUR BLIN9</p>
               <nav className="space-y-1" aria-label="Main navigation">
                 <Link href="/feed" className="blin9-side-link active"><span>◈</span> Feed</Link>
-                <Link href="/discover" className="blin9-side-link"><span>⌕</span> Discover</Link>
+                <Link href="/connect" className="blin9-side-link"><span>⌕</span> Discover</Link>
                 <Link href="/following" className="blin9-side-link"><span>♡</span> Following</Link>
-                <Link href="/community" className="blin9-side-link"><span>◎</span> Community</Link>
               </nav>
               <div className="my-3 border-t border-white/[0.07]" />
               <nav className="space-y-1" aria-label="Account navigation">
@@ -1451,9 +1450,9 @@ export default function FeedPage() {
       <nav className="blin9-feed-mobile-nav fixed bottom-0 left-0 right-0 z-40 lg:hidden" aria-label="Main navigation">
         <div className="mx-auto grid max-w-2xl grid-cols-5 gap-1">
           <Link href="/feed" className="blin9-mobile-nav-link active"><span>◈</span><small>Feed</small></Link>
-          <Link href="/discover" className="blin9-mobile-nav-link"><span>⌕</span><small>Discover</small></Link>
+          <Link href="/connect" className="blin9-mobile-nav-link"><span>⌕</span><small>Discover</small></Link>
           <button type="button" onClick={() => { setError(""); setMessage(""); setComposerOpen(true); }} aria-label="Create a post" className="blin9-mobile-create"><span>+</span><small>Create</small></button>
-          <Link href="/community" className="blin9-mobile-nav-link"><span>◎</span><small>Community</small></Link>
+          <Link href="/following" className="blin9-mobile-nav-link"><span>♡</span><small>Following</small></Link>
           <Link href="/account" className="blin9-mobile-nav-link"><span>◉</span><small>Profile</small></Link>
         </div>
       </nav>
