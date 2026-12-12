@@ -3014,3 +3014,95 @@ input,select,textarea { max-width:100%; }
   html:focus-within { scroll-behavior:auto; }
   .workspace-mobile-nav *, .module-page * { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+
+/* BLIN9 visual consistency pass — social surfaces */
+:root {
+  --blin9-navy: #101827;
+  --blin9-blue: #2785ff;
+  --blin9-silver: #c0c8d4;
+}
+.blin9-notifications-page > div > header,
+.blin9-settings-page > div > div:first-child {
+  border-color: rgba(160,185,220,.14);
+}
+.blin9-notifications-page section,
+.blin9-settings-page section {
+  border-color: rgba(160,185,220,.16);
+  background: linear-gradient(145deg, rgba(16,29,48,.98), rgba(9,18,32,.98));
+  box-shadow: 0 18px 55px rgba(0,0,0,.16);
+}
+.blin9-notifications-page article {
+  gap: 14px;
+  border-color: rgba(160,185,220,.1);
+}
+.blin9-notifications-page article h2 {
+  color: #f4f7fc;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.blin9-notifications-page article p {
+  overflow-wrap: anywhere;
+}
+.blin9-notifications-page button,
+.blin9-settings-page select {
+  min-height: 44px;
+  border-radius: 12px;
+}
+.blin9-notifications-page a:focus-visible,
+.blin9-notifications-page button:focus-visible,
+.blin9-settings-page a:focus-visible,
+.blin9-settings-page select:focus-visible {
+  outline: 2px solid #5aa2ff;
+  outline-offset: 3px;
+}
+.blin9-settings-page select {
+  border-color: rgba(39,133,255,.35);
+  background-color: #091525;
+}
+.blin9-feed-mobile-nav {
+  border-top: 1px solid rgba(140,177,225,.18);
+  background: rgba(7,13,24,.96);
+  padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+  box-shadow: 0 -12px 35px rgba(0,0,0,.22);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.blin9-mobile-nav-link,
+.blin9-mobile-create {
+  min-width: 0;
+  min-height: 49px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3px;
+  border-radius: 13px;
+  color: #91a2ba;
+}
+.blin9-mobile-nav-link span,
+.blin9-mobile-create span { font-size: 19px; line-height: 1; }
+.blin9-mobile-nav-link small,
+.blin9-mobile-create small { font-size: 10px; font-weight: 700; }
+.blin9-mobile-nav-link.active {
+  color: #8fc0ff;
+  background: rgba(39,133,255,.12);
+}
+.blin9-mobile-create {
+  border: 1px solid rgba(90,162,255,.42);
+  background: linear-gradient(145deg,#287df0,#1756b7);
+  color: white;
+  box-shadow: 0 6px 20px rgba(39,133,255,.22);
+}
+@media(max-width:640px) {
+  .blin9-notifications-page > div > header { margin-bottom: 18px; padding-bottom: 14px; }
+  .blin9-notifications-page > div > header nav { width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .blin9-notifications-page > div > header nav a { flex: 0 0 auto; }
+  .blin9-notifications-page section { padding: 17px 14px; border-radius: 19px; }
+  .blin9-notifications-page section > div:first-child { align-items: flex-start; }
+  .blin9-notifications-page h1 { font-size: 29px; }
+  .blin9-notifications-page article { padding-block: 17px; }
+  .blin9-notifications-page article > button { align-self: stretch; }
+  .blin9-settings-page > div { padding-bottom: 18px; }
+  .blin9-settings-page section { padding: 17px 14px; }
+}
