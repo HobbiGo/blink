@@ -330,7 +330,7 @@ export default function ChatPage() {
   return (
     <main className="module-page blin9-chat-page">
       <header className="module-page-header blin9-chat-header">
-        <a href="/dashboard">← Workspace</a>
+        <a href="/feed">← BLIN9 Feed</a>
         <span>BUSINESS MESSAGING</span>
         <h1>BLIN9 {t("chat")}<span>.</span></h1>
         <p>Private direct messages, group conversations, and company-wide communication.</p>
@@ -414,99 +414,7 @@ export default function ChatPage() {
                 <div>
                   <span className="module-chip">{selected.conversation_type}</span>
                   <h2 className="mt-2">{selected.title}</h2>
-                  <p className="text-xs text-slate-500">{members.length} members{selected.purchase_order_id ? " · Linked to Market purchase order" : ""}</p>
-                  {selected.purchase_order_id && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <a className="module-chip" href={"/market?view=orders&orderId=" + encodeURIComponent(selected.purchase_order_id)}>Market order</a>
-                      <a className="module-chip" href="/logistics">Logistics</a>
-                      <a className="module-chip" href="/finance">Finance</a>
-                    </div>
-                  )}
-                  {selected.circle_id && <div className="mt-2"><a className="module-chip" href="/circle">Open Circle</a></div>}
-                  {selected.hub_id && <div className="mt-2"><a className="module-chip" href="/hub">Open Hub</a></div>}
-                </div>
-                {selected.conversation_type === "direct" && (
-                  <button type="button" className="module-chip" disabled={busy || selected.blocked && !selected.viewer_blocked} onClick={() => void toggleBlockOtherMember()}>
-                    {selected.viewer_blocked ? "Unblock" : selected.blocked_by_other ? "Blocked by other account" : "Block"}
-                  </button>
-                )}
-              </div>
-
-              <div className="flex-1 space-y-3 overflow-y-auto py-5">
-                {messages.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No messages yet. Say hello.</p> : messages.map((message) => (
-                  <article key={message.id} className={`max-w-[90%] rounded-2xl p-3 sm:max-w-[78%] ${message.sender_id === viewerId ? "ml-auto bg-blue-600/20 text-blue-50" : "mr-auto bg-[#112238] text-slate-200"}`}>
-                    <div className="mb-1 flex items-center justify-between gap-4">
-                      <strong className="text-xs">{message.sender_id === viewerId ? "You" : message.sender_name}</strong>
-                      <time className="text-[10px] text-slate-500">{timeLabel(message.created_at)}</time>
-                    </div>
-                    {editingMessageId === message.id ? (
-                      <form onSubmit={(event) => void saveEdit(event, message.id)} className="mt-2 space-y-2">
-                        <textarea aria-label="Edit message" value={editingDraft} onChange={(event) => setEditingDraft(event.target.value)} maxLength={5000} rows={3} className="w-full" />
-                        <div className="flex justify-end gap-2">
-                          <button type="button" className="module-chip" onClick={() => setEditingMessageId("")}>Cancel</button>
-                          <button type="submit" disabled={!editingDraft.trim()}>Save edit</button>
-                        </div>
-                      </form>
-                    ) : (
-                      <p className="whitespace-pre-wrap break-words text-sm leading-6">{message.content}</p>
-                    )}
-                    {message.edited_at && <small className="text-[10px] text-slate-500">Edited</small>}
-                    {message.reactions?.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {message.reactions.map((reaction) => (
-                          <span key={reaction.reaction} className="rounded-full border border-white/10 px-2 py-1 text-[10px]">
-                            {reaction.reaction} · {reaction.count}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {!message.deleted_at && (
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <button type="button" className="text-[10px] text-slate-400 hover:text-blue-300" onClick={() => void reactToMessage(message.id, "like")}>Like</button>
-                        <button type="button" className="text-[10px] text-slate-400 hover:text-pink-300" onClick={() => void reactToMessage(message.id, "love")}>Love</button>
-                        {message.canEdit && (
-                          <>
-                            <button type="button" className="text-[10px] text-slate-400 hover:text-blue-300" onClick={() => { setEditingMessageId(message.id); setEditingDraft(message.content); }}>Edit</button>
-                            <button type="button" className="text-[10px] text-slate-400 hover:text-rose-300" onClick={() => void removeMessage(message.id)}>Remove</button>
-                          </>
-                        )}
-                        <button type="button" className="text-[10px] text-slate-500 hover:text-rose-300" onClick={() => setReportMessageId(reportMessageId === message.id ? "" : message.id)}>Report</button>
-                        {reportMessageId === message.id && <button type="button" className="text-[10px] text-rose-300" onClick={() => void reportMessage(message.id)}>Confirm report</button>}
-                      </div>
-                    )}
-                  </article>
-                ))}
-              </div>
-
-              {selected.blocked ? (
-                <p className="border-t border-white/10 pt-4 text-sm text-rose-300">Messaging is disabled because one account has blocked the other.</p>
-              ) : (
-                <form onSubmit={(event) => void sendMessage(event)} className="border-t border-white/10 pt-4">
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <textarea aria-label="Write a message" rows={2} maxLength={5000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a message…" className="min-w-0 flex-1" />
-                    <button type="submit" disabled={busy || !draft.trim()} className="sm:self-end">Send</button>
-                  </div>
-                </form>
-              )}
-            </>
-          )}
-        </section>
-      </div>
-
-      {error && (
-        <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-400/20 bg-rose-500/5 p-3 text-sm text-rose-200">
-          <span>{error}</span>
-          <button
-            type="button"
-            className="module-chip"
-            disabled={loading}
-            onClick={() => {
-              setLoading(true);
-              setError("");
-              void loadConversations()
-                .catch((err) => setError(err instanceof Error ? err.message : "Unable to load Chat."))
-                .finally(() => setLoading(false));
-            }}
+                  <p className="text-xs text-slate-500">{members.length} members{selected.purchase_order_id ? " · Linked to Market purchase order" : ""}</p>}
           >
             Retry
           </button>
@@ -514,7 +422,7 @@ export default function ChatPage() {
       )}
       {notice && <p role="status" className="mt-4 text-sm text-emerald-300">{notice}</p>}
       <section className="module-panel mt-5">
-        <p className="text-xs leading-6 text-slate-500">Personal chats are available after a connection request is accepted. Group conversations are limited to your accepted connections. Circle, Hub, and company workspaces follow their own membership permissions.</p>
+        <p className="text-xs leading-6 text-slate-500">Personal chats are available after a connection request is accepted. Group conversations are limited to your accepted connections.</p>
       </section>
     </main>
   );
