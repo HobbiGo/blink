@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 import { useRouter } from "next/navigation";
 
-type AccountType = "personal";
+type AccountType = "personal" | "company";
 
 type Company = {
   id: string;
@@ -343,17 +343,9 @@ export default function FeedPage() {
         setCompanies(companyList);
         setProfile(profileData.profile || null);
 
-        const currentCompany = companyList.find(
-          (company) => company.is_active === true
-        );
-
-        if (currentCompany) {
-          setAccountType("company");
-          setActiveCompanyId(currentCompany.id);
-        } else {
-          setAccountType("personal");
-          setActiveCompanyId("");
-        }
+        // BLIN9 social-only experience: all publishing uses the member's personal identity.
+        setAccountType("personal");
+        setActiveCompanyId("");
 
         const feedResponse = await fetch("/api/feed", {
           credentials: "same-origin",
@@ -924,47 +916,9 @@ export default function FeedPage() {
               </div>
             </div>
 
-            {/* ACCOUNT SELECTOR */}
-            <div className="mb-4">
-              <label
-                htmlFor="publisher-account"
-                className="mb-2 block text-xs font-semibold text-slate-400"
-              >
-                Publishing as
-              </label>
-
-              <select
-                id="publisher-account"
-                value={
-                  accountType === "personal"
-                    ? "personal"
-                    : `company:${activeCompanyId}`
-                }
-                disabled={switchingAccount || publishing}
-                onChange={(event) =>
-                  switchAccount(event.target.value)
-                }
-                className={inputClass}
-              >
-                <option value="personal">
-                  Personal Account
-                </option>
-
-                {companies.map((company) => (
-                  <option
-                    key={company.id}
-                    value={`company:${company.id}`}
-                  >
-                    {company.company_name}
-                  </option>
-                ))}
-              </select>
-
-              <p className="mt-2 text-[11px] text-slate-500">
-                {switchingAccount
-                  ? "Switching account..."
-                  : "Your selected account determines the publishing identity."}
-              </p>
+            <div className="mb-4 rounded-xl border border-white/10 bg-white/[0.025] px-4 py-3">
+              <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Publishing as</span>
+              <span className="mt-1 block text-sm font-bold text-slate-200">Personal Account</span>
             </div>
 
             <form onSubmit={publishPost}>
@@ -976,7 +930,7 @@ export default function FeedPage() {
                 }}
                 maxLength={5000}
                 rows={5}
-                placeholder="Share an update, insight, or business opportunity..."
+                placeholder="Share a story, a moment, or something you love..."
                 className={`${inputClass} min-h-32 resize-y leading-7`}
               />
 
