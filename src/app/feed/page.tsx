@@ -831,7 +831,7 @@ export default function FeedPage() {
             <section className="rounded-2xl border border-white/10 bg-[#0c1422] p-3">
               <p className="mb-3 px-3 text-[10px] font-extrabold tracking-[0.2em] text-slate-500">YOUR BLIN9</p>
               <nav className="space-y-1" aria-label="Main navigation">
-                <Link href="/feed" className="blin9-side-link active"><span>◈</span> Feed</Link>
+                <Link href="/feed" className="blin9-side-link active"><span>▣</span> Feed</Link>
                 <Link href="/connect" className="blin9-side-link"><span>⌕</span> Discover</Link>
                 <Link href="/following" className="blin9-side-link"><span>♡</span> Following</Link>
               </nav>
@@ -1098,7 +1098,7 @@ export default function FeedPage() {
           {posts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-white/15 bg-[#0c1422]/70 px-5 py-14 text-center">
               <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-blue-400/20 bg-blue-500/10 text-2xl text-blue-300">
-                ◈
+                ▣
               </div>
 
               <h3 className="mt-5 text-lg font-bold">
