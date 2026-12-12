@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 import { useRouter } from "next/navigation";
 
-type AccountType = "personal" | "company";
+type AccountType = "personal";
 
 type Company = {
   id: string;
@@ -841,16 +841,15 @@ export default function FeedPage() {
               <p className="mb-3 px-3 text-[10px] font-extrabold tracking-[0.2em] text-slate-500">YOUR BLIN9</p>
               <nav className="space-y-1" aria-label="Main navigation">
                 <Link href="/feed" className="blin9-side-link active"><span>◈</span> Feed</Link>
-                <Link href="/circle" className="blin9-side-link"><span>◎</span> Circle</Link>
-                <Link href="/connect" className="blin9-side-link"><span>⌘</span> Connect</Link>
-                <Link href="/hub" className="blin9-side-link"><span>▦</span> Hub</Link>
-                <Link href="/market" className="blin9-side-link"><span>◇</span> Market</Link>
+                <Link href="/discover" className="blin9-side-link"><span>⌕</span> Discover</Link>
+                <Link href="/following" className="blin9-side-link"><span>♡</span> Following</Link>
+                <Link href="/community" className="blin9-side-link"><span>◎</span> Community</Link>
               </nav>
               <div className="my-3 border-t border-white/[0.07]" />
               <nav className="space-y-1" aria-label="Account navigation">
                 <Link href="/dashboard" className="blin9-side-link secondary"><span>▤</span> Dashboard</Link>
                 <Link href="/account" className="blin9-side-link secondary"><span>◉</span> My Profile</Link>
-                <Link href="/companies" className="blin9-side-link secondary"><span>▧</span> Companies</Link>
+                
               </nav>
             </section>
           </div>
@@ -1464,8 +1463,7 @@ export default function FeedPage() {
               </p>
 
               <p className="mt-2 text-xs leading-6 text-slate-400">
-                A global space for business updates,
-                professional insights, and opportunities.
+                A social space to share stories, discover creators, and connect with people.
               </p>
 
               <div className="mt-4 border-t border-white/10 pt-4">
@@ -1497,13 +1495,12 @@ export default function FeedPage() {
 
       {/* MOBILE NAVIGATION */}
       <nav className="blin9-feed-mobile-nav fixed bottom-0 left-0 right-0 z-40 lg:hidden" aria-label="Main navigation">
-        <div className="mx-auto grid max-w-2xl grid-cols-6 gap-1">
+        <div className="mx-auto grid max-w-2xl grid-cols-5 gap-1">
           <Link href="/feed" className="blin9-mobile-nav-link active"><span>◈</span><small>Feed</small></Link>
-          <Link href="/circle" className="blin9-mobile-nav-link"><span>◎</span><small>Circle</small></Link>
+          <Link href="/discover" className="blin9-mobile-nav-link"><span>⌕</span><small>Discover</small></Link>
           <button type="button" onClick={() => { setError(""); setMessage(""); setComposerOpen(true); }} aria-label="Create a post" className="blin9-mobile-create"><span>+</span><small>Create</small></button>
-          <Link href="/connect" className="blin9-mobile-nav-link"><span>⌘</span><small>Connect</small></Link>
-          <Link href="/hub" className="blin9-mobile-nav-link"><span>▦</span><small>Hub</small></Link>
-          <Link href="/market" className="blin9-mobile-nav-link"><span>◇</span><small>Market</small></Link>
+          <Link href="/community" className="blin9-mobile-nav-link"><span>◎</span><small>Community</small></Link>
+          <Link href="/account" className="blin9-mobile-nav-link"><span>◉</span><small>Profile</small></Link>
         </div>
       </nav>
       <div className="blin9-feed-mobile-nav-spacer lg:hidden" aria-hidden="true" />
