@@ -1,10 +1,17 @@
 /* =================================================
-BLINK globals.css - FULL BENAR - GOLD + CYAN BAKU
+BLINK globals.css - FULL BENAR V2 - GOLD + CYAN BAKU
 CARA PAKAI: Ganti SELURUH isi src/app/globals.css
-dengan isi file ini. Jangan ditumpuk lagi di bawah
-file lama. Select All -> Delete -> Paste file ini
+dengan isi file ini. Select All -> Delete -> Paste
 -> Commit -> tunggu Vercel Ready.
+PERBAIKAN V2: Baris Tailwind dikembalikan di paling
+atas. Tanpa ini, Feed / Chat / Meet / dll jadi
+teks doang karena pakai class Tailwind.
 ================================================= */
+
+/* TAILWIND - JANGAN DIHAPUS - WAJIB PALING ATAS */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 /* ==========================================
    BLINK REFERENCE LAYOUT (DESKTOP & MOBILE)
