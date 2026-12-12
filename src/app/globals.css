@@ -836,3 +836,68 @@ Ini nimpa warna biru lama jadi Gold + Cyan.
 
 /* FOCUS */
 a:focus-visible, button:focus-visible{ outline:2px solid #F5C86E !important; }
+/* =================================================
+BLINK FIX TEKS NUMPUK - BAKU
+File: src/app/globals.css
+CARA: Paste ini di PALING BAWAH globals.css,
+SETELAH file FEED tadi. Jangan hapus isi lama.
+Tujuan: balikin card Home biar teks ga kepotong,
+tapi Feed tetap Gold + Cyan.
+================================================= */
+
+/* 1. BATALKAN RULE TERLALU UMUM DARI FILE FEED */
+p, div, span, label, small{
+  color:inherit !important;
+}
+article, [class*="card"], [class*="Card"]{
+  background:inherit !important;
+  border:inherit !important;
+  border-radius:inherit !important;
+}
+button{
+  border-radius:inherit !important;
+}
+
+/* 2. BALIKIN CARD HOME - TEKS GA BOLEH NUMPUK */
+[class*="card"], [class*="Card"], [class*="module"], [class*="Module"]{
+  overflow:hidden !important;
+  white-space:normal !important;
+  word-break:break-word !important;
+}
+[class*="card"] p, [class*="card"] span, [class*="card"] div,
+[class*="Card"] p, [class*="Card"] span, [class*="Card"] div{
+  white-space:normal !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+  line-height:1.4 !important;
+  max-width:100% !important;
+}
+[class*="card"] h3, [class*="card"] h4,
+[class*="Card"] h3, [class*="Card"] h4{
+  white-space:normal !important;
+  line-height:1.3 !important;
+}
+
+/* 3. FEED DOANG YANG GOLD + CYAN - PAKAI SCOPE /feed */
+/* Cara scope: hanya kalau ada textarea Share an update di halaman itu */
+body:has(textarea[placeholder*="Share"]){
+  background:#04070F !important;
+}
+body:has(textarea[placeholder*="Share"]) textarea{
+  background:#0B1828 !important;
+  color:#fff !important;
+  border:1px solid rgba(245,200,110,.45) !important;
+  border-radius:14px !important;
+}
+body:has(textarea[placeholder*="Share"]) select{
+  background:#0E2238 !important;
+  color:#F5C86E !important;
+  border:1px solid rgba(245,200,110,.4) !important;
+  border-radius:999px !important;
+}
+body:has(textarea[placeholder*="Share"]) button[type="submit"]{
+  background:linear-gradient(180deg,#67E8F9,#22D3EE) !important;
+  color:#04121A !important;
+  border-radius:999px !important;
+  font-weight:800 !important;
+}
