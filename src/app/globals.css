@@ -727,3 +727,112 @@ button:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+/* =================================================
+BLINK PREMIUM OVERRIDE - GOLD + CYAN - BAKU
+File: src/app/globals.css
+CARA: Paste ini di PALING BAWAH globals.css, jangan hapus isi lama.
+Ini nimpa warna biru lama jadi Gold + Cyan.
+================================================= */
+
+/* PAGE - NAVY PEKAT + GLOW GOLD */
+.blink-ref-page{
+  background:
+    radial-gradient(circle at 74% 26%, rgba(245,200,110,.22), transparent 34%),
+    radial-gradient(circle at 18% 12%, rgba(34,211,238,.18), transparent 40%),
+    linear-gradient(180deg,#04070F 0%,#08101E 52%,#030812 100%) !important;
+  color:#E8F6FF !important;
+}
+
+/* HEADER */
+.blink-ref-header{
+  background:rgba(4,10,22,.88) !important;
+  border-bottom:1px solid rgba(245,200,110,.28) !important;
+}
+
+/* LOGO MARK - BIRU -> GOLD */
+.blink-ref-logo-mark{
+  background:linear-gradient(135deg,#FFD98A,#E8A83A) !important;
+  color:#221503 !important;
+  box-shadow:0 0 16px rgba(245,200,110,.55) !important;
+}
+.blink-ref-logo-text{ color:#F5C86E !important; }
+.blink-ref-user{ color:#67E8F9 !important; }
+
+/* NAV AKTIF - BIRU -> CYAN */
+.blink-ref-nav-active{
+  background:rgba(34,211,238,.20) !important;
+  border:1px solid rgba(34,211,238,.40) !important;
+  color:#fff !important;
+}
+
+/* CTA + TOMBOL UTAMA - BIRU -> GOLD + CYAN */
+.blink-ref-cta{
+  background:linear-gradient(90deg,#FFD98A,#E8A83A) !important;
+  border:1px solid rgba(245,200,110,.50) !important;
+  color:#221503 !important;
+  box-shadow:0 0 18px rgba(245,200,110,.45) !important;
+}
+.blink-ref-btn-primary{
+  background:linear-gradient(90deg,#67E8F9,#22D3EE) !important;
+  border:1px solid rgba(103,232,249,.50) !important;
+  color:#04121A !important;
+  box-shadow:0 0 22px rgba(34,211,238,.40) !important;
+}
+.blink-ref-btn-secondary{
+  background:rgba(11,25,52,.78) !important;
+  border:1px solid rgba(245,200,110,.30) !important;
+  color:#E8F6FF !important;
+}
+
+/* TITLE SPAN - BIRU MUDA -> GOLD */
+.blink-ref-title span{ color:#F5C86E !important; }
+.blink-ref-eco-eyebrow, .blink-ref-kicker{ color:#F5C86E !important; }
+
+/* GLOBE - BIRU -> GOLD + CYAN */
+.blink-ref-globe{
+  background:
+    radial-gradient(circle at 38% 34%, rgba(245,200,110,.45), transparent 28%),
+    repeating-linear-gradient(0deg, transparent 0 22px, rgba(103,232,249,.14) 22px 23px),
+    repeating-linear-gradient(90deg, transparent 0 22px, rgba(34,211,238,.14) 22px 23px),
+    radial-gradient(circle at 50% 50%, #E8A83A 0%, #0B2C63 58%, #041024 82%) !important;
+  border:1px solid rgba(245,200,110,.50) !important;
+  box-shadow:0 0 60px rgba(245,200,110,.35), inset -24px -18px 48px rgba(2,6,23,.75) !important;
+}
+
+/* CARD ECOSYSTEM - BORDER GOLD */
+.blink-ref-card{
+  background:linear-gradient(145deg, rgba(13,33,70,.88), rgba(6,16,36,.95)) !important;
+  border:1px solid rgba(245,200,110,.28) !important;
+}
+.blink-ref-card:hover{
+  border-color:rgba(245,200,110,.70) !important;
+  box-shadow:0 0 20px rgba(245,200,110,.28) !important;
+}
+.blink-ref-card-icon{
+  background:rgba(245,200,110,.18) !important;
+  border:1px solid rgba(245,200,110,.30) !important;
+  color:#F5C86E !important;
+}
+.blink-ref-card-arrow{ color:#67E8F9 !important; }
+
+/* WARNA CARD IKON - SEMUA JADI GOLD / CYAN */
+.blink-ref-card.is-blue .blink-ref-card-icon{ color:#F5C86E !important; background:rgba(245,200,110,.20) !important; }
+.blink-ref-card.is-cyan .blink-ref-card-icon{ color:#67E8F9 !important; background:rgba(34,211,238,.20) !important; }
+.blink-ref-card.is-purple .blink-ref-card-icon{ color:#F5C86E !important; background:rgba(245,200,110,.20) !important; }
+.blink-ref-card.is-pink .blink-ref-card-icon{ color:#67E8F9 !important; background:rgba(34,211,238,.20) !important; }
+.blink-ref-card.is-orange .blink-ref-card-icon{ color:#F5C86E !important; background:rgba(245,200,110,.20) !important; }
+.blink-ref-card.is-green .blink-ref-card-icon{ color:#67E8F9 !important; background:rgba(34,211,238,.20) !important; }
+
+/* BOX + VISION */
+.blink-ref-extra-box, .blink-ref-vision{
+  background:rgba(8,20,44,.85) !important;
+  border:1px solid rgba(245,200,110,.25) !important;
+}
+.blink-ref-langs span{
+  background:rgba(245,200,110,.15) !important;
+  border:1px solid rgba(245,200,110,.30) !important;
+  color:#F5C86E !important;
+}
+
+/* FOCUS */
+a:focus-visible, button:focus-visible{ outline:2px solid #F5C86E !important; }
