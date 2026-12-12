@@ -3106,3 +3106,26 @@ input,select,textarea { max-width:100%; }
   .blin9-settings-page > div { padding-bottom: 18px; }
   .blin9-settings-page section { padding: 17px 14px; }
 }
+
+
+/* Canonical BLIN9 wordmark: white lettering with the red play triangle inside 9. */
+.blin9-wordmark-nine { position: relative; }
+.blin9-wordmark-play {
+  position: absolute;
+  z-index: 1;
+  top: .31em;
+  left: .32em;
+  width: .34em;
+  height: .34em;
+  background: #ed3345;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  filter: drop-shadow(0 0 5px rgba(237,51,69,.28));
+}
+.auth-brand .blin9-wordmark,
+.blin9-welcome-logo { letter-spacing: -.075em; }
+@media (max-width: 640px) {
+  .auth-page { min-height: 100dvh; padding: 22px 14px calc(22px + env(safe-area-inset-bottom)); }
+  .auth-shell { width: 100%; max-width: 440px; }
+  .auth-card { border-radius: 22px; }
+  .blin9-welcome-content { padding: 24px 18px; }
+}
