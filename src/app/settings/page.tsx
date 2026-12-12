@@ -1,6 +1,8 @@
 "use client";
 
 import { BLIN9_LANGUAGES, useGlobalLanguage, type Blin9Language } from "@/components/GlobalLanguageProvider";
+import Link from "next/link";
+import Blin9Logo from "@/components/Blin9Logo";
 
 const copy: Record<Blin9Language, { title: string; description: string; saved: string }> = {
   en: { title: "Language & Region", description: "Choose the language used across your BLIN9 workspace. Your choice is applied immediately and saved to your account when you are signed in.", saved: "Your language preference is applied automatically across BLIN9." },
@@ -21,9 +23,9 @@ export default function SettingsPage() {
   const text = copy[language];
 
   return (
-    <main className="min-h-screen bg-[#07111f] px-5 py-12 text-white">
+    <main className="blin9-settings-page min-h-screen bg-[#07111f] px-5 py-12 text-white">
       <div className="mx-auto max-w-3xl">
-        <a href="/dashboard" className="text-sm text-blue-300 hover:text-blue-200">← {t("dashboard")}</a>
+        <div className="flex items-center justify-between gap-4"><Link href="/feed" aria-label="BLIN9 home" className="rounded-xl border border-blue-300/15 bg-[#101d30] px-4 py-3"><Blin9Logo className="text-2xl" /></Link><Link href="/feed" className="rounded-full border border-white/10 px-4 py-2 text-sm text-blue-200 hover:bg-white/5">← Feed</Link></div>
         <p className="mt-8 text-xs font-semibold tracking-[0.28em] text-blue-400">BLIN9 SETTINGS</p>
         <h1 className="mt-3 text-3xl font-bold md:text-4xl">{text.title}</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">{text.description}</p>
