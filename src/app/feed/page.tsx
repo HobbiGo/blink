@@ -9,6 +9,7 @@ import {
   useRef,
 } from "react";
 import Link from "next/link";
+import Blin9Logo from "@/components/Blin9Logo";
 import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 import { useRouter } from "next/navigation";
 
@@ -782,8 +783,7 @@ export default function FeedPage() {
       <header className="blin9-feed-header sticky top-0 z-40 border-b border-white/10 bg-[#070b14]/95 backdrop-blur-xl">
         <div className="blin9-feed-header-inner mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 md:px-7">
           <Link href="/feed" className="flex shrink-0 items-center gap-2 text-xl font-black tracking-tight" aria-label="BLIN9 Feed">
-            <span className="grid h-9 w-9 place-items-center rounded-xl border border-blue-400/40 bg-blue-500/10 text-xl text-blue-300">◇</span>
-            BLIN9<span className="text-blue-400">.</span>
+            <Blin9Logo className="text-xl" />
           </Link>
 
           <div className="blin9-feed-search hidden flex-1 justify-center md:flex">
@@ -1094,44 +1094,6 @@ export default function FeedPage() {
 
           {/* POSTS */}
 
-          {/* APPROVED AND PAID SPONSORED CAMPAIGNS */}
-          {sponsoredCampaigns.length > 0 && (
-            <section aria-label="Sponsored campaigns" className="mb-5 space-y-3">
-              {sponsoredCampaigns.map((campaign) => (
-                <article key={campaign.id} className="overflow-hidden rounded-2xl border border-cyan-400/20 bg-[#0c1827]">
-                  <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-white">{campaign.company_name}</p>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-cyan-300">Sponsored</p>
-                    </div>
-                    <span className="shrink-0 rounded-full border border-cyan-400/20 px-2 py-1 text-[9px] text-cyan-200">
-                      {campaign.campaign_type === "product_promotion" ? "Product promotion" : "Advertisement"}
-                    </span>
-                  </div>
-                  {campaign.creative_type === "video" ? (
-                    <video src={campaign.creative_url} controls playsInline preload="none" className="max-h-[360px] w-full bg-black object-contain" />
-                  ) : (
-                    <img src={campaign.creative_url} alt={campaign.headline} loading="lazy" className="max-h-[360px] w-full bg-black object-contain" />
-                  )}
-                  <div className="p-4">
-                    <h3 className="text-sm font-bold text-white">{campaign.headline}</h3>
-                    {campaign.body && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-300">{campaign.body}</p>}
-                    {(campaign.destination_url || campaign.product_id) && (
-                      <a
-                        href={campaign.destination_url || "/market"}
-                        target={campaign.destination_url ? "_blank" : undefined}
-                        rel={campaign.destination_url ? "noopener noreferrer" : undefined}
-                        className="mt-3 inline-flex rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
-                      >
-                        {campaign.product_name ? "View " + campaign.product_name : "Learn more"}
-                      </a>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </section>
-          )}
-
           {/* POST LIST */}
           {posts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-white/15 bg-[#0c1422]/70 px-5 py-14 text-center">
@@ -1252,9 +1214,7 @@ export default function FeedPage() {
                                 >
                                   {destination.type === "public"
                                     ? "◈ Public Feed"
-                                    : destination.type === "company"
-                                      ? `◇ ${destination.company_name || "Company Space"}`
-                                      : destination.type}
+                                    : destination.type === "company" ? "Post" : destination.type}
                                 </span>
                               )
                             )}
