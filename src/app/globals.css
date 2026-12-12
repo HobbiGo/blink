@@ -1,3 +1,11 @@
+/* =================================================
+BLINK globals.css - FULL BENAR - GOLD + CYAN BAKU
+CARA PAKAI: Ganti SELURUH isi src/app/globals.css
+dengan isi file ini. Jangan ditumpuk lagi di bawah
+file lama. Select All -> Delete -> Paste file ini
+-> Commit -> tunggu Vercel Ready.
+================================================= */
+
 /* ==========================================
    BLINK REFERENCE LAYOUT (DESKTOP & MOBILE)
 ========================================== */
@@ -48,10 +56,7 @@
   box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
 }
 
-.blink-ref-logo-text {
-  font-size: 17px;
-  color: #ffffff;
-}
+.blink-ref-logo-text { font-size: 17px; color: #ffffff; }
 
 .blink-ref-nav {
   display: flex;
@@ -69,11 +74,7 @@
   color: #ffffff;
 }
 
-.blink-ref-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+.blink-ref-actions { display: flex; align-items: center; gap: 10px; }
 
 .blink-ref-user {
   max-width: 140px;
@@ -84,11 +85,7 @@
   color: #93c5fd;
 }
 
-.blink-ref-login {
-  font-size: 12px;
-  color: #cbd5e1;
-  padding: 6px 10px;
-}
+.blink-ref-login { font-size: 12px; color: #cbd5e1; padding: 6px 10px; }
 
 .blink-ref-cta {
   padding: 7px 15px;
@@ -142,9 +139,7 @@
   letter-spacing: -0.025em;
 }
 
-.blink-ref-title span {
-  color: #60a5fa;
-}
+.blink-ref-title span { color: #60a5fa; }
 
 .blink-ref-subtitle {
   margin-top: 12px;
@@ -154,12 +149,7 @@
   color: #b8c7de;
 }
 
-.blink-ref-buttons {
-  margin-top: 18px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
+.blink-ref-buttons { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; }
 
 .blink-ref-btn-primary {
   display: inline-flex;
@@ -206,33 +196,12 @@
   gap: 12px;
 }
 
-.blink-ref-stat {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+.blink-ref-stat { display: flex; align-items: center; gap: 10px; }
+.blink-ref-stat-icon { font-size: 18px; }
+.blink-ref-stat strong { display: block; font-size: 16px; color: #ffffff; }
+.blink-ref-stat span { display: block; font-size: 11px; color: #94a3b8; }
 
-.blink-ref-stat-icon {
-  font-size: 18px;
-}
-
-.blink-ref-stat strong {
-  display: block;
-  font-size: 16px;
-  color: #ffffff;
-}
-
-.blink-ref-stat span {
-  display: block;
-  font-size: 11px;
-  color: #94a3b8;
-}
-
-.blink-ref-right {
-  min-height: 290px;
-  display: grid;
-  place-items: center;
-}
+.blink-ref-right { min-height: 290px; display: grid; place-items: center; }
 
 .blink-ref-globe {
   width: min(330px, 76vw);
@@ -240,51 +209,18 @@
   border-radius: 50%;
   background:
     radial-gradient(circle at 38% 34%, rgba(125, 211, 252, 0.45), transparent 28%),
-    repeating-linear-gradient(
-      0deg,
-      transparent 0 22px,
-      rgba(125, 211, 252, 0.14) 22px 23px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 22px,
-      rgba(56, 189, 248, 0.14) 22px 23px
-    ),
+    repeating-linear-gradient(0deg, transparent 0 22px, rgba(125, 211, 252, 0.14) 22px 23px),
+    repeating-linear-gradient(90deg, transparent 0 22px, rgba(56, 189, 248, 0.14) 22px 23px),
     radial-gradient(circle at 50% 50%, #1d8cf8 0%, #0b2c63 58%, #041024 82%);
   border: 1px solid rgba(125, 211, 252, 0.45);
-  box-shadow:
-    0 0 60px rgba(37, 99, 235, 0.45),
-    inset -24px -18px 48px rgba(2, 6, 23, 0.75);
+  box-shadow: 0 0 60px rgba(37, 99, 235, 0.45), inset -24px -18px 48px rgba(2, 6, 23, 0.75);
 }
 
-.blink-ref-ecosystem {
-  margin-top: 24px;
-}
-
-.blink-ref-eco-head {
-  text-align: center;
-  margin-bottom: 18px;
-}
-
-.blink-ref-eco-eyebrow {
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  color: #38bdf8;
-  font-weight: 600;
-}
-
-.blink-ref-eco-head h2 {
-  margin-top: 4px;
-  font-size: clamp(20px, 2.4vw, 28px);
-  font-weight: 700;
-}
-
-.blink-ref-eco-head p {
-  margin: 4px auto 0;
-  max-width: 560px;
-  font-size: 12px;
-  color: #9fb2ce;
-}
+.blink-ref-ecosystem { margin-top: 24px; }
+.blink-ref-eco-head { text-align: center; margin-bottom: 18px; }
+.blink-ref-eco-eyebrow { font-size: 11px; letter-spacing: 0.14em; color: #38bdf8; font-weight: 600; }
+.blink-ref-eco-head h2 { margin-top: 4px; font-size: clamp(20px, 2.4vw, 28px); font-weight: 700; }
+.blink-ref-eco-head p { margin: 4px auto 0; max-width: 560px; font-size: 12px; color: #9fb2ce; }
 
 .blink-ref-grid {
   display: grid;
@@ -322,10 +258,7 @@
   font-size: 16px;
 }
 
-.blink-ref-card-body {
-  min-width: 0;
-  flex: 1;
-}
+.blink-ref-card-body { min-width: 0; flex: 1; }
 
 .blink-ref-card-body strong {
   display: block;
@@ -348,11 +281,7 @@
   overflow: hidden;
 }
 
-.blink-ref-card-arrow {
-  font-size: 12px;
-  color: #7dd3fc;
-  flex-shrink: 0;
-}
+.blink-ref-card-arrow { font-size: 12px; color: #7dd3fc; flex-shrink: 0; }
 
 .blink-ref-extra {
   max-width: 1220px;
@@ -378,33 +307,11 @@
   gap: 16px;
 }
 
-.blink-ref-kicker {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: #38bdf8;
-  font-weight: 700;
-}
+.blink-ref-kicker { font-size: 10px; letter-spacing: 0.14em; color: #38bdf8; font-weight: 700; }
+.blink-ref-extra h3, .blink-ref-vision h3 { margin-top: 6px; font-size: 20px; }
+.blink-ref-extra p, .blink-ref-vision p { margin-top: 6px; max-width: 560px; font-size: 13px; color: #9fb2ce; }
 
-.blink-ref-extra h3,
-.blink-ref-vision h3 {
-  margin-top: 6px;
-  font-size: 20px;
-}
-
-.blink-ref-extra p,
-.blink-ref-vision p {
-  margin-top: 6px;
-  max-width: 560px;
-  font-size: 13px;
-  color: #9fb2ce;
-}
-
-.blink-ref-langs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
+.blink-ref-langs { display: flex; flex-wrap: wrap; gap: 8px; }
 .blink-ref-langs span {
   padding: 6px 11px;
   border-radius: 8px;
@@ -415,14 +322,8 @@
   color: #bae6fd;
 }
 
-.blink-ref-vision {
-  text-align: center;
-}
-
-.blink-ref-vision p {
-  margin-inline: auto;
-  margin-bottom: 14px;
-}
+.blink-ref-vision { text-align: center; }
+.blink-ref-vision p { margin-inline: auto; margin-bottom: 14px; }
 
 .blink-ref-footer {
   padding: 18px clamp(16px, 4vw, 48px);
@@ -438,52 +339,19 @@
 }
 
 @media (max-width: 900px) {
-  .blink-ref-nav {
-    display: none;
-  }
-
-  .blink-ref-hero-inner {
-    grid-template-columns: 1fr;
-  }
-
-  .blink-ref-right {
-    min-height: 210px;
-  }
-
-  .blink-ref-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+  .blink-ref-nav { display: none; }
+  .blink-ref-hero-inner { grid-template-columns: 1fr; }
+  .blink-ref-right { min-height: 210px; }
+  .blink-ref-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 540px) {
-  .blink-ref-stats {
-    gap: 8px;
-  }
-
-  .blink-ref-stat strong {
-    font-size: 13px;
-  }
-
-  .blink-ref-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .blink-ref-card {
-    flex-direction: column;
-    text-align: center;
-    padding: 10px 6px;
-    gap: 6px;
-  }
-
-  .blink-ref-card-body small,
-  .blink-ref-card-arrow {
-    display: none;
-  }
-
-  .blink-ref-card-body strong {
-    font-size: 10px;
-  }
+  .blink-ref-stats { gap: 8px; }
+  .blink-ref-stat strong { font-size: 13px; }
+  .blink-ref-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .blink-ref-card { flex-direction: column; text-align: center; padding: 10px 6px; gap: 6px; }
+  .blink-ref-card-body small, .blink-ref-card-arrow { display: none; }
+  .blink-ref-card-body strong { font-size: 10px; }
 }
 
 /* ==========================================
@@ -499,17 +367,9 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+*, *::before, *::after { box-sizing: border-box; }
 
-html {
-  min-height: 100%;
-  scroll-behavior: smooth;
-  scroll-padding-top: 84px;
-}
+html { min-height: 100%; scroll-behavior: smooth; scroll-padding-top: 84px; }
 
 body {
   min-height: 100vh;
@@ -520,384 +380,195 @@ body {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
+button, input, textarea, select { font: inherit; }
+a { -webkit-tap-highlight-color: transparent; }
+a:focus-visible, button:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 4px; }
 
-a {
-  -webkit-tap-highlight-color: transparent;
-}
+.blink-ref-page { width: 100%; min-height: 100vh; font-family: inherit; }
+.blink-ref-header { min-width: 0; }
 
-a:focus-visible,
-button:focus-visible {
-  outline: 2px solid #7dd3fc;
-  outline-offset: 4px;
-}
-
-.blink-ref-page {
-  width: 100%;
-  min-height: 100vh;
-  font-family: inherit;
-}
-
-.blink-ref-header {
-  min-width: 0;
-}
-
-.blink-ref-cta,
-.blink-ref-btn-primary,
-.blink-ref-btn-secondary {
+.blink-ref-cta, .blink-ref-btn-primary, .blink-ref-btn-secondary {
   text-align: center;
   transition: transform 180ms ease, filter 180ms ease, border-color 180ms ease;
 }
 
-.blink-ref-cta:hover,
-.blink-ref-btn-primary:hover,
-.blink-ref-btn-secondary:hover {
+.blink-ref-cta:hover, .blink-ref-btn-primary:hover, .blink-ref-btn-secondary:hover {
   filter: brightness(1.12);
   transform: translateY(-1px);
 }
 
-.blink-ref-card.is-blue .blink-ref-card-icon {
-  color: #93c5fd;
-  background: rgba(37, 99, 235, 0.24);
-}
-
-.blink-ref-card.is-cyan .blink-ref-card-icon {
-  color: #67e8f9;
-  background: rgba(8, 145, 178, 0.2);
-}
-
-.blink-ref-card.is-purple .blink-ref-card-icon {
-  color: #c4b5fd;
-  background: rgba(124, 58, 237, 0.2);
-}
-
-.blink-ref-card.is-pink .blink-ref-card-icon {
-  color: #f9a8d4;
-  background: rgba(219, 39, 119, 0.18);
-}
-
-.blink-ref-card.is-orange .blink-ref-card-icon {
-  color: #fdba74;
-  background: rgba(234, 88, 12, 0.18);
-}
-
-.blink-ref-card.is-green .blink-ref-card-icon {
-  color: #86efac;
-  background: rgba(22, 163, 74, 0.18);
-}
+.blink-ref-card.is-blue .blink-ref-card-icon { color: #93c5fd; background: rgba(37, 99, 235, 0.24); }
+.blink-ref-card.is-cyan .blink-ref-card-icon { color: #67e8f9; background: rgba(8, 145, 178, 0.2); }
+.blink-ref-card.is-purple .blink-ref-card-icon { color: #c4b5fd; background: rgba(124, 58, 237, 0.2); }
+.blink-ref-card.is-pink .blink-ref-card-icon { color: #f9a8d4; background: rgba(219, 39, 119, 0.18); }
+.blink-ref-card.is-orange .blink-ref-card-icon { color: #fdba74; background: rgba(234, 88, 12, 0.18); }
+.blink-ref-card.is-green .blink-ref-card-icon { color: #86efac; background: rgba(22, 163, 74, 0.18); }
 
 @media (max-width: 540px) {
-  html {
-    scroll-padding-top: 72px;
-  }
-
-  .blink-ref-header {
-    height: 62px;
-    padding-inline: 14px;
-    gap: 8px;
-  }
-
-  .blink-ref-logo-text {
-    font-size: 15px;
-  }
-
-  .blink-ref-actions {
-    gap: 6px;
-  }
-
-  .blink-ref-user {
-    max-width: 86px;
-    font-size: 11px;
-  }
-
-  .blink-ref-cta {
-    padding: 7px 11px;
-    font-size: 11px;
-  }
-
-  .blink-ref-hero {
-    padding-top: 24px;
-    padding-bottom: 36px;
-  }
-
-  .blink-ref-title {
-    font-size: clamp(32px, 9vw, 44px);
-  }
-
-  .blink-ref-right {
-    min-height: 190px;
-  }
-
-  .blink-ref-globe {
-    width: min(260px, 72vw);
-  }
-
-  .blink-ref-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .blink-ref-stat {
-    gap: 5px;
-  }
-
-  .blink-ref-stat-icon {
-    font-size: 15px;
-  }
-
-  .blink-ref-stat strong {
-    font-size: 12px;
-  }
-
-  .blink-ref-stat span {
-    font-size: 9px;
-  }
-
-  .blink-ref-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
-  }
-
-  .blink-ref-card {
-    min-height: 104px;
-    align-items: flex-start;
-    flex-direction: row;
-    text-align: left;
-    padding: 11px 9px;
-    gap: 8px;
-  }
-
-  .blink-ref-card-icon {
-    width: 30px;
-    height: 30px;
-    font-size: 14px;
-  }
-
-  .blink-ref-card-body strong {
-    white-space: normal;
-    font-size: 11px;
-    line-height: 1.3;
-  }
-
-  .blink-ref-card-body small {
-    display: -webkit-box;
-    font-size: 9px;
-    line-height: 1.35;
-  }
-
-  .blink-ref-card-arrow {
-    display: none;
-  }
-
-  .blink-ref-extra {
-    margin-top: 16px;
-    margin-bottom: 32px;
-    gap: 14px;
-  }
-
-  .blink-ref-extra-box,
-  .blink-ref-vision {
-    padding: 18px 15px;
-  }
-
-  .blink-ref-extra h3,
-  .blink-ref-vision h3 {
-    font-size: 18px;
-  }
-
-  .blink-ref-footer {
-    padding: 16px;
-    justify-content: center;
-    text-align: center;
-  }
+  html { scroll-padding-top: 72px; }
+  .blink-ref-header { height: 62px; padding-inline: 14px; gap: 8px; }
+  .blink-ref-logo-text { font-size: 15px; }
+  .blink-ref-actions { gap: 6px; }
+  .blink-ref-user { max-width: 86px; font-size: 11px; }
+  .blink-ref-cta { padding: 7px 11px; font-size: 11px; }
+  .blink-ref-hero { padding-top: 24px; padding-bottom: 36px; }
+  .blink-ref-title { font-size: clamp(32px, 9vw, 44px); }
+  .blink-ref-right { min-height: 190px; }
+  .blink-ref-globe { width: min(260px, 72vw); }
+  .blink-ref-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .blink-ref-stat { gap: 5px; }
+  .blink-ref-stat-icon { font-size: 15px; }
+  .blink-ref-stat strong { font-size: 12px; }
+  .blink-ref-stat span { font-size: 9px; }
+  .blink-ref-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .blink-ref-card { min-height: 104px; align-items: flex-start; flex-direction: row; text-align: left; padding: 11px 9px; gap: 8px; }
+  .blink-ref-card-icon { width: 30px; height: 30px; font-size: 14px; }
+  .blink-ref-card-body strong { white-space: normal; font-size: 11px; line-height: 1.3; }
+  .blink-ref-card-body small { display: -webkit-box; font-size: 9px; line-height: 1.35; }
+  .blink-ref-card-arrow { display: none; }
+  .blink-ref-extra { margin-top: 16px; margin-bottom: 32px; gap: 14px; }
+  .blink-ref-extra-box, .blink-ref-vision { padding: 18px 15px; }
+  .blink-ref-extra h3, .blink-ref-vision h3 { font-size: 18px; }
+  .blink-ref-footer { padding: 16px; justify-content: center; text-align: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
+
 /* =================================================
 BLINK PREMIUM OVERRIDE - GOLD + CYAN - BAKU
-File: src/app/globals.css
-CARA: Paste ini di PALING BAWAH globals.css, jangan hapus isi lama.
 Ini nimpa warna biru lama jadi Gold + Cyan.
+Ditaruh di bawah, TIDAK pakai selector umum p/div/span.
 ================================================= */
 
-/* PAGE - NAVY PEKAT + GLOW GOLD */
-.blink-ref-page{
+.blink-ref-page {
   background:
     radial-gradient(circle at 74% 26%, rgba(245,200,110,.22), transparent 34%),
     radial-gradient(circle at 18% 12%, rgba(34,211,238,.18), transparent 40%),
     linear-gradient(180deg,#04070F 0%,#08101E 52%,#030812 100%) !important;
-  color:#E8F6FF !important;
+  color: #E8F6FF !important;
 }
 
-/* HEADER */
-.blink-ref-header{
-  background:rgba(4,10,22,.88) !important;
-  border-bottom:1px solid rgba(245,200,110,.28) !important;
+.blink-ref-header {
+  background: rgba(4,10,22,.88) !important;
+  border-bottom: 1px solid rgba(245,200,110,.28) !important;
 }
 
-/* LOGO MARK - BIRU -> GOLD */
-.blink-ref-logo-mark{
-  background:linear-gradient(135deg,#FFD98A,#E8A83A) !important;
-  color:#221503 !important;
-  box-shadow:0 0 16px rgba(245,200,110,.55) !important;
+.blink-ref-logo-mark {
+  background: linear-gradient(135deg,#FFD98A,#E8A83A) !important;
+  color: #221503 !important;
+  box-shadow: 0 0 16px rgba(245,200,110,.55) !important;
 }
-.blink-ref-logo-text{ color:#F5C86E !important; }
-.blink-ref-user{ color:#67E8F9 !important; }
+.blink-ref-logo-text { color: #F5C86E !important; }
+.blink-ref-user { color: #67E8F9 !important; }
 
-/* NAV AKTIF - BIRU -> CYAN */
-.blink-ref-nav-active{
-  background:rgba(34,211,238,.20) !important;
-  border:1px solid rgba(34,211,238,.40) !important;
-  color:#fff !important;
+.blink-ref-nav-active {
+  background: rgba(34,211,238,.20) !important;
+  border: 1px solid rgba(34,211,238,.40) !important;
+  color: #fff !important;
 }
 
-/* CTA + TOMBOL UTAMA - BIRU -> GOLD + CYAN */
-.blink-ref-cta{
-  background:linear-gradient(90deg,#FFD98A,#E8A83A) !important;
-  border:1px solid rgba(245,200,110,.50) !important;
-  color:#221503 !important;
-  box-shadow:0 0 18px rgba(245,200,110,.45) !important;
+.blink-ref-cta {
+  background: linear-gradient(90deg,#FFD98A,#E8A83A) !important;
+  border: 1px solid rgba(245,200,110,.50) !important;
+  color: #221503 !important;
+  box-shadow: 0 0 18px rgba(245,200,110,.45) !important;
 }
-.blink-ref-btn-primary{
-  background:linear-gradient(90deg,#67E8F9,#22D3EE) !important;
-  border:1px solid rgba(103,232,249,.50) !important;
-  color:#04121A !important;
-  box-shadow:0 0 22px rgba(34,211,238,.40) !important;
+.blink-ref-btn-primary {
+  background: linear-gradient(90deg,#67E8F9,#22D3EE) !important;
+  border: 1px solid rgba(103,232,249,.50) !important;
+  color: #04121A !important;
+  box-shadow: 0 0 22px rgba(34,211,238,.40) !important;
 }
-.blink-ref-btn-secondary{
-  background:rgba(11,25,52,.78) !important;
-  border:1px solid rgba(245,200,110,.30) !important;
-  color:#E8F6FF !important;
+.blink-ref-btn-secondary {
+  background: rgba(11,25,52,.78) !important;
+  border: 1px solid rgba(245,200,110,.30) !important;
+  color: #E8F6FF !important;
 }
 
-/* TITLE SPAN - BIRU MUDA -> GOLD */
-.blink-ref-title span{ color:#F5C86E !important; }
-.blink-ref-eco-eyebrow, .blink-ref-kicker{ color:#F5C86E !important; }
+.blink-ref-title span { color: #F5C86E !important; }
+.blink-ref-eco-eyebrow, .blink-ref-kicker { color: #F5C86E !important; }
 
-/* GLOBE - BIRU -> GOLD + CYAN */
-.blink-ref-globe{
+.blink-ref-globe {
   background:
     radial-gradient(circle at 38% 34%, rgba(245,200,110,.45), transparent 28%),
     repeating-linear-gradient(0deg, transparent 0 22px, rgba(103,232,249,.14) 22px 23px),
     repeating-linear-gradient(90deg, transparent 0 22px, rgba(34,211,238,.14) 22px 23px),
     radial-gradient(circle at 50% 50%, #E8A83A 0%, #0B2C63 58%, #041024 82%) !important;
-  border:1px solid rgba(245,200,110,.50) !important;
-  box-shadow:0 0 60px rgba(245,200,110,.35), inset -24px -18px 48px rgba(2,6,23,.75) !important;
+  border: 1px solid rgba(245,200,110,.50) !important;
+  box-shadow: 0 0 60px rgba(245,200,110,.35), inset -24px -18px 48px rgba(2,6,23,.75) !important;
 }
 
-/* CARD ECOSYSTEM - BORDER GOLD */
-.blink-ref-card{
-  background:linear-gradient(145deg, rgba(13,33,70,.88), rgba(6,16,36,.95)) !important;
-  border:1px solid rgba(245,200,110,.28) !important;
+.blink-ref-card {
+  background: linear-gradient(145deg, rgba(13,33,70,.88), rgba(6,16,36,.95)) !important;
+  border: 1px solid rgba(245,200,110,.28) !important;
 }
-.blink-ref-card:hover{
-  border-color:rgba(245,200,110,.70) !important;
-  box-shadow:0 0 20px rgba(245,200,110,.28) !important;
+.blink-ref-card:hover {
+  border-color: rgba(245,200,110,.70) !important;
+  box-shadow: 0 0 20px rgba(245,200,110,.28) !important;
 }
-.blink-ref-card-icon{
-  background:rgba(245,200,110,.18) !important;
-  border:1px solid rgba(245,200,110,.30) !important;
-  color:#F5C86E !important;
+.blink-ref-card-icon {
+  background: rgba(245,200,110,.18) !important;
+  border: 1px solid rgba(245,200,110,.30) !important;
+  color: #F5C86E !important;
 }
-.blink-ref-card-arrow{ color:#67E8F9 !important; }
+.blink-ref-card-arrow { color: #67E8F9 !important; }
 
-/* WARNA CARD IKON - SEMUA JADI GOLD / CYAN */
-.blink-ref-card.is-blue .blink-ref-card-icon{ color:#F5C86E !important; background:rgba(245,200,110,.20) !important; }
-.blink-ref-card.is-cyan .blink-ref-card-icon{ color:#67E8F9 !important; background:rgba(34,211,238,.20) !important; }
-.blink-ref-card.is-purple .blink-ref-card-icon{ color:#F5C86E !important; background:rgba(245,200,110,.20) !important; }
-.blink-ref-card.is-pink .blink-ref-card-icon{ color:#67E8F9 !important; background:rgba(34,211,238,.20) !important; }
-.blink-ref-card.is-orange .blink-ref-card-icon{ color:#F5C86E !important; background:rgba(245,200,110,.20) !important; }
-.blink-ref-card.is-green .blink-ref-card-icon{ color:#67E8F9 !important; background:rgba(34,211,238,.20) !important; }
+.blink-ref-card.is-blue .blink-ref-card-icon { color: #F5C86E !important; background: rgba(245,200,110,.20) !important; }
+.blink-ref-card.is-cyan .blink-ref-card-icon { color: #67E8F9 !important; background: rgba(34,211,238,.20) !important; }
+.blink-ref-card.is-purple .blink-ref-card-icon { color: #F5C86E !important; background: rgba(245,200,110,.20) !important; }
+.blink-ref-card.is-pink .blink-ref-card-icon { color: #67E8F9 !important; background: rgba(34,211,238,.20) !important; }
+.blink-ref-card.is-orange .blink-ref-card-icon { color: #F5C86E !important; background: rgba(245,200,110,.20) !important; }
+.blink-ref-card.is-green .blink-ref-card-icon { color: #67E8F9 !important; background: rgba(34,211,238,.20) !important; }
 
-/* BOX + VISION */
-.blink-ref-extra-box, .blink-ref-vision{
-  background:rgba(8,20,44,.85) !important;
-  border:1px solid rgba(245,200,110,.25) !important;
+.blink-ref-extra-box, .blink-ref-vision {
+  background: rgba(8,20,44,.85) !important;
+  border: 1px solid rgba(245,200,110,.25) !important;
 }
-.blink-ref-langs span{
-  background:rgba(245,200,110,.15) !important;
-  border:1px solid rgba(245,200,110,.30) !important;
-  color:#F5C86E !important;
+.blink-ref-langs span {
+  background: rgba(245,200,110,.15) !important;
+  border: 1px solid rgba(245,200,110,.30) !important;
+  color: #F5C86E !important;
 }
 
-/* FOCUS */
-a:focus-visible, button:focus-visible{ outline:2px solid #F5C86E !important; }
+a:focus-visible, button:focus-visible { outline: 2px solid #F5C86E !important; }
+
 /* =================================================
-BLINK FIX TEKS NUMPUK - BAKU
-File: src/app/globals.css
-CARA: Paste ini di PALING BAWAH globals.css,
-SETELAH file FEED tadi. Jangan hapus isi lama.
-Tujuan: balikin card Home biar teks ga kepotong,
-tapi Feed tetap Gold + Cyan.
+FEED - GOLD + CYAN - SCOPED ONLY
+Hanya aktif kalau halaman punya textarea "Share an update".
+TIDAK pakai p/div/span/article umum, jadi Home aman.
 ================================================= */
 
-/* 1. BATALKAN RULE TERLALU UMUM DARI FILE FEED */
-p, div, span, label, small{
-  color:inherit !important;
-}
-article, [class*="card"], [class*="Card"]{
-  background:inherit !important;
-  border:inherit !important;
-  border-radius:inherit !important;
-}
-button{
-  border-radius:inherit !important;
+body:has(textarea[placeholder*="Share"]) { background: #04070F !important; }
+
+body:has(textarea[placeholder*="Share"]) textarea {
+  background: #0B1828 !important;
+  color: #fff !important;
+  border: 1px solid rgba(245,200,110,.45) !important;
+  border-radius: 14px !important;
 }
 
-/* 2. BALIKIN CARD HOME - TEKS GA BOLEH NUMPUK */
-[class*="card"], [class*="Card"], [class*="module"], [class*="Module"]{
-  overflow:hidden !important;
-  white-space:normal !important;
-  word-break:break-word !important;
-}
-[class*="card"] p, [class*="card"] span, [class*="card"] div,
-[class*="Card"] p, [class*="Card"] span, [class*="Card"] div{
-  white-space:normal !important;
-  overflow:visible !important;
-  text-overflow:clip !important;
-  line-height:1.4 !important;
-  max-width:100% !important;
-}
-[class*="card"] h3, [class*="card"] h4,
-[class*="Card"] h3, [class*="Card"] h4{
-  white-space:normal !important;
-  line-height:1.3 !important;
+body:has(textarea[placeholder*="Share"]) select {
+  background: #0E2238 !important;
+  color: #F5C86E !important;
+  border: 1px solid rgba(245,200,110,.4) !important;
+  border-radius: 999px !important;
 }
 
-/* 3. FEED DOANG YANG GOLD + CYAN - PAKAI SCOPE /feed */
-/* Cara scope: hanya kalau ada textarea Share an update di halaman itu */
-body:has(textarea[placeholder*="Share"]){
-  background:#04070F !important;
+body:has(textarea[placeholder*="Share"]) button[type="submit"] {
+  background: linear-gradient(180deg,#67E8F9,#22D3EE) !important;
+  color: #04121A !important;
+  border-radius: 999px !important;
+  font-weight: 800 !important;
 }
-body:has(textarea[placeholder*="Share"]) textarea{
-  background:#0B1828 !important;
-  color:#fff !important;
-  border:1px solid rgba(245,200,110,.45) !important;
-  border-radius:14px !important;
-}
-body:has(textarea[placeholder*="Share"]) select{
-  background:#0E2238 !important;
-  color:#F5C86E !important;
-  border:1px solid rgba(245,200,110,.4) !important;
-  border-radius:999px !important;
-}
-body:has(textarea[placeholder*="Share"]) button[type="submit"]{
-  background:linear-gradient(180deg,#67E8F9,#22D3EE) !important;
-  color:#04121A !important;
-  border-radius:999px !important;
-  font-weight:800 !important;
+
+/* Feed: kotak post + card post - pakai selector spesifik, bukan *card umum */
+body:has(textarea[placeholder*="Share"]) main > div {
+  background: transparent !important;
 }
