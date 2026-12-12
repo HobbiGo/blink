@@ -1213,7 +1213,7 @@ export default function FeedPage() {
                                   className="rounded-lg border border-white/10 bg-white/[0.035] px-2.5 py-1.5 text-[10px] text-slate-400"
                                 >
                                   {destination.type === "public"
-                                    ? "◈ Public Feed"
+                                    ? "▣ Public Feed"
                                     : destination.type === "company" ? "Post" : destination.type}
                                 </span>
                               )
@@ -1407,7 +1407,7 @@ export default function FeedPage() {
       {/* MOBILE NAVIGATION */}
       <nav className="blin9-feed-mobile-nav fixed bottom-0 left-0 right-0 z-40 lg:hidden" aria-label="Main navigation">
         <div className="mx-auto grid max-w-2xl grid-cols-5 gap-1">
-          <Link href="/feed" className="blin9-mobile-nav-link active"><span>◈</span><small>Feed</small></Link>
+          <Link href="/feed" className="blin9-mobile-nav-link active"><span>▣</span><small>Feed</small></Link>
           <Link href="/connect" className="blin9-mobile-nav-link"><span>⌕</span><small>Discover</small></Link>
           <button type="button" onClick={() => { setError(""); setMessage(""); setComposerOpen(true); }} aria-label="Create a post" className="blin9-mobile-create"><span>+</span><small>Create</small></button>
           <Link href="/following" className="blin9-mobile-nav-link"><span>♡</span><small>Following</small></Link>
