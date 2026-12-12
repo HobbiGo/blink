@@ -437,7 +437,7 @@ export default function PersonalAccountPage() {
             <span className="mt-1 block text-xs leading-5 text-slate-400">Share a photo, video, or update to Feed</span>
           </Link>
           <Link href="/feed" className="rounded-2xl border border-white/10 bg-[#0c192a] p-5 transition hover:-translate-y-0.5 hover:border-cyan-300/30">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-500/10 text-xl text-cyan-200">◈</span>
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-500/10 text-xl text-cyan-200">▣</span>
             <span className="mt-4 block text-sm font-bold text-white">My Feed</span>
             <span className="mt-1 block text-xs leading-5 text-slate-400">Return to the social stream</span>
           </Link>
