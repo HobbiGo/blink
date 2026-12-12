@@ -814,7 +814,6 @@ export default function FeedPage() {
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
               <span>Meet</span>
             </Link>
-            <Link href="/dashboard" aria-label="Dashboard" title="Dashboard" className="blin9-feed-communication-link blin9-feed-dashboard-link hidden sm:inline-flex"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg><span>Dashboard</span></Link>
             <button type="button" onClick={() => setComposerOpen(true)} className="hidden rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 sm:inline-flex">
               + Create
             </button>
@@ -838,7 +837,6 @@ export default function FeedPage() {
               </nav>
               <div className="my-3 border-t border-white/[0.07]" />
               <nav className="space-y-1" aria-label="Account navigation">
-                <Link href="/dashboard" className="blin9-side-link secondary"><span>▤</span> Dashboard</Link>
                 <Link href="/account" className="blin9-side-link secondary"><span>◉</span> My Profile</Link>
                 
               </nav>
