@@ -98,7 +98,7 @@ export async function GET(request: NextRequest) {
       db.query(
         `SELECT EXISTS (
            SELECT 1 FROM feed_follows
-           WHERE follower_user_id = $2 AND target_type = 'personal' AND target_user_id = $3
+           WHERE follower_user_id = $1 AND target_type = 'personal' AND target_user_id = $2
          ) AS viewer_follows`,
         [user.id, room.host_id],
       ),
