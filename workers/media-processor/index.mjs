@@ -130,7 +130,7 @@ async function processJob(job) {
       const outputPath = join(directory, "playback.mp4");
       await run("ffmpeg", [
         "-y", "-i", sourcePath, "-map", "0:v:0", "-map", "0:a?",
-        "-vf", "scale='min(1920,iw)':-2", "-c:v", "libx264", "-preset", "veryfast",
+        "-vf", "scale='trunc(min(1920,iw)/2)*2':-2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast",
         "-crf", "25", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", outputPath,
       ]);
       await putVariant(media, outputPath, "playback-mp4", "video/mp4", metadata);
