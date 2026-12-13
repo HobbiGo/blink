@@ -78,8 +78,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ pr
 
     const projectData = project.project_data && typeof project.project_data === "object" ? project.project_data : {};
     const caption = typeof projectData.caption === "string" ? projectData.caption.trim() : "";
-    const script = typeof projectData.script === "string" ? projectData.script.trim() : "";
-    const content = caption || script;
+    // Creator scripts and production notes remain private; only the explicit caption is published.
+    const content = caption;
     if (!content && media.length === 0) {
       await client.query("ROLLBACK");
       transactionStarted = false;
