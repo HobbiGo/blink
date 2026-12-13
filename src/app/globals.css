@@ -3190,3 +3190,9 @@ body:has(.blin9-feed-page) .blin9-language-control[data-placement="global"] { di
 @media(prefers-reduced-motion:reduce) {
   .blin9-feed-logout { transition:none; }
 }
+
+/* Ensure the mobile Feed action targets override older generic button rules. */
+@media(max-width:640px) {
+  .blin9-feed-page article[id^="post-"] .blin9-feed-action-button { min-height:46px; }
+  .blin9-feed-page article[id^="post-"] .blin9-feed-media { display:flex!important; }
+}
