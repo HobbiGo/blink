@@ -53,7 +53,7 @@ export default function PublicProfileFeed({ userId, username, isOwner }: Props) 
       .catch(err => { if (active) setError(err instanceof Error ? err.message : "Post creator tidak dapat dimuat."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [userId]);
+  }, [userId, username]);
 
   async function loadOlder() {
     setLoadingMore(true); setError("");
