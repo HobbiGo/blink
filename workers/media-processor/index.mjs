@@ -33,6 +33,18 @@ function run(command, args) {
   });
 }
 
+function runCapture(command, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", chunk => { stdout += chunk.toString(); });
+    child.stderr.on("data", chunk => { stderr += chunk.toString(); });
+    child.on("error", reject);
+    child.on("close", code => code === 0 ? resolve({ stdout, stderr }) : reject(new Error(`${command} exited ${code}: ${stderr.slice(-3000)}`)));
+  });
+}
+
 async function claimJob() {
   const client = await pool.connect();
   try {
@@ -77,15 +89,17 @@ async function downloadSource(objectKey, target) {
 
 async function probe(filePath) {
   const output = await run("ffprobe", [
-    "-v", "error", "-select_streams", "v:0",
-    "-show_entries", "stream=width,height:format=duration",
+    "-v", "error",
+    "-show_entries", "stream=codec_type,width,height:format=duration",
     "-of", "json", filePath,
   ]);
   const parsed = JSON.parse(output);
-  const stream = parsed.streams?.[0] || {};
+  const streams = Array.isArray(parsed.streams) ? parsed.streams : [];
+  const videoStream = streams.find(stream => stream.codec_type === "video") || {};
   return {
-    width: Number.isFinite(Number(stream.width)) ? Number(stream.width) : null,
-    height: Number.isFinite(Number(stream.height)) ? Number(stream.height) : null,
+    width: Number.isFinite(Number(videoStream.width)) ? Number(videoStream.width) : null,
+    height: Number.isFinite(Number(videoStream.height)) ? Number(videoStream.height) : null,
+    hasAudio: streams.some(stream => stream.codec_type === "audio"),
     durationMs: Number.isFinite(Number(parsed.format?.duration)) ? Math.max(0, Math.round(Number(parsed.format.duration) * 1000)) : null,
   };
 }
@@ -218,6 +232,47 @@ async function processJob(job) {
     if (job.job_type === "transcribe") {
       if (media.media_type !== "audio" && media.media_type !== "video") throw new Error("Transcription jobs require audio or video media.");
       await createTranscript(sourcePath, media, directory, metadata);
+      return;
+    }
+
+    if (job.job_type === "auto-cut") {
+      if (media.media_type !== "video") throw new Error("Auto Cut is only available for video media.");
+      if (!metadata.hasAudio) throw new Error("Auto Cut requires a video with an audio track.");
+      const detected = await runCapture("ffmpeg", [
+        "-hide_banner", "-i", sourcePath, "-vn", "-af", "silencedetect=noise=-35dB:d=0.45", "-f", "null", "-",
+      ]);
+      const silenceStarts = [...detected.stderr.matchAll(/silence_start:\\s*([0-9.]+)/g)].map(match => Number(match[1]));
+      const silenceEnds = [...detected.stderr.matchAll(/silence_end:\\s*([0-9.]+)/g)].map(match => Number(match[1]));
+      const duration = (metadata.durationMs || 0) / 1000;
+      if (!duration) throw new Error("Video duration could not be measured for Auto Cut.");
+      const segments = [];
+      let cursor = 0;
+      for (let index = 0; index < silenceStarts.length; index += 1) {
+        const silenceStart = Math.max(cursor, silenceStarts[index]);
+        const silenceEnd = Math.min(duration, silenceEnds[index] ?? silenceStart);
+        const keepEnd = Math.max(cursor, silenceStart - 0.08);
+        if (keepEnd - cursor >= 0.35) segments.push({ start: cursor, end: keepEnd });
+        cursor = Math.max(cursor, Math.min(duration, silenceEnd + 0.08));
+      }
+      if (duration - cursor >= 0.35) segments.push({ start: cursor, end: duration });
+      if (segments.length === 0) segments.push({ start: 0, end: duration });
+      if (segments.length > 50) throw new Error("Auto Cut found too many speech segments. Use a shorter video.");
+      const filters = [];
+      for (let index = 0; index < segments.length; index += 1) {
+        const segment = segments[index];
+        filters.push(`[0:v]trim=start=${segment.start.toFixed(3)}:end=${segment.end.toFixed(3)},setpts=PTS-STARTPTS,scale=1280:1280:force_original_aspect_ratio=decrease,pad=1280:1280:(ow-iw)/2:(oh-ih)/2,fps=30,format=yuv420p[v${index}]`);
+        filters.push(`[0:a]atrim=start=${segment.start.toFixed(3)}:end=${segment.end.toFixed(3)},asetpts=PTS-STARTPTS,aresample=44100[a${index}]`);
+      }
+      const concatInputs = segments.map((_, index) => `[v${index}][a${index}]`).join("");
+      filters.push(`${concatInputs}concat=n=${segments.length}:v=1:a=1[vout][aout]`);
+      const outputPath = join(directory, "auto-cut.mp4");
+      await run("ffmpeg", [
+        "-y", "-threads", "1", "-i", sourcePath,
+        "-filter_complex", filters.join(";"), "-map", "[vout]", "-map", "[aout]",
+        "-c:v", "libx264", "-threads", "1", "-preset", "ultrafast", "-crf", "25",
+        "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", outputPath,
+      ]);
+      await putVariant(media, outputPath, "auto-cut-mp4", "video/mp4", metadata);
       return;
     }
 
