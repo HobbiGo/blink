@@ -399,6 +399,7 @@ export default function FeedPage() {
     feedCursorRef.current = data.nextCursor || null;
     setHasMore(Boolean(data.hasMore));
     if (!append) setSponsoredCampaigns(Array.isArray(data.sponsoredCampaigns) ? data.sponsoredCampaigns : []);
+    return incoming;
   }, [router, searchQuery]);
 
   const loadMoreFeed = useCallback(async () => {
@@ -771,9 +772,19 @@ export default function FeedPage() {
       setGuidelinesAccepted(false);
       setVisibility("public");
       setIncludeCompanySpace(false);
-      setMessage(visibility === "public" ? "Post published successfully in the Public Feed." : "Private post saved. Only you can see it.");
       setComposerOpen(false);
-      await loadFeed();
+      const refreshedPosts = await loadFeed();
+      const publishedPost = Array.isArray(refreshedPosts)
+        ? refreshedPosts.find((post) => String(post.id) === String(data.post?.id))
+        : undefined;
+      const attachedMediaCount = Array.isArray(publishedPost?.media) ? publishedPost.media.length : 0;
+      if (uploadedMediaIds.length > 0 && attachedMediaCount !== uploadedMediaIds.length) {
+        setError("Post tersimpan, tetapi lampiran media belum terbaca kembali di Feed. Jangan unggah ulang dulu; periksa status media pada post ini.");
+        return;
+      }
+      setMessage(uploadedMediaIds.length > 0
+        ? (visibility === "public" ? "Post dan lampiran media berhasil tersimpan di Public Feed. Video akan tampil setelah browser memuat file." : "Post dan lampiran media tersimpan. Hanya kamu yang dapat melihatnya.")
+        : (visibility === "public" ? "Post published successfully in the Public Feed." : "Private post saved. Only you can see it."));
     } catch (err) {
       setError(
         err instanceof Error
