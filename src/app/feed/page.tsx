@@ -269,7 +269,10 @@ export default function FeedPage() {
     useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
 
-  const [loading, setLoading] = useState(true);\n  const [hasMore, setHasMore] = useState(false);\n  const [loadingMore, setLoadingMore] = useState(false);\n  const feedCursorRef = useRef<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const feedCursorRef = useRef<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [switchingAccount, setSwitchingAccount] =
     useState(false);
