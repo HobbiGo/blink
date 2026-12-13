@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 
 const required = ["DATABASE_URL", "R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"];
 for (const key of required) if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
@@ -120,7 +121,7 @@ async function processJob(job) {
 
     if (job.job_type === "thumbnail") {
       const outputPath = join(directory, "thumbnail.jpg");
-      await run("ffmpeg", ["-y", "-i", sourcePath, "-frames:v", "1", "-vf", "scale='min(640,iw)':-2", "-q:v", "3", outputPath]);
+      await run("ffmpeg", ["-y", "-threads", "1", "-i", sourcePath, "-frames:v", "1", "-vf", "scale=640:640:force_original_aspect_ratio=decrease", "-q:v", "4", outputPath]);
       await putVariant(media, outputPath, "thumbnail", "image/jpeg", metadata);
       return;
     }
@@ -130,7 +131,7 @@ async function processJob(job) {
       const outputPath = join(directory, "playback.mp4");
       await run("ffmpeg", [
         "-y", "-i", sourcePath, "-map", "0:v:0", "-map", "0:a?",
-        "-vf", "scale='trunc(min(1920,iw)/2)*2':-2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast",
+        "-vf", "scale=1280:1280:force_original_aspect_ratio=decrease", "-c:v", "libx264", "-threads", "1", "-pix_fmt", "yuv420p", "-preset", "ultrafast",
         "-crf", "25", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", outputPath,
       ]);
       await putVariant(media, outputPath, "playback-mp4", "video/mp4", metadata);
@@ -164,8 +165,22 @@ async function failJob(job, error) {
   console.error(`[media-worker] job ${job.id} failed (attempt ${job.attempts}): ${message}`);
 }
 
+const server = createServer((request, response) => {
+  if (request.method === "GET" && (request.url === "/health" || request.url === "/")) {
+    response.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+    response.end(JSON.stringify({ service: "blin9-media-processor", status: "ok" }));
+    return;
+  }
+  response.writeHead(404, { "content-type": "application/json" });
+  response.end(JSON.stringify({ error: "not_found" }));
+});
+server.listen(Number(process.env.PORT || 10000), "0.0.0.0", () => {
+  console.info("[media-worker] health endpoint listening");
+});
+
 async function shutdown() {
   console.info("[media-worker] shutting down");
+  server.close();
   await pool.end();
   s3.destroy();
   process.exit(0);
@@ -174,6 +189,7 @@ process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);
 
 console.info("[media-worker] started; polling the shared media_processing_jobs queue");
+async function pollQueue() {
 while (true) {
   try {
     const job = await claimJob();
@@ -193,3 +209,7 @@ while (true) {
     await new Promise(resolve => setTimeout(resolve, pollMs));
   }
 }
+pollQueue().catch(error => {
+  console.error("[media-worker] fatal queue loop error:", error);
+  process.exit(1);
+});
