@@ -1652,15 +1652,13 @@ export default function FeedPage() {
         </aside>
       </div>
 
-      {/* MOBILE NAVIGATION */}
+      {/* MOBILE NAVIGATION — five primary social destinations */}
       <nav className="blin9-feed-mobile-nav fixed bottom-0 left-0 right-0 z-40 lg:hidden" aria-label="Main navigation">
-        <div className="mx-auto grid max-w-3xl grid-cols-7 gap-1">
+        <div className="mx-auto grid max-w-3xl grid-cols-5 gap-1">
           <Link href="/feed" className="blin9-mobile-nav-link active"><span>▣</span><small>Feed</small></Link>
-          <Link href="/connect" className="blin9-mobile-nav-link"><span>♧</span><small>Friends</small></Link>
-          <Link href="/creator-studio" className="blin9-mobile-create"><span>+</span><small>Create</small></Link>
+          <Link href="/connect" className="blin9-mobile-nav-link"><span>⌕</span><small>Discover</small></Link>
+          <Link href="/feed?create=1" className="blin9-mobile-create"><span>+</span><small>Create</small></Link>
           <Link href="/clips" className="blin9-mobile-nav-link"><span>▤</span><small>Clips</small></Link>
-          <Link href="/live" className="blin9-mobile-nav-link"><span className="text-rose-400">●</span><small>Live</small></Link>
-          <Link href="/chat" className="blin9-mobile-nav-link"><span>✉</span><small>Inbox</small></Link>
           <Link href="/account" className="blin9-mobile-nav-link"><span>◉</span><small>Profile</small></Link>
         </div>
       </nav>
