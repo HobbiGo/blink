@@ -68,6 +68,7 @@ export async function GET(request: NextRequest) {
           '[]'::json
         ) AS media,
         u.name AS author_name,
+        pp.avatar_url AS author_avatar_url,
         publisher.company_name AS publisher_company_name,
 
         (SELECT COUNT(*)::int FROM feed_likes l WHERE l.post_id = p.id) AS like_count,
