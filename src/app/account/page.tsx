@@ -606,8 +606,7 @@ export default function PersonalAccountPage() {
               </p>
 
               <p className="mt-2 text-xs leading-5 text-gray-400">
-                Your Personal Account is your individual identity
-                across the BLIN9 global business ecosystem.
+                Your personal identity across BLIN9. Your profile photo and details appear with your posts and social activity.
               </p>
             </section>
           </aside>
@@ -666,7 +665,7 @@ export default function PersonalAccountPage() {
 
                 <div className="md:col-span-2">
                   <label className={labelClass}>
-                    Profile Image URL
+                    Profile Photo URL
                   </label>
 
                   <input
