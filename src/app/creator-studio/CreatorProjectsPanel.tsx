@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type ProjectType = "short" | "long" | "multimedia" | "live";
+type ProjectMedia = { id: string; original_filename: string; media_type: string; mime_type: string; size_bytes: number; role: string };
 type Project = {
   id: string;
   title: string;
@@ -28,6 +29,8 @@ export default function CreatorProjectsPanel() {
   const [script, setScript] = useState("");
   const [caption, setCaption] = useState("");
   const [format, setFormat] = useState<ProjectType>("multimedia");
+  const [projectMedia, setProjectMedia] = useState<ProjectMedia[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -52,7 +55,7 @@ export default function CreatorProjectsPanel() {
 
   useEffect(() => { void loadProjects(); }, [loadProjects]);
 
-  function openProject(project: Project) {
+  async function openProject(project: Project) {
     setActive(project);
     setTitle(project.title || "");
     setScript(typeof project.project_data?.script === "string" ? project.project_data.script : "");
@@ -117,6 +120,48 @@ export default function CreatorProjectsPanel() {
     }, 900);
     return () => window.clearTimeout(timer);
   }, [active?.id, title, script, caption, format]);
+
+  async function uploadMedia(file: File) {
+    if (!active) return;
+    const allowed = file.type.startsWith("image/") || file.type.startsWith("video/") || file.type.startsWith("audio/");
+    const max = file.type.startsWith("image/") ? 10 : file.type.startsWith("video/") ? 100 : 20;
+    if (!allowed || file.size <= 0 || file.size > max * 1024 * 1024) {
+      setError(`Format tidak didukung atau ukuran melebihi batas ${max} MB.`);
+      return;
+    }
+    setUploading(true);
+    setError("");
+    try {
+      const prepared = await fetch("/api/media/upload", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileName: file.name, mimeType: file.type, sizeBytes: file.size, category: "feed" }),
+      });
+      const uploadData = await prepared.json();
+      if (!prepared.ok) throw new Error(uploadData.error || "Upload tidak dapat dimulai.");
+      const upload = uploadData.upload;
+      const stored = await fetch(upload.uploadUrl, { method: "PUT", headers: upload.headers, body: file });
+      if (!stored.ok) throw new Error("File gagal dikirim ke penyimpanan.");
+      const completed = await fetch("/api/media/complete", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mediaId: upload.mediaId, objectKey: upload.objectKey, fileName: file.name, mimeType: file.type, sizeBytes: file.size, category: "feed" }),
+      });
+      const completedData = await completed.json();
+      if (!completed.ok) throw new Error(completedData.error || "Verifikasi media gagal.");
+      const attached = await fetch(`/api/creator/projects/${active.id}/media`, {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mediaId: completedData.media.id, role: file.type.startsWith("audio/") ? "audio" : "source" }),
+      });
+      const attachedData = await attached.json();
+      if (!attached.ok) throw new Error(attachedData.error || "Media terunggah tetapi gagal ditautkan ke project.");
+      setProjectMedia(attachedData.media || []);
+      setNotice("Media tersimpan dan tertaut ke project.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Upload media gagal.");
+    } finally { setUploading(false); }
+  }
 
   async function archiveProject() {
     if (!active) return;
@@ -185,6 +230,16 @@ export default function CreatorProjectsPanel() {
               <input value={title} onChange={e => setTitle(e.target.value)} maxLength={200} placeholder="Nama project" className="mb-3 w-full rounded-xl border border-white/10 bg-white/[.03] px-3 py-3 text-sm font-bold outline-none focus:border-cyan-300/40" />
               <label className="mb-2 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Naskah / ide</label>
               <textarea value={script} onChange={e => setScript(e.target.value)} maxLength={12000} rows={6} placeholder="Tulis alur video, poin cerita, atau susunan konten…" className="w-full resize-y rounded-xl border border-white/10 bg-white/[.03] p-3 text-xs leading-6 outline-none focus:border-cyan-300/40" />
+              <div className="mt-4 rounded-xl border border-white/10 bg-white/[.02] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div><p className="text-xs font-bold">Media project</p><p className="mt-1 text-[10px] text-slate-500">Foto, video, atau audio tersimpan melalui Media Engine BLIN9.</p></div>
+                  <label className={`cursor-pointer rounded-lg border border-cyan-300/20 px-3 py-2 text-[10px] font-bold text-cyan-200 ${uploading ? "pointer-events-none opacity-50" : ""}`}>
+                    {uploading ? "Mengunggah…" : "＋ Tambah media"}
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/aac" className="hidden" disabled={uploading} onChange={e => { const selected = e.target.files?.[0]; e.target.value = ""; if (selected) void uploadMedia(selected); }} />
+                  </label>
+                </div>
+                {projectMedia.length > 0 ? <div className="mt-3 space-y-2">{projectMedia.map(asset => <div key={asset.id} className="flex items-center justify-between gap-2 rounded-lg bg-black/20 px-3 py-2"><div className="min-w-0"><p className="truncate text-xs font-semibold">{asset.original_filename}</p><p className="text-[10px] text-slate-500">{asset.media_type} · {Math.max(1, Math.round(asset.size_bytes / 1024))} KB</p></div><button type="button" onClick={async () => { const response = await fetch(`/api/creator/projects/${active.id}/media`, { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: asset.id, role: asset.role }) }); const data = await response.json(); if (response.ok) setProjectMedia(data.media || []); else setError(data.error || "Media gagal dilepas."); }} className="shrink-0 text-[10px] text-rose-200">Lepas</button></div>)}</div> : <p className="mt-3 text-[10px] text-slate-500">Belum ada media yang dilampirkan.</p>}
+              </div>
               <label className="mb-2 mt-4 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Caption / deskripsi</label>
               <textarea value={caption} onChange={e => setCaption(e.target.value)} maxLength={5000} rows={3} placeholder="Siapkan caption untuk Feed, Shorts, atau video panjang…" className="w-full resize-y rounded-xl border border-white/10 bg-white/[.03] p-3 text-xs leading-6 outline-none focus:border-cyan-300/40" />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
