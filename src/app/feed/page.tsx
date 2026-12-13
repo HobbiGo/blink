@@ -1657,7 +1657,7 @@ export default function FeedPage() {
         <div className="mx-auto grid max-w-3xl grid-cols-5 gap-1">
           <Link href="/feed" className="blin9-mobile-nav-link active"><span>▣</span><small>Feed</small></Link>
           <Link href="/connect" className="blin9-mobile-nav-link"><span>⌕</span><small>Discover</small></Link>
-          <Link href="/feed?create=1" className="blin9-mobile-create"><span>+</span><small>Create</small></Link>
+          <Link href="/creator-studio" className="blin9-mobile-create"><span>+</span><small>Create</small></Link>
           <Link href="/clips" className="blin9-mobile-nav-link"><span>▤</span><small>Clips</small></Link>
           <Link href="/account" className="blin9-mobile-nav-link"><span>◉</span><small>Profile</small></Link>
         </div>
