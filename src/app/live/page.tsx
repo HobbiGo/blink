@@ -250,15 +250,15 @@ function LiveMediaStage({ isHost, visualProcessor, chat, chatDraft, setChatDraft
   const [layoutMode, setLayoutMode] = useState<"auto" | "split" | "single">("auto");
   const [focusedTrackKey, setFocusedTrackKey] = useState("");
   const trackKey = (track: typeof tracks[number]) => `${track.participant.identity}-${track.source}`;
+  const firstTrackKey = tracks[0] ? `${tracks[0].participant.identity}-${tracks[0].source}` : "";
+  const hasFocusedTrack = tracks.some(track => `${track.participant.identity}-${track.source}` === focusedTrackKey);
   const visibleTracks = layoutMode === "single"
     ? tracks.filter(track => trackKey(track) === focusedTrackKey).slice(0, 1)
     : tracks;
 
   useEffect(() => {
-    if (tracks.length > 0 && !tracks.some(track => trackKey(track) === focusedTrackKey)) {
-      setFocusedTrackKey(trackKey(tracks[0]));
-    }
-  }, [tracks, focusedTrackKey]);
+    if (firstTrackKey && !hasFocusedTrack) setFocusedTrackKey(firstTrackKey);
+  }, [firstTrackKey, hasFocusedTrack]);
 
   useEffect(() => {
     visualProcessor?.transformer.update({ mode: visualMode, decor: visualDecor });
