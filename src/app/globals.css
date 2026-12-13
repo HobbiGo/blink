@@ -3221,3 +3221,13 @@ body:has(.blin9-feed-page) .blin9-language-control[data-placement="global"] { di
 }
 .auth-brand .blin9-wordmark,
 .blin9-welcome-logo { letter-spacing: -.06em; }
+
+
+/* BLIN9 Live: keep a single chat surface, rendered as an overlay on the video. */
+.blin9-live-room-stage .lk-chat,
+.blin9-live-room-stage .lk-chat-toggle,
+.blin9-live-room-stage [data-lk-chat] { display:none !important; }
+.blin9-live-room-stage { isolation:isolate; }
+@media(max-width:640px) {
+  .blin9-live-room-stage .lk-video-conference { min-height:380px; }
+}

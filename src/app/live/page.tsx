@@ -151,7 +151,7 @@ export default function LivePage() {
           {notice && <div role="status" className="mb-3 rounded-xl border border-amber-300/25 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">{notice}</div>}
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <section className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422]">
-              <div className="relative">
+              <div className="blin9-live-room-stage relative">
               <LiveKitRoom
                 video={isHost} audio={isHost} token={session.token} serverUrl={session.serverUrl} connect
                 options={{
