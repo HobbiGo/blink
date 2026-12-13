@@ -81,11 +81,11 @@ export default function ClipsPage() {
       </article>)}
     </div>}
 
-    <nav className="z-30 grid shrink-0 grid-cols-5 border-t border-white/10 bg-[#070b14]/95 p-2 text-center text-[10px] backdrop-blur">
+    <nav className="z-30 grid shrink-0 grid-cols-5 border-t border-white/10 bg-[#070b14]/95 p-2 text-center text-[10px] backdrop-blur" aria-label="Main navigation">
       <Link href="/feed" className="p-1.5 text-slate-300"><span className="block text-lg">▣</span>Feed</Link>
-      <Link href="/connect" className="p-1.5 text-slate-300"><span className="block text-lg">♧</span>Friends</Link>
+      <Link href="/connect" className="p-1.5 text-slate-300"><span className="block text-lg">⌕</span>Discover</Link>
       <Link href="/creator-studio" className="p-1.5 text-cyan-300"><span className="block text-lg">＋</span>Create</Link>
-      <Link href="/chat" className="p-1.5 text-slate-300"><span className="block text-lg">✉</span>Inbox</Link>
+      <Link href="/clips" className="p-1.5 text-slate-100"><span className="block text-lg">▤</span>Clips</Link>
       <Link href="/account" className="p-1.5 text-slate-300"><span className="block text-lg">◉</span>Profile</Link>
     </nav>
   </main>;
