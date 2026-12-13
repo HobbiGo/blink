@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import CreatorProjectsPanel from "./CreatorProjectsPanel";
 
 
 const presets = [
@@ -112,6 +113,8 @@ export default function CreatorStudioPage() {
           <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Create something worth sharing.</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Satu tempat untuk merancang ide, menyiapkan foto, dan mengembangkan konten untuk Feed dan Clips.</p>
         </div>
+
+        <CreatorProjectsPanel />
 
         <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-bold">Monthly Recap</h2><span className="text-xs text-slate-500">{monthLabel || "Bulan berjalan"}</span></div>
         <section className="mb-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
