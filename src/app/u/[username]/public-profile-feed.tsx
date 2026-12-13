@@ -11,16 +11,20 @@ export default function PublicProfileFeed({ userId, username, isOwner }: Props) 
   const [posts, setPosts] = useState<Post[]>([]);
   const [following, setFollowing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [nextOffset, setNextOffset] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     let active = true;
-    fetch("/api/feed?authorId=" + userId, { credentials: "same-origin", cache: "no-store" })
+    fetch("/api/feed?authorId=" + userId + "&limit=20&offset=0", { credentials: "same-origin", cache: "no-store" })
       .then(async response => {
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.error || "Post creator tidak dapat dimuat.");
+        setHasMore(Boolean(data.hasMore)); setNextOffset(Number(data.nextOffset || 0));
         return Array.isArray(data.posts) ? data.posts as Post[] : [];
       })
       .then(items => {
@@ -42,6 +46,18 @@ export default function PublicProfileFeed({ userId, username, isOwner }: Props) 
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [userId]);
+
+  async function loadOlder() {
+    setLoadingMore(true); setError("");
+    try {
+      const response = await fetch("/api/feed?authorId=" + userId + "&limit=20&offset=" + nextOffset, { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Post lama tidak dapat dimuat.");
+      setPosts(current => [...current, ...(Array.isArray(data.posts) ? data.posts : [])]);
+      setHasMore(Boolean(data.hasMore)); setNextOffset(Number(data.nextOffset || nextOffset));
+    } catch (err) { setError(err instanceof Error ? err.message : "Post lama tidak dapat dimuat."); }
+    finally { setLoadingMore(false); }
+  }
 
   async function toggleFollow() {
     setBusy(true); setError(""); setMessage("");
@@ -83,5 +99,6 @@ export default function PublicProfileFeed({ userId, username, isOwner }: Props) 
       {(post.title || post.content) && <div className="px-4 py-3"><p className="whitespace-pre-wrap text-sm leading-6 text-slate-200">{post.title ? <strong>{post.title}{"\n"}</strong> : null}{post.content}</p></div>}
       <div className="flex items-center justify-between gap-2 border-t border-white/10 px-4 py-3 text-xs text-slate-400"><span>{new Date(post.published_at || post.created_at).toLocaleDateString()}</span><span>♥ {post.like_count} · Chat {post.comment_count} · Share {post.share_count}</span></div>
     </article>)}</div>}
+    {hasMore && <div className="mt-5 text-center"><button type="button" disabled={loadingMore} onClick={() => void loadOlder()} className="rounded-full border border-white/15 px-5 py-3 text-xs font-bold text-slate-200 disabled:opacity-50">{loadingMore ? "Memuat…" : "Lihat postingan lebih lama"}</button></div>}
   </section>;
 }
