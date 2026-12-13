@@ -3,6 +3,7 @@
 
 import {
   FormEvent,
+  ReactNode,
   useCallback,
   useEffect,
   useState,
@@ -140,6 +141,31 @@ type ProfileResponse = {
 const inputClass =
   "w-full rounded-xl border border-white/10 bg-[#091525] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500";
 
+function renderRichInline(value: string): ReactNode[] {
+  const tokens = value.split(/(\\*\\*[^*]+\\*\\*|__[^_]+__|\\*[^*]+\\*|_[^_]+_)/g).filter(Boolean);
+  return tokens.map((token, index) => {
+    if (token.startsWith("**") && token.endsWith("**")) return <strong key={index} className="font-bold text-white">{token.slice(2, -2)}</strong>;
+    if (token.startsWith("__") && token.endsWith("__")) return <u key={index}>{token.slice(2, -2)}</u>;
+    if (token.startsWith("*") && token.endsWith("*")) return <em key={index}>{token.slice(1, -1)}</em>;
+    if (token.startsWith("_") && token.endsWith("_")) return <em key={index}>{token.slice(1, -1)}</em>;
+    return <span key={index}>{token}</span>;
+  });
+}
+
+function renderRichText(value: string): ReactNode {
+  return value.split("\\n").map((line, index) => {
+    if (!line.trim()) return <div key={index} className="h-2" />;
+    const heading = line.match(/^(#{1,3})\\s+(.+)$/);
+    if (heading) {
+      const Tag = heading[1].length === 1 ? "h3" : "h4";
+      return <Tag key={index} className="my-2 font-bold text-white">{renderRichInline(heading[2])}</Tag>;
+    }
+    if (/^[-•]\\s+/.test(line)) return <p key={index} className="pl-3 before:mr-2 before:content-['•']">{renderRichInline(line.replace(/^[-•]\\s+/, ""))}</p>;
+    if (/^\\d+\\.\\s+/.test(line)) return <p key={index} className="pl-3">{renderRichInline(line)}</p>;
+    return <p key={index}>{renderRichInline(line)}</p>;
+  });
+}
+
 function formatDate(value: string | null) {
   if (!value) return "Recently";
 
@@ -266,6 +292,8 @@ export default function FeedPage() {
     useState("");
 
   const [content, setContent] = useState("");
+  const contentRef = useRef<HTMLTextAreaElement>(null);
+  const [videoFormat, setVideoFormat] = useState<"short" | "long">("short");
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [includeCompanySpace, setIncludeCompanySpace] = useState(false);
@@ -295,6 +323,23 @@ export default function FeedPage() {
 
   const authorName =
     profile?.full_name || "BLIN9 Member";
+
+  function insertContentMarkup(before: string, after = before) {
+    const field = contentRef.current;
+    if (!field) return;
+    const start = field.selectionStart;
+    const end = field.selectionEnd;
+    const selected = content.slice(start, end);
+    const replacement = before + (selected || "teks") + after;
+    const next = content.slice(0, start) + replacement + content.slice(end);
+    setContent(next);
+    window.requestAnimationFrame(() => {
+      field.focus();
+      const cursor = start + before.length + (selected ? selected.length : 4);
+      field.setSelectionRange(cursor, cursor);
+    });
+  }
+
 
   const loadFeed = useCallback(async (query?: string, append = false) => {
     const term = (query ?? searchQuery).trim();
@@ -1055,15 +1100,24 @@ export default function FeedPage() {
             </div>
 
             <form onSubmit={publishPost}>
+              <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-2" aria-label="Text formatting">
+                <button type="button" onClick={() => insertContentMarkup("**")} className="rounded-lg border border-white/10 px-3 py-2 text-xs font-black text-white" aria-label="Bold">B</button>
+                <button type="button" onClick={() => insertContentMarkup("*")} className="rounded-lg border border-white/10 px-3 py-2 text-xs italic text-white" aria-label="Italic">I</button>
+                <button type="button" onClick={() => insertContentMarkup("__")} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white underline" aria-label="Underline">U</button>
+                <button type="button" onClick={() => insertContentMarkup("## ", "")} className="rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white" aria-label="Heading">H</button>
+                <button type="button" onClick={() => insertContentMarkup("• ", "")} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white" aria-label="Bullet list">• List</button>
+                <span className="text-[10px] text-slate-500">Format teks dengan judul, tebal, miring, garis bawah, dan daftar.</span>
+              </div>
               <textarea
+                ref={contentRef}
                 value={content}
                 onChange={(event) => {
                   setContent(event.target.value);
                   setError("");
                 }}
                 maxLength={5000}
-                rows={5}
-                placeholder="Share a story, a moment, or something you love..."
+                rows={6}
+                placeholder="Tulis cerita, gunakan toolbar untuk format teks..."
                 className={`${inputClass} min-h-32 resize-y leading-7`}
               />
 
@@ -1076,8 +1130,13 @@ export default function FeedPage() {
                   Add photos, videos or music
                 </label>
                 <p className="mt-1 text-[11px] leading-5 text-slate-500">
-                  Up to 5 files. Images 10 MB, videos 100 MB / 30 seconds, soundtrack 20 MB. Audio is attached as a player; it is not mixed into the video file.
+                  Up to 5 files. Images 10 MB, videos 100 MB (Shorts up to 60 sec or long videos up to 20 min), soundtrack 20 MB.
                 </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-semibold text-slate-400">Video format:</span>
+                  <button type="button" onClick={() => setVideoFormat("short")} aria-pressed={videoFormat === "short"} className={`rounded-lg border px-3 py-2 text-[10px] font-bold ${videoFormat === "short" ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10 text-slate-400"}`}>Shorts · max 60 sec</button>
+                  <button type="button" onClick={() => setVideoFormat("long")} aria-pressed={videoFormat === "long"} className={`rounded-lg border px-3 py-2 text-[10px] font-bold ${videoFormat === "long" ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10 text-slate-400"}`}>Long video · max 20 min</button>
+                </div>
                 <input
                   id="feed-media"
                   type="file"
@@ -1120,8 +1179,9 @@ export default function FeedPage() {
                           return;
                         }
                         URL.revokeObjectURL(objectUrl);
-                        if (!Number.isFinite(duration) || duration > 30) {
-                          setError("BLIN9 Feed videos must be 30 seconds or shorter.");
+                        const maxDurationSeconds = videoFormat === "short" ? 60 : 20 * 60;
+                        if (!Number.isFinite(duration) || duration > maxDurationSeconds) {
+                          setError(videoFormat === "short" ? "Shorts must be 60 seconds or shorter. Choose Long video for longer content." : "Long videos must be 20 minutes or shorter.");
                           return;
                         }
                       }
@@ -1365,7 +1425,7 @@ export default function FeedPage() {
                       {(post.title || post.content) && (
                         <div className="mt-4">
                           {post.title && <h4 className="mb-2 text-base font-bold text-white">{post.title}</h4>}
-                          <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">{post.content}</p>
+                          <div className="break-words text-sm leading-7 text-slate-300">{renderRichText(post.content)}</div>
                         </div>
                       )}
 
@@ -1567,7 +1627,7 @@ export default function FeedPage() {
                     Images supported
                   </span>
                   <span className="rounded-lg bg-white/5 px-2.5 py-1.5 text-[10px] text-slate-400">
-                    Short video · Up to 30 sec
+                    Shorts · Up to 60 sec
                   </span>
                 </div>
               </div>
