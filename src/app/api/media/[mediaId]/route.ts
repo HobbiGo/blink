@@ -48,7 +48,7 @@ export async function GET(
       return NextResponse.json({ error: "Media not found." }, { status: 404 });
     }
     const requestedVariant = _request.nextUrl.searchParams.get("variant");
-    const variantKey = requestedVariant && ["thumbnail", "playback-mp4", "audio-mp3", "captions-vtt"].includes(requestedVariant) ? requestedVariant : null;
+    const variantKey = requestedVariant && ["thumbnail", "playback-mp4", "auto-cut-mp4", "audio-mp3", "captions-vtt"].includes(requestedVariant) ? requestedVariant : null;
     if (requestedVariant && !variantKey) return NextResponse.json({ error: "Media variant not found." }, { status: 404 });
 
     // R2 objects are private. Authorize access to the owning record before
