@@ -135,10 +135,23 @@ export async function POST(request: NextRequest) {
         [mediaId],
       );
     }
+    if (type === "audio") {
+      await client.query(
+        "INSERT INTO media_processing_jobs (media_id,job_type) VALUES ($1,'audio-normalize') ON CONFLICT (media_id,job_type) DO NOTHING",
+        [mediaId],
+      );
+    }
+    // Speech-to-text is optional: do not create jobs that cannot run without a configured provider key.
+    if ((type === "audio" || type === "video") && process.env.OPENAI_API_KEY) {
+      await client.query(
+        "INSERT INTO media_processing_jobs (media_id,job_type) VALUES ($1,'transcribe') ON CONFLICT (media_id,job_type) DO NOTHING",
+        [mediaId],
+      );
+    }
 
     await client.query("COMMIT");
     transactionStarted = false;
-    return NextResponse.json({ success: true, media: inserted.rows[0], processing: type === "image" || type === "video" ? "queued" : "not_required" }, { status: 201 });
+    return NextResponse.json({ success: true, media: inserted.rows[0], processing: type === "image" || type === "video" || type === "audio" ? "queued" : "not_required" }, { status: 201 });
   } catch (error) {
     if (transactionStarted) await client.query("ROLLBACK").catch(() => undefined);
     console.error("POST /api/media/complete error:", error);
