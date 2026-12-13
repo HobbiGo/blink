@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-type FeedPost = { id: string | number; author_id: number | null; like_count: number; comment_count: number; share_count: number; media?: Array<{ type: string }> };
 
 const presets = [
   { name: "Original", value: "none" },
@@ -41,19 +40,18 @@ export default function CreatorStudioPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetch("/api/profile", { credentials: "same-origin", cache: "no-store" }).then(r => r.json()),
-      fetch("/api/feed", { credentials: "same-origin", cache: "no-store" }).then(r => r.json()),
-    ]).then(([profile, feed]) => {
-      if (!active) return;
-      if (!feed.success) throw new Error(feed.error || "Data Feed tidak tersedia.");
-      const own = (Array.isArray(feed.posts) ? feed.posts : []).filter((p: FeedPost) => Number(p.author_id) === Number(profile.profile?.user_id));
-      setStats(own.reduce((a: {posts:number;likes:number;comments:number;shares:number}, p: FeedPost) => ({
-        posts: a.posts + 1, likes: a.likes + Number(p.like_count || 0),
-        comments: a.comments + Number(p.comment_count || 0), shares: a.shares + Number(p.share_count || 0),
-      }), { posts: 0, likes: 0, comments: 0, shares: 0 }));
-      setStatsState("ready");
-    }).catch(() => { if (active) setStatsState("error"); });
+    fetch("/api/creator/summary", { credentials: "same-origin", cache: "no-store" })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || "Monthly summary unavailable.");
+        return data.summary;
+      })
+      .then((summary: { posts: number; likes: number; comments: number; shares: number }) => {
+        if (!active) return;
+        setStats({ posts: Number(summary.posts || 0), likes: Number(summary.likes || 0), comments: Number(summary.comments || 0), shares: Number(summary.shares || 0) });
+        setStatsState("ready");
+      })
+      .catch(() => { if (active) setStatsState("error"); });
     return () => { active = false; };
   }, []);
 
@@ -119,7 +117,7 @@ export default function CreatorStudioPage() {
           ].map(([label, value]) => <div key={label} className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold">{statsState === "ready" ? value : statsState === "loading" ? "…" : "—"}</p></div>)}
         </section>
         {statsState === "error" && <p className="mb-5 text-xs text-amber-300">Rekap belum dapat dimuat. Angka tidak ditampilkan agar tidak menyesatkan.</p>}
-        <p className="mb-6 text-[11px] text-slate-500">Rekap di atas adalah total interaksi dari postingan publik milik akun yang tersedia di Feed, bukan statistik views atau laporan bulanan penuh.</p>
+        <p className="mb-6 text-[11px] text-slate-500">Rekap bulan berjalan dari database BLIN9: postingan, love, chat, dan share. Views belum tersedia karena belum ada pencatatan view yang tervalidasi.</p>
 
         <div className="grid gap-6 lg:grid-cols-[1.15fr_.85fr]">
           <section className="rounded-3xl border border-blue-400/20 bg-gradient-to-br from-[#11233b] to-[#0c1422] p-5 sm:p-6">
