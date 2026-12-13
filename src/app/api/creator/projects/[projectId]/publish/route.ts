@@ -66,7 +66,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ pr
        FROM creator_project_media cpm
        JOIN media_assets ma ON ma.id=cpm.media_id
        WHERE cpm.project_id=$1 AND ma.user_id=$2 AND ma.category='feed'
-       ORDER BY cpm.position ASC, cpm.created_at ASC`,
+       ORDER BY CASE WHEN cpm.role = 'audio' THEN 1 ELSE 0 END, cpm.position ASC, cpm.created_at ASC`,
       [projectId, userId],
     );
     const media = mediaResult.rows;
