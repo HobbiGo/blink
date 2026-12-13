@@ -276,6 +276,26 @@ export default function CreatorProjectsPanel() {
     }
   }
 
+  async function runAutoCut(mediaId: string) {
+    if (!active || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/creator/projects/${active.id}/auto-cut`, {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mediaId }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Auto Cut gagal dimulai.");
+      setNotice(data.status === "ready" ? data.message : "Auto Cut masuk antrean. Hasil akan tersedia setelah Media Processor aktif.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Auto Cut gagal dimulai.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function archiveProject() {
     if (!active) return;
     setBusy(true);
@@ -351,7 +371,7 @@ export default function CreatorProjectsPanel() {
                     <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/aac" className="hidden" disabled={uploading} onChange={async e => { const selected = Array.from(e.target.files || []); e.target.value = ""; for (const file of selected) await uploadMedia(file); }} />
                   </label>
                 </div>
-                {projectMedia.length > 0 ? <div className="mt-3 space-y-2">{projectMedia.map(asset => <div key={asset.id} className="rounded-lg bg-black/20 p-3"><div className="flex items-center justify-between gap-2"><div className="min-w-0"><p className="truncate text-xs font-semibold">{asset.original_filename}</p><p className="text-[10px] text-slate-500">{asset.media_type} · {Math.max(1, Math.round(asset.size_bytes / 1024))} KB</p></div><div className="flex shrink-0 items-center gap-1">{asset.role === "source" && <><button type="button" disabled={busy || projectMedia.filter(item => item.role === "source").findIndex(item => item.id === asset.id) === 0} onClick={() => void moveProjectMedia(asset.id, -1)} aria-label="Move media up" className="rounded border border-white/10 px-2 py-1 text-[10px] disabled:opacity-30">↑</button><button type="button" disabled={busy || projectMedia.filter(item => item.role === "source").findIndex(item => item.id === asset.id) === projectMedia.filter(item => item.role === "source").length - 1} onClick={() => void moveProjectMedia(asset.id, 1)} aria-label="Move media down" className="rounded border border-white/10 px-2 py-1 text-[10px] disabled:opacity-30">↓</button></>}<button type="button" onClick={async () => { const response = await fetch(`/api/creator/projects/${active.id}/media`, { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: asset.id, role: asset.role }) }); const data = await response.json(); if (response.ok) setProjectMedia(data.media || []); else setError(data.error || "Media gagal dilepas."); }} className="shrink-0 text-[10px] text-rose-200">Lepas</button></div></div>{asset.public_url && asset.media_type === "audio" && <audio src={asset.public_url} controls preload="metadata" className="mt-2 h-9 w-full" />}{asset.public_url && asset.media_type === "video" && <video src={asset.public_url} controls preload="metadata" className="mt-2 max-h-48 w-full rounded-lg bg-black" />}{asset.public_url && asset.media_type === "image" && <img src={asset.public_url} alt={asset.original_filename} loading="lazy" className="mt-2 max-h-40 max-w-full rounded-lg object-contain" />}</div>)}</div> : <p className="mt-3 text-[10px] text-slate-500">Belum ada media yang dilampirkan.</p>}
+                {projectMedia.length > 0 ? <div className="mt-3 space-y-2">{projectMedia.map(asset => <div key={asset.id} className="rounded-lg bg-black/20 p-3"><div className="flex items-center justify-between gap-2"><div className="min-w-0"><p className="truncate text-xs font-semibold">{asset.original_filename}</p><p className="text-[10px] text-slate-500">{asset.media_type} · {Math.max(1, Math.round(asset.size_bytes / 1024))} KB</p></div><div className="flex shrink-0 items-center gap-1">{asset.role === "source" && <><button type="button" disabled={busy || projectMedia.filter(item => item.role === "source").findIndex(item => item.id === asset.id) === 0} onClick={() => void moveProjectMedia(asset.id, -1)} aria-label="Move media up" className="rounded border border-white/10 px-2 py-1 text-[10px] disabled:opacity-30">↑</button><button type="button" disabled={busy || projectMedia.filter(item => item.role === "source").findIndex(item => item.id === asset.id) === projectMedia.filter(item => item.role === "source").length - 1} onClick={() => void moveProjectMedia(asset.id, 1)} aria-label="Move media down" className="rounded border border-white/10 px-2 py-1 text-[10px] disabled:opacity-30">↓</button>{asset.media_type === "video" && <button type="button" disabled={busy} onClick={() => void runAutoCut(asset.id)} className="rounded border border-cyan-300/20 px-2 py-1 text-[10px] text-cyan-200 disabled:opacity-30">Auto Cut</button>}</>}<button type="button" onClick={async () => { const response = await fetch(`/api/creator/projects/${active.id}/media`, { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: asset.id, role: asset.role }) }); const data = await response.json(); if (response.ok) setProjectMedia(data.media || []); else setError(data.error || "Media gagal dilepas."); }} className="shrink-0 text-[10px] text-rose-200">Lepas</button></div></div>{asset.public_url && asset.media_type === "audio" && <audio src={asset.public_url} controls preload="metadata" className="mt-2 h-9 w-full" />}{asset.public_url && asset.media_type === "video" && <video src={asset.public_url} controls preload="metadata" className="mt-2 max-h-48 w-full rounded-lg bg-black" />}{asset.public_url && asset.media_type === "image" && <img src={asset.public_url} alt={asset.original_filename} loading="lazy" className="mt-2 max-h-40 max-w-full rounded-lg object-contain" />}</div>)}</div> : <p className="mt-3 text-[10px] text-slate-500">Belum ada media yang dilampirkan.</p>}
               </div>
               <div className="mt-4 rounded-xl border border-cyan-300/15 bg-cyan-300/[.035] p-3">
                 <div className="flex items-center justify-between gap-2">
