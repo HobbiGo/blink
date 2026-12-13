@@ -81,3 +81,25 @@ The current code does **not** establish that BLIN9 is ready for high-volume crea
 - Never point Preview at Production R2 credentials or Production database.
 - Do not apply migrations to Production as part of this work.
 - Do not claim scale readiness until load tests and real device/browser tests pass.
+
+## Preview implementation update (13 Dec 2026)
+
+The following work has since been added on `feature/blin9-social-only-preview-20261213`:
+
+- Applied the additive Media Engine schema to the matching Neon Preview branch only.
+- Upload preparation now creates an owner-bound `media_upload_intents` record before returning a signed R2 PUT URL.
+- Upload completion verifies the intent owner, exact object key, filename, MIME type, expected size, expiry, and R2 HEAD metadata before inserting `media_assets`.
+- Successful image/video uploads enqueue probe and thumbnail jobs; video uploads also enqueue transcode jobs.
+- Added owner-scoped Creator Project media attachment APIs and a Creator Workspace UI for project creation, draft editing, autosave, media upload/attachment, and archive.
+- Added a separate FFmpeg/ffprobe background worker container. It claims jobs with `FOR UPDATE SKIP LOCKED`, retries failures, creates thumbnails and MP4 playback variants, and writes variant records only after the R2 object upload succeeds.
+- Added authenticated media-variant delivery and Feed playback/poster URLs for ready variants.
+- Added stable keyset pagination to the Feed API and a manual “load more” control. Existing offset parameters remain supported for compatibility.
+- Added a matching Feed cursor-order index to the Preview schema.
+
+### Still gated / not yet verified
+
+- The background worker source and Dockerfile are committed, but the worker service has not been provisioned or started. It must be configured with Preview-only Neon and R2 credentials before processing can begin.
+- No FFmpeg worker execution, upload round-trip, media playback, concurrency/load, or browser/mobile test has been performed.
+- R2 CORS must permit the exact Preview application origin for browser PUT uploads; verify this against the Preview bucket before testing.
+- CI typecheck/build is being re-run after the latest type fixes. Do not treat the Vercel Preview deployment as ready until the CI and deployment results are green.
+- No Production database, R2 bucket, Vercel Production deployment, or main branch changes were made.
