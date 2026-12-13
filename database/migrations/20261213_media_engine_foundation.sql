@@ -105,3 +105,12 @@ CREATE INDEX IF NOT EXISTS creator_project_media_media_idx
 
 -- RLS is not used by this server-only Neon/Postgres application layer.
 -- Every API touching these tables must authenticate and enforce owner_id/user_id.
+
+-- Stable keyset pagination for the published Feed.
+CREATE INDEX IF NOT EXISTS feed_posts_cursor_idx
+  ON public.feed_posts (
+    (COALESCE(published_at, created_at)) DESC,
+    created_at DESC,
+    id DESC
+  )
+  WHERE status = 'published' AND moderation_status = 'approved';
