@@ -26,7 +26,6 @@ export default function LivePage() {
   const [chatDraft, setChatDraft] = useState("");
   const [flash, setFlash] = useState("");
   const autoJoinAttempted = useRef(false);
-  const chatEndRef = useRef<HTMLDivElement>(null);
 
   const loadRooms = useCallback(async () => {
     try {
@@ -64,7 +63,6 @@ export default function LivePage() {
     return () => window.clearInterval(timer);
   }, [session, loadSnapshot]);
 
-  useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [snapshot.chat]);
 
   async function perform(action: "start" | "join" | "end", id?: string) {
     setBusy(true); setNotice("");
@@ -136,6 +134,7 @@ export default function LivePage() {
           {notice && <div role="status" className="mb-3 rounded-xl border border-amber-300/25 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">{notice}</div>}
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <section className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422]">
+              <div className="relative">
               <LiveKitRoom
                 video={isHost} audio={isHost} token={session.token} serverUrl={session.serverUrl} connect
                 options={{
@@ -153,6 +152,22 @@ export default function LivePage() {
                 <VideoConference />
                 <RoomAudioRenderer />
               </LiveKitRoom>
+              <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex flex-col items-start gap-2 sm:inset-x-5">
+                <div className="max-h-32 w-full max-w-[min(100%,420px)] space-y-1 overflow-hidden">
+                  {snapshot.chat.slice(-4).map((item) => <div key={item.id} className="w-fit max-w-full rounded-xl bg-black/65 px-3 py-1.5 text-xs text-white shadow-lg backdrop-blur"><b className="mr-2 text-blue-200">{item.sender_name}</b><span className="break-words">{item.message}</span></div>)}
+                </div>
+                <div className="pointer-events-auto flex w-full items-center justify-between gap-2">
+                  <form onSubmit={sendChat} className="flex min-w-0 max-w-[min(100%,420px)] flex-1 gap-2 rounded-full border border-white/20 bg-black/70 p-1.5 backdrop-blur">
+                    <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={500} placeholder="Tulis komentar..." className="min-w-0 flex-1 bg-transparent px-3 text-xs text-white outline-none placeholder:text-slate-300" />
+                    <button type="submit" disabled={!chatDraft.trim()} className="rounded-full bg-blue-600 px-4 py-2 text-xs font-bold disabled:opacity-40">Kirim</button>
+                  </form>
+                  <div className="flex shrink-0 gap-1.5">
+                    <button onClick={() => void postActivity({ action: "reaction", reaction: "like" }).catch((e) => setNotice(e.message))} className="rounded-full border border-white/20 bg-black/70 px-3 py-2 text-sm">👍</button>
+                    <button onClick={() => void postActivity({ action: "reaction", reaction: "love" }).catch((e) => setNotice(e.message))} className="rounded-full border border-white/20 bg-black/70 px-3 py-2 text-sm">❤️</button>
+                  </div>
+                </div>
+              </div>
+              </div>
               <div className="grid grid-cols-2 gap-2 border-t border-white/10 bg-[#0a1321] p-3 sm:grid-cols-4">
                 <Stat label="Viewer" value={snapshot.viewerCount} />
                 <Stat label="Like" value={snapshot.stats.likes} />
@@ -172,15 +187,11 @@ export default function LivePage() {
             </section>
 
             <aside className="flex min-h-[520px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422]">
-              <div className="border-b border-white/10 p-4"><h2 className="font-bold">Live Chat BLIN9</h2><p className="mt-1 text-[10px] text-slate-500">Chat tersimpan selama siaran berlangsung</p></div>
-              <div className="min-h-48 flex-1 space-y-3 overflow-y-auto p-3">
-                {snapshot.chat.length ? snapshot.chat.map((item) => <div key={item.id} className="rounded-xl bg-white/[0.04] px-3 py-2"><p className="text-[10px] font-bold text-blue-200">{item.sender_name}</p><p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-slate-200">{item.message}</p></div>) : <p className="py-8 text-center text-xs text-slate-500">Belum ada pesan. Mulai percakapan.</p>}
-                <div ref={chatEndRef} />
-              </div>
-              <form onSubmit={sendChat} className="border-t border-white/10 p-3"><div className="flex gap-2"><input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={500} placeholder="Tulis pesan..." className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-xs outline-none focus:border-blue-400" /><button type="submit" disabled={!chatDraft.trim()} className="rounded-xl bg-blue-600 px-3 text-xs font-bold disabled:opacity-40">Kirim</button></div></form>
+              <div className="border-b border-white/10 p-4"><h2 className="font-bold">Aktivitas Live</h2><p className="mt-1 text-[10px] text-slate-500">Komentar tampil di atas video</p></div>
+              <div className="border-b border-white/10 p-3 text-xs text-slate-400">Penonton bergabung: <b className="text-white">{snapshot.viewerCount}</b>{snapshot.viewers.length > 0 && <p className="mt-2 truncate text-[11px]">{snapshot.viewers.slice(0,5).join(" · ")}</p>}</div>
               <div className="border-t border-white/10 p-3">
                 <p className="mb-2 text-xs font-bold">Interaksi penonton</p>
-                <div className="grid grid-cols-2 gap-2"><button onClick={() => void postActivity({ action: "reaction", reaction: "like" }).catch((e) => setNotice(e.message))} className="rounded-xl border border-white/10 py-2 text-xs">👍 Like</button><button onClick={() => void postActivity({ action: "reaction", reaction: "love" }).catch((e) => setNotice(e.message))} className="rounded-xl border border-white/10 py-2 text-xs">❤️ Love</button></div>
+                <div className="grid grid-cols-2 gap-2"><button onClick={() => void postActivity({ action: "reaction", reaction: "like" }).catch((e) => setNotice(e.message))} className="rounded-xl border border-white/10 py-2 text-xs">👍 Like · {snapshot.stats.likes}</button><button onClick={() => void postActivity({ action: "reaction", reaction: "love" }).catch((e) => setNotice(e.message))} className="rounded-xl border border-white/10 py-2 text-xs">❤️ Love · {snapshot.stats.loves}</button></div>
                 <p className="mb-2 mt-3 text-[10px] font-bold uppercase tracking-wide text-slate-500">Gift virtual · tanpa nilai uang</p>
                 <div className="grid grid-cols-3 gap-2">{[{ code: "rose", label: "🌹 Rose", points: 10 }, { code: "star", label: "⭐ Star", points: 50 }, { code: "crown", label: "👑 Crown", points: 100 }].map((gift) => <button key={gift.code} onClick={() => void postActivity({ action: "gift", gift: gift.code }).catch((e) => setNotice(e.message))} className="rounded-xl border border-blue-300/15 bg-blue-500/5 px-1 py-2 text-[10px] font-semibold">{gift.label}<span className="mt-1 block text-slate-400">{gift.points} pts</span></button>)}</div>
                 {flash && <p role="status" className="mt-2 text-center text-[10px] text-emerald-300">{flash}</p>}
