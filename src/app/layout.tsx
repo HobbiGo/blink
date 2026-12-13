@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { GlobalLanguageProvider, GlobalLanguageSwitcher } from "@/components/GlobalLanguageProvider";
-import GlobalQuickAccess from "@/components/GlobalQuickAccess";
 
 export const metadata: Metadata = {
   title: "BLIN9 — Social Media",
@@ -15,7 +14,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <GlobalLanguageProvider>
           <GlobalLanguageSwitcher />
           {children}
-          <GlobalQuickAccess />
         </GlobalLanguageProvider>
       </body>
     </html>
