@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type ProjectType = "short" | "long" | "multimedia" | "live";
-type ProjectMedia = { id: string; public_url?: string; original_filename: string; media_type: string; mime_type: string; size_bytes: number; role: string };\ntype AudioTrack = { id: string; public_url: string; original_filename: string; mime_type: string; size_bytes: number };
+type ProjectMedia = { id: string; public_url?: string; original_filename: string; media_type: string; mime_type: string; size_bytes: number; role: string };
+type AudioTrack = { id: string; public_url: string; original_filename: string; mime_type: string; size_bytes: number };
 type Project = {
   id: string;
   title: string;
@@ -31,7 +32,8 @@ export default function CreatorProjectsPanel() {
   const captionRef = useRef<HTMLTextAreaElement>(null);
   const [publishVisibility, setPublishVisibility] = useState<"public" | "private">("public");
   const [format, setFormat] = useState<ProjectType>("multimedia");
-  const [projectMedia, setProjectMedia] = useState<ProjectMedia[]>([]);\n  const [audioTracks, setAudioTracks] = useState<AudioTrack[]>([]);
+  const [projectMedia, setProjectMedia] = useState<ProjectMedia[]>([]);
+  const [audioTracks, setAudioTracks] = useState<AudioTrack[]>([]);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
