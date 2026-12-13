@@ -28,6 +28,7 @@ export default function CreatorStudioPage() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState("");
   const [stats, setStats] = useState({ posts: 0, likes: 0, comments: 0, shares: 0 });
+  const [monthLabel, setMonthLabel] = useState("");
   const [statsState, setStatsState] = useState<"loading" | "ready" | "error">("loading");
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -46,9 +47,10 @@ export default function CreatorStudioPage() {
         if (!response.ok || !data.success) throw new Error(data.error || "Monthly summary unavailable.");
         return data.summary;
       })
-      .then((summary: { posts: number; likes: number; comments: number; shares: number }) => {
+      .then((summary: { posts: number; likes: number; comments: number; shares: number; month_label?: string }) => {
         if (!active) return;
         setStats({ posts: Number(summary.posts || 0), likes: Number(summary.likes || 0), comments: Number(summary.comments || 0), shares: Number(summary.shares || 0) });
+        setMonthLabel(summary.month_label || "Bulan ini");
         setStatsState("ready");
       })
       .catch(() => { if (active) setStatsState("error"); });
@@ -111,6 +113,7 @@ export default function CreatorStudioPage() {
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Satu tempat untuk merancang ide, menyiapkan foto, dan mengembangkan konten untuk Feed dan Clips.</p>
         </div>
 
+        <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-bold">Monthly Recap</h2><span className="text-xs text-slate-500">{monthLabel || "Bulan berjalan"}</span></div>
         <section className="mb-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["Posts", stats.posts], ["Likes", stats.likes], ["Comments", stats.comments], ["Shares", stats.shares],
