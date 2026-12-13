@@ -1,4 +1,3 @@
-
 import { auth, signOut } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -7,10 +6,7 @@ export const runtime = "nodejs";
 
 const modules = [
   { name: "BLINK Feed", description: "Global business updates, news and discussions.", icon: "◈", href: "/feed", category: "DISCOVER" },
-  { name: "BLINK Market", description: "Discover products, buyers, suppliers and RFQs.", icon: "◇", href: "/modules/market", category: "TRADE" },
   { name: "BLINK Connect", description: "Build professional and business relationships.", icon: "⌘", href: "/modules/connect", category: "NETWORK" },
-  { name: "BLINK Circle", description: "Join communities and share knowledge.", icon: "◎", href: "/modules/circle", category: "COMMUNITY" },
-  { name: "BLINK Hub", description: "Collaborate, exchange knowledge and develop ideas.", icon: "▦", href: "/modules/hub", category: "COLLABORATE" },
   { name: "BLINK Chat", description: "Communicate with people and businesses.", icon: "◌", href: "/modules/chat", category: "COMMUNICATE" },
   { name: "BLINK Meet", description: "Connect through online business meetings.", icon: "◉", href: "/modules/meet", category: "MEETINGS" },
   { name: "BLINK Ads", description: "Promote products, services and opportunities.", icon: "✧", href: "/modules/ads", category: "GROW" },
@@ -27,15 +23,13 @@ export default async function DashboardPage() {
 
   const userName = session.user.name || "BLINK Member";
   const userEmail = session.user.email || "";
+  const initial = (userName.trim().charAt(0) || "B").toUpperCase();
 
   return (
     <main className="min-h-screen bg-[#070b14] text-white">
-
-      {/* SIDEBAR */}
       <div className="flex min-h-screen">
-
+        {/* SIDEBAR DESKTOP */}
         <aside className="hidden w-64 shrink-0 border-r border-white/10 bg-[#0a101d] p-6 md:flex md:flex-col">
-
           <Link href="/dashboard" className="mb-12">
             <div className="text-3xl font-black tracking-tight">
               BLINK<span className="text-blue-500">.</span>
@@ -71,12 +65,8 @@ export default async function DashboardPage() {
           </nav>
 
           <div className="mt-auto border-t border-white/10 pt-6">
-            <p className="mb-3 truncate text-sm font-semibold">
-              {userName}
-            </p>
-            <p className="mb-5 truncate text-xs text-gray-500">
-              {userEmail}
-            </p>
+            <p className="mb-3 truncate text-sm font-semibold">{userName}</p>
+            <p className="mb-5 truncate text-xs text-gray-500">{userEmail}</p>
 
             <form
               action={async () => {
@@ -96,10 +86,7 @@ export default async function DashboardPage() {
 
         {/* MAIN CONTENT */}
         <section className="min-w-0 flex-1">
-
-          {/* HEADER */}
           <header className="flex items-center justify-between border-b border-white/10 px-5 py-5 md:px-10">
-
             <div>
               <div className="text-2xl font-black md:hidden">
                 BLINK<span className="text-blue-500">.</span>
@@ -119,7 +106,7 @@ export default async function DashboardPage() {
               </div>
 
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-blue-400/30 bg-blue-500/15 font-bold text-blue-400">
-                {userName.charAt(0).toUpperCase()}
+                {initial}
               </div>
 
               <form
@@ -138,12 +125,8 @@ export default async function DashboardPage() {
             </div>
           </header>
 
-          {/* DASHBOARD */}
           <div className="mx-auto max-w-7xl p-5 md:p-10">
-
-            {/* WELCOME */}
             <div className="relative mb-10 overflow-hidden rounded-3xl border border-blue-400/20 bg-gradient-to-br from-[#12264a] via-[#101c35] to-[#10131e] p-7 md:p-12">
-
               <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-blue-500/10 blur-3xl" />
 
               <div className="relative z-10">
@@ -158,8 +141,8 @@ export default async function DashboardPage() {
                 </h1>
 
                 <p className="mt-4 max-w-xl text-sm leading-7 text-gray-300 md:text-base">
-                  One connected ecosystem for communication,
-                  collaboration and global business opportunities.
+                  One connected ecosystem for communication, collaboration and
+                  global business opportunities.
                 </p>
 
                 <div className="mt-8 flex flex-wrap gap-3">
@@ -167,22 +150,20 @@ export default async function DashboardPage() {
                     href="/feed"
                     className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold transition hover:bg-blue-500"
                   >
-                    Explore BLINK →
+                    Open BLINK Feed →
                   </Link>
 
                   <Link
-                    href="/modules/hub"
+                    href="/companies"
                     className="rounded-xl border border-white/20 px-6 py-3 text-sm font-semibold transition hover:bg-white/10"
                   >
-                    Open Business Hub
+                    Manage Companies
                   </Link>
                 </div>
               </div>
             </div>
 
-            {/* ACCOUNT INFORMATION */}
             <div className="mb-10 grid gap-4 sm:grid-cols-2">
-
               <div className="rounded-2xl border border-white/10 bg-[#0d1422] p-5">
                 <p className="text-xs font-semibold tracking-widest text-gray-500">
                   ACCOUNT STATUS
@@ -200,36 +181,30 @@ export default async function DashboardPage() {
                 <p className="text-xs font-semibold tracking-widest text-gray-500">
                   SIGNED IN AS
                 </p>
-                <p className="mt-4 truncate text-lg font-bold">
-                  {userName}
-                </p>
+                <p className="mt-4 truncate text-lg font-bold">{userName}</p>
                 <p className="mt-2 truncate text-xs text-gray-500">
                   {userEmail}
                 </p>
               </div>
             </div>
 
-            {/* ECOSYSTEM */}
             <div className="mb-6 flex items-end justify-between">
               <div>
                 <p className="text-xs font-bold tracking-[3px] text-blue-400">
                   THE ECOSYSTEM
                 </p>
-                <h2 className="mt-2 text-2xl font-black">
-                  Explore BLINK
-                </h2>
+                <h2 className="mt-2 text-2xl font-black">Explore BLINK</h2>
                 <p className="mt-2 text-sm text-gray-500">
                   Your connected global business platform.
                 </p>
               </div>
 
               <span className="hidden text-xs text-gray-500 sm:block">
-                10 Core Modules
+                {modules.length} Core Modules
               </span>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-
               {modules.map((module) => (
                 <Link
                   key={module.name}
@@ -250,19 +225,15 @@ export default async function DashboardPage() {
                     {module.category}
                   </p>
 
-                  <h3 className="mt-2 text-lg font-bold">
-                    {module.name}
-                  </h3>
+                  <h3 className="mt-2 text-lg font-bold">{module.name}</h3>
 
                   <p className="mt-2 text-sm leading-6 text-gray-500">
                     {module.description}
                   </p>
                 </Link>
               ))}
-
             </div>
 
-            {/* FOOTER */}
             <footer className="mt-14 border-t border-white/10 py-7 text-center">
               <p className="text-xs text-gray-500">
                 BLINK. — Connect Beyond Boundaries.
@@ -271,7 +242,6 @@ export default async function DashboardPage() {
                 GLOBAL BUSINESS ECOSYSTEM
               </p>
             </footer>
-
           </div>
         </section>
       </div>
