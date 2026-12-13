@@ -1334,11 +1334,11 @@ export default function FeedPage() {
                       <div className="blin9-feed-actions-primary">
                         <button type="button" onClick={() => void toggleLike(post)}
                           className={`blin9-feed-action-button ${post.viewer_liked ? "is-liked" : ""}`}>
-                          <span aria-hidden="true">{post.viewer_liked ? "♥" : "♡"}</span><span>{post.viewer_liked ? "Liked" : "Like"}</span><small>{post.like_count || 0}</small>
+                          <span aria-hidden="true">{post.viewer_liked ? "♥" : "♡"}</span><span>Love</span><small>{post.like_count || 0}</small>
                         </button>
                         <button type="button" onClick={() => void toggleComments(String(post.id))}
                           className="blin9-feed-action-button">
-                          <span aria-hidden="true">◌</span><span>Comment</span><small>{post.comment_count || 0}</small>
+                          <span aria-hidden="true">◌</span><span>Chat</span><small>{post.comment_count || 0}</small>
                         </button>
                         <button type="button" onClick={() => void sharePost(post)}
                           className="blin9-feed-action-button">
