@@ -170,6 +170,21 @@ async function processJob(job) {
   try {
     await downloadSource(media.object_key, sourcePath);
     const metadata = await probe(sourcePath);
+    if (media.media_type === "video") {
+      if (!metadata.durationMs || metadata.durationMs > 20 * 60 * 1000) {
+        throw new Error("Video duration must be measurable and no longer than 20 minutes.");
+      }
+      if (!metadata.width || !metadata.height || metadata.width > 3840 || metadata.height > 3840 || metadata.width * metadata.height > 8294400) {
+        throw new Error("Video dimensions exceed the Preview processor limit of 4K / 8.3 megapixels.");
+      }
+    }
+    if (media.media_type === "image" && metadata.width && metadata.height && metadata.width * metadata.height > 40000000) {
+      throw new Error("Image dimensions exceed the Preview processor limit of 40 megapixels.");
+    }
+    await pool.query(
+      "UPDATE media_assets SET width=$2,height=$3,duration_ms=$4 WHERE id=$1",
+      [media.id, metadata.width, metadata.height, metadata.durationMs],
+    );
 
     if (job.job_type === "probe") return;
 
