@@ -9,6 +9,8 @@ import {
   useRef,
 } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { GlobalLanguageSwitcher } from "@/components/GlobalLanguageProvider";
 import Blin9Logo from "@/components/Blin9Logo";
 import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 import { useRouter } from "next/navigation";
@@ -817,8 +819,13 @@ export default function FeedPage() {
             <button type="button" onClick={() => setComposerOpen(true)} className="hidden rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 sm:inline-flex">
               + Create
             </button>
-            <Link href="/account" className="blin9-feed-avatar grid h-9 w-9 place-items-center rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200" aria-label="My profile">
-              {getInitials(authorName)}
+            <GlobalLanguageSwitcher placement="inline" />
+            <Link href="/account" className="blin9-feed-avatar grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200" aria-label="My profile">
+              {profile?.avatar_url ? (
+                <Image src={profile.avatar_url} alt="" width={36} height={36} unoptimized className="h-full w-full object-cover" />
+              ) : (
+                getInitials(authorName)
+              )}
             </Link>
           </div>
         </div>
