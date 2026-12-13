@@ -178,7 +178,7 @@ export default function LivePage() {
                   if (isHost) void fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "end", id: session.room.id }) });
                   setSession(null); setIsHost(false); void loadRooms();
                 }}
-                data-lk-theme="default" style={{ height: "min(72vh, 820px)", minHeight: "380px" }}
+                data-lk-theme="default" style={{ height: "min(88vh, 980px)", minHeight: "640px" }}
               >
                 <LiveMediaStage isHost={isHost} visualProcessor={liveVisualProcessor} chat={snapshot.chat} chatDraft={chatDraft} setChatDraft={setChatDraft} onSendChat={sendChat} />
                 <RoomAudioRenderer />
@@ -277,7 +277,7 @@ function LiveMediaStage({ isHost, visualProcessor, chat, chatDraft, setChatDraft
   }
 
   return (
-    <div className="relative flex h-full min-h-[300px] w-full flex-col justify-center bg-[#05080f]">
+    <div className="relative flex h-full min-h-[640px] w-full flex-col bg-[#05080f]">
       <div className="relative z-30 flex flex-wrap items-center justify-end gap-1 border-b border-white/10 bg-[#080e18] px-2 py-2">
         <span className="mr-auto text-[10px] font-semibold text-slate-400">Layout video</span>
         {(["auto", "split", "single"] as const).map(mode => <button key={mode} type="button" aria-pressed={layoutMode === mode} onClick={() => setLayoutMode(mode)} className={`rounded-lg border px-3 py-2 text-[10px] font-bold ${layoutMode === mode ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10 text-slate-400"}`}>{mode === "auto" ? "Auto" : mode === "split" ? "2 sisi" : "1 sisi"}</button>)}
@@ -326,7 +326,7 @@ function LiveMediaStage({ isHost, visualProcessor, chat, chatDraft, setChatDraft
               {([{id:"original",label:"Original",icon:"◉"},{id:"warm",label:"Warm",icon:"☀"},{id:"cinema",label:"Cinema",icon:"▣"},{id:"dreamy",label:"Dreamy",icon:"☁"},{id:"cartoon",label:"Cartoon style",icon:"✧"}] as const).map(item => <button key={item.id} type="button" aria-pressed={visualMode===item.id} onClick={()=>setVisualMode(item.id)} className={`min-h-12 rounded-xl border px-2 py-2 text-[10px] font-bold transition ${visualMode===item.id ? "border-cyan-300/60 bg-cyan-300/10 text-cyan-100" : "border-white/10 bg-white/[.025] text-slate-300"}`}><span className="mb-1 block text-base">{item.icon}</span>{item.label}</button>)}
             </div>
             <p className="mt-2 text-[10px] leading-4 text-emerald-200">{visualProcessor ? "Efek diproses pada track kamera sebelum dikirim ke LiveKit; penonton menerima efek yang sama." : "Browser ini belum mendukung pemrosesan efek video. Siaran tetap dapat berjalan tanpa efek."}</p>
-            {visualMode === "cartoon" && <p className="mt-2 text-[10px] leading-4 text-amber-200">Cartoon style saat ini adalah gaya warna kontras, belum mengubah wajah menjadi ilustrasi AI.</p>}
+            {visualMode === "cartoon" && <p className="mt-2 text-[10px] leading-4 text-amber-200">Efek Comic menggunakan posterisasi warna dan garis tepi secara lokal; ini bukan filter AI pengubah wajah.</p>}
           </div>
           <div className="mb-3">
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Dekorasi kamera</p>
