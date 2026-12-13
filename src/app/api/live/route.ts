@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
     );
     if (!roomId) {
       const result = await db.query(
-        `SELECT r.id, r.title, r.room_name, r.created_at,
+        `SELECT r.id, r.title, r.room_name, r.host_id, r.created_at,
                 COALESCE(p.full_name, u.name, 'BLIN9 Creator') AS host_name,
                 p.avatar_url AS host_avatar
          FROM blin9_live_rooms r
