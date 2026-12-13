@@ -272,7 +272,8 @@ async function processJob(job) {
         "-c:v", "libx264", "-threads", "1", "-preset", "ultrafast", "-crf", "25",
         "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", outputPath,
       ]);
-      await putVariant(media, outputPath, "auto-cut-mp4", "video/mp4", metadata);
+      const cutMetadata = await probe(outputPath);
+      await putVariant(media, outputPath, "auto-cut-mp4", "video/mp4", cutMetadata);
       return;
     }
 
