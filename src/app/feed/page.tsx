@@ -14,6 +14,7 @@ import { GlobalLanguageSwitcher } from "@/components/GlobalLanguageProvider";
 import Blin9Logo from "@/components/Blin9Logo";
 import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 
 type AccountType = "personal" | "company";
 
@@ -198,7 +199,7 @@ function FeedVideo({ src }: { src: string }) {
       loop
       playsInline
       preload="none"
-      className="max-h-[620px] w-full bg-black object-cover sm:rounded-xl"
+      className="blin9-feed-video w-full bg-black object-contain"
     />
   );
 }
@@ -821,6 +822,7 @@ export default function FeedPage() {
               + Create
             </button>
             <GlobalLanguageSwitcher placement="inline" />
+            <button type="button" onClick={() => void signOut({ callbackUrl: "/login" })} className="blin9-feed-logout" aria-label="Logout" title="Logout">Logout</button>
             <Link href="/account" className="blin9-feed-avatar grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200" aria-label="My profile">
               {profile?.avatar_url ? (
                 <Image src={profile.avatar_url} alt="" width={36} height={36} unoptimized className="h-full w-full object-cover" />
@@ -1196,14 +1198,14 @@ export default function FeedPage() {
 
                       {/* MEDIA ATTACHMENTS */}
                       {Array.isArray(post.media) && post.media.length > 0 && (
-                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        <div className="blin9-feed-media mt-4 grid gap-3 sm:grid-cols-2">
                           {post.media.map((media) => (
-                            <div key={media.id} className="overflow-hidden rounded-xl border border-white/10 bg-black/20">
+                            <div key={media.id} className="blin9-feed-media-item overflow-hidden rounded-xl border border-white/10 bg-black/20">
                               {media.type === "video" ? (
                                 <FeedVideo src={media.url} />
                               ) : (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src={media.url} alt="BLIN9 Feed attachment" loading="lazy" className="max-h-[420px] w-full object-contain" />
+                                <img src={media.url} alt="BLIN9 Feed attachment" loading="lazy" className="blin9-feed-image w-full object-contain" />
                               )}
                             </div>
                           ))}
@@ -1231,34 +1233,27 @@ export default function FeedPage() {
                     </div>
 
                     {/* POST ACTIONS */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] px-4 py-3 sm:px-5">
-                      <div className="flex flex-wrap items-center gap-1">
+                    <div className="blin9-feed-actions border-t border-white/[0.07] px-4 py-3 sm:px-5">
+                      <div className="blin9-feed-actions-primary">
                         <button type="button" onClick={() => void toggleLike(post)}
-                          className={`rounded-lg px-3 py-2 text-xs font-semibold transition hover:bg-white/5 ${post.viewer_liked ? "text-blue-300" : "text-slate-400"}`}>
-                          {post.viewer_liked ? "♥ Liked" : "♡ Like"} · {post.like_count || 0}
-                        </button>
-                        <button type="button" onClick={() => { setActivityOpen((v) => ({ ...v, [String(post.id)]: !v[String(post.id)] })); if (!commentsByPost[String(post.id)]) void loadComments(String(post.id)); }}
-                          className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 transition hover:bg-white/5 hover:text-blue-300">
-                          View activity
+                          className={`blin9-feed-action-button ${post.viewer_liked ? "is-liked" : ""}`}>
+                          <span aria-hidden="true">{post.viewer_liked ? "♥" : "♡"}</span><span>{post.viewer_liked ? "Liked" : "Like"}</span><small>{post.like_count || 0}</small>
                         </button>
                         <button type="button" onClick={() => void toggleComments(String(post.id))}
-                          className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-white/5 hover:text-cyan-300">
-                          ◌ Comment · {post.comment_count || 0}
+                          className="blin9-feed-action-button">
+                          <span aria-hidden="true">◌</span><span>Comment</span><small>{post.comment_count || 0}</small>
+                        </button>
+                        <button type="button" onClick={() => void sharePost(post)}
+                          className="blin9-feed-action-button">
+                          <span aria-hidden="true">↗</span><span>Share</span><small>{post.share_count || 0}</small>
                         </button>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => void sharePost(post)}
-                          className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-white/5 hover:text-blue-300">
-                          ↗ Share · {post.share_count || 0}
+                      <div className="blin9-feed-actions-secondary">
+                        <button type="button" onClick={() => { setActivityOpen((v) => ({ ...v, [String(post.id)]: !v[String(post.id)] })); if (!commentsByPost[String(post.id)]) void loadComments(String(post.id)); }}>
+                          View activity
                         </button>
-                        <button type="button" onClick={() => void shareToInbox(post)}
-                          className="rounded-lg px-3 py-2 text-xs font-semibold text-cyan-300 transition hover:bg-white/5">
-                          ✉ Send to inbox
-                        </button>
-                        <button type="button" onClick={() => setReportTarget(reportTarget === String(post.id) ? null : String(post.id))}
-                          className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 transition hover:bg-white/5 hover:text-rose-300">
-                          Report
-                        </button>
+                        <button type="button" onClick={() => void shareToInbox(post)}>✉ Send to inbox</button>
+                        <button type="button" onClick={() => setReportTarget(reportTarget === String(post.id) ? null : String(post.id))}>Report</button>
                       </div>
                     </div>
 
