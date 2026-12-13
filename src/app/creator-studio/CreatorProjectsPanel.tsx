@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type ProjectType = "short" | "long" | "multimedia" | "live";
-type ProjectMedia = { id: string; public_url?: string; original_filename: string; media_type: string; mime_type: string; size_bytes: number; role: string };
+type ProjectMedia = { id: string; public_url?: string; original_filename: string; media_type: string; mime_type: string; size_bytes: number; role: string };\ntype AudioTrack = { id: string; public_url: string; original_filename: string; mime_type: string; size_bytes: number };
 type Project = {
   id: string;
   title: string;
@@ -31,7 +31,7 @@ export default function CreatorProjectsPanel() {
   const captionRef = useRef<HTMLTextAreaElement>(null);
   const [publishVisibility, setPublishVisibility] = useState<"public" | "private">("public");
   const [format, setFormat] = useState<ProjectType>("multimedia");
-  const [projectMedia, setProjectMedia] = useState<ProjectMedia[]>([]);
+  const [projectMedia, setProjectMedia] = useState<ProjectMedia[]>([]);\n  const [audioTracks, setAudioTracks] = useState<AudioTrack[]>([]);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -57,6 +57,16 @@ export default function CreatorProjectsPanel() {
 
   useEffect(() => { void loadProjects(); }, [loadProjects]);
 
+  const loadAudioLibrary = useCallback(async () => {
+    try {
+      const response = await fetch("/api/creator/audio-library", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json();
+      if (response.ok) setAudioTracks(data.tracks || []);
+    } catch {
+      // Audio library availability must not block editing a project.
+    }
+  }, []);
+
   async function openProject(project: Project) {
     setActive(project);
     setTitle(project.title || "");
@@ -72,6 +82,7 @@ export default function CreatorProjectsPanel() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Media project gagal dimuat.");
       setProjectMedia(data.media || []);
+      await loadAudioLibrary();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Media project gagal dimuat.");
     }
@@ -168,6 +179,7 @@ export default function CreatorProjectsPanel() {
       const attachedData = await attached.json();
       if (!attached.ok) throw new Error(attachedData.error || "Media terunggah tetapi gagal ditautkan ke project.");
       setProjectMedia(attachedData.media || []);
+      if (file.type.startsWith("audio/")) await loadAudioLibrary();
       setNotice("Media tersimpan dan tertaut ke project.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload media gagal.");
@@ -214,7 +226,7 @@ export default function CreatorProjectsPanel() {
     }
   }
 
-  async function archiveProject() {
+  async function attachAudioTrack(trackId: string) {\n    if (!active) return;\n    setBusy(true);\n    setError("");\n    try {\n      const response = await fetch(`/api/creator/projects/${active.id}/media`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: trackId, role: "audio" }) });\n      const data = await response.json();\n      if (!response.ok) throw new Error(data.error || "Audio gagal ditambahkan.");\n      setProjectMedia(data.media || []);\n      setNotice("Audio ditambahkan dari My Audio Library.");\n    } catch (e) { setError(e instanceof Error ? e.message : "Audio gagal ditambahkan."); }\n    finally { setBusy(false); }\n  }\n\n  async function archiveProject() {
     if (!active) return;
     setBusy(true);
     try {
@@ -290,6 +302,13 @@ export default function CreatorProjectsPanel() {
                   </label>
                 </div>
                 {projectMedia.length > 0 ? <div className="mt-3 space-y-2">{projectMedia.map(asset => <div key={asset.id} className="rounded-lg bg-black/20 p-3"><div className="flex items-center justify-between gap-2"><div className="min-w-0"><p className="truncate text-xs font-semibold">{asset.original_filename}</p><p className="text-[10px] text-slate-500">{asset.media_type} · {Math.max(1, Math.round(asset.size_bytes / 1024))} KB</p></div><button type="button" onClick={async () => { const response = await fetch(`/api/creator/projects/${active.id}/media`, { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: asset.id, role: asset.role }) }); const data = await response.json(); if (response.ok) setProjectMedia(data.media || []); else setError(data.error || "Media gagal dilepas."); }} className="shrink-0 text-[10px] text-rose-200">Lepas</button></div>{asset.public_url && asset.media_type === "audio" && <audio src={asset.public_url} controls preload="metadata" className="mt-2 h-9 w-full" />}{asset.public_url && asset.media_type === "video" && <video src={asset.public_url} controls preload="metadata" className="mt-2 max-h-48 w-full rounded-lg bg-black" />}{asset.public_url && asset.media_type === "image" && <img src={asset.public_url} alt={asset.original_filename} loading="lazy" className="mt-2 max-h-40 max-w-full rounded-lg object-contain" />}</div>)}</div> : <p className="mt-3 text-[10px] text-slate-500">Belum ada media yang dilampirkan.</p>}
+              </div>
+              <div className="mt-4 rounded-xl border border-cyan-300/15 bg-cyan-300/[.035] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div><p className="text-xs font-bold text-cyan-100">My Audio Library</p><p className="mt-1 text-[10px] text-slate-500">Audio yang pernah kamu unggah. Gunakan hanya musik/suara yang hak penggunaannya kamu miliki.</p></div>
+                  <button type="button" onClick={() => void loadAudioLibrary()} className="text-[10px] text-cyan-200">Refresh</button>
+                </div>
+                {audioTracks.length === 0 ? <p className="mt-3 text-[10px] text-slate-500">Belum ada audio. Unggah file audio melalui Media Project untuk menambahkannya ke library.</p> : <div className="mt-3 space-y-2">{audioTracks.map(track => <div key={track.id} className="rounded-lg bg-black/20 p-2"><div className="flex items-center justify-between gap-2"><p className="min-w-0 truncate text-[10px] font-semibold">{track.original_filename}</p><button type="button" disabled={busy || projectMedia.some(item => item.id === track.id && item.role === "audio")} onClick={() => void attachAudioTrack(track.id)} className="shrink-0 rounded-md border border-cyan-300/20 px-2 py-1 text-[10px] text-cyan-100 disabled:opacity-40">{projectMedia.some(item => item.id === track.id && item.role === "audio") ? "Added" : "Add to project"}</button></div><audio src={track.public_url} controls preload="none" className="mt-2 h-8 w-full" /></div>)}</div>}
               </div>
               <label className="mb-2 mt-4 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Caption / deskripsi</label>
               <div className="mb-2 flex flex-wrap gap-2">
