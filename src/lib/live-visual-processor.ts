@@ -44,7 +44,7 @@ class LiveVisualTransformer implements VideoTrackTransformer<LiveVisualOptions> 
     await this.init(options);
   }
 
-  async destroy(_options: TrackTransformerDestroyOptions): Promise<void> {
+  async destroy(_options?: TrackTransformerDestroyOptions): Promise<void> {
     this.canvas = undefined;
     this.transformer = undefined;
   }
