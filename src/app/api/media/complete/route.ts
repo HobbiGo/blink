@@ -8,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
+const AUDIO_TYPES = new Set(["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/aac"]);
+const AUDIO_MAX_BYTES = 20 * 1024 * 1024;
 const DOCUMENT_TYPES = new Set(["application/pdf", "application/vnd.openxmlformats-officedocument.presentationml.presentation"]);
 const DOCUMENT_MAX_BYTES = 25 * 1024 * 1024;
 const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
@@ -64,9 +66,10 @@ export async function POST(request: NextRequest) {
 
     const isImage = IMAGE_TYPES.has(mimeType);
     const isVideo = VIDEO_TYPES.has(mimeType);
+    const isAudio = AUDIO_TYPES.has(mimeType);
     const isDocument = DOCUMENT_TYPES.has(mimeType) && category === "meet";
-    const maxBytes = isImage ? IMAGE_MAX_BYTES : isVideo ? VIDEO_MAX_BYTES : DOCUMENT_MAX_BYTES;
-    if ((!isImage && !isVideo && !isDocument) || sizeBytes > maxBytes) {
+    const maxBytes = isImage ? IMAGE_MAX_BYTES : isVideo ? VIDEO_MAX_BYTES : isAudio ? AUDIO_MAX_BYTES : DOCUMENT_MAX_BYTES;
+    if ((!isImage && !isVideo && !(category === "feed" && isAudio) && !isDocument) || sizeBytes > maxBytes) {
       return NextResponse.json({ error: "Media type or file size is not allowed." }, { status: 400 });
     }
 
@@ -102,7 +105,7 @@ export async function POST(request: NextRequest) {
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       ON CONFLICT (id) DO NOTHING
       RETURNING id, public_url, category, media_type, mime_type, size_bytes, created_at`,
-      [mediaId, userId, category, objectKey, mediaUrl, fileName, mimeType, isImage ? "image" : isVideo ? "video" : "document", sizeBytes]
+      [mediaId, userId, category, objectKey, mediaUrl, fileName, mimeType, isImage ? "image" : isVideo ? "video" : isAudio ? "audio" : "document", sizeBytes]
     );
 
     if (!result.rows[0]) {
