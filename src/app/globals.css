@@ -3201,3 +3201,22 @@ body:has(.blin9-feed-page) .blin9-language-control[data-placement="global"] { di
   /* Keep the first-screen header clear on narrow phones. */
   .blin9-feed-meet-link { display:none!important; }
 }
+
+
+/* BLIN9 — refined canonical logo mark: keep the play triangle fully inside the 9. */
+.blin9-wordmark-nine::after { content: none !important; }
+.blin9-wordmark-nine { position: relative; isolation: isolate; }
+.blin9-wordmark-play {
+  position: absolute;
+  z-index: 1;
+  top: .25em;
+  left: .39em;
+  width: .24em;
+  height: .24em;
+  background: #ed3345;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  filter: none;
+  pointer-events: none;
+}
+.auth-brand .blin9-wordmark,
+.blin9-welcome-logo { letter-spacing: -.06em; }
