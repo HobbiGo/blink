@@ -30,12 +30,14 @@ export async function POST(request: NextRequest) {
   }
   const image = form.get("image");
   const prompt = typeof form.get("prompt") === "string" ? String(form.get("prompt")).trim() : "";
+  const consent = form.get("consent") === "true";
   if (!(image instanceof File) || !ALLOWED_TYPES.has(image.type) || image.size <= 0 || image.size > MAX_BYTES) {
     return NextResponse.json({ error: "Pilih foto JPG, PNG, atau WebP maksimal 10 MB." }, { status: 400 });
   }
   if (!prompt || prompt.length > 500) {
     return NextResponse.json({ error: "Prompt AI Selfie harus berisi 1–500 karakter." }, { status: 400 });
   }
+  if (!consent) return NextResponse.json({ error: "Setujui pengiriman foto ke layanan AI sebelum memproses." }, { status: 400 });
 
   try {
     const quota = await db.query(
