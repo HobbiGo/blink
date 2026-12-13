@@ -95,6 +95,24 @@ export async function GET(request: NextRequest) {
                   ) THEN '/api/media/' || ma.id || '?variant=thumbnail'
                   ELSE NULL
                 END,
+                'transcriptUrl', CASE
+                  WHEN EXISTS (
+                    SELECT 1 FROM media_asset_variants transcript
+                    WHERE transcript.media_id = ma.id
+                      AND transcript.variant_key = 'captions-vtt'
+                      AND transcript.status = 'ready'
+                  ) THEN '/api/media/' || ma.id || '?variant=captions-vtt'
+                  ELSE NULL
+                END,
+                'audioPlaybackUrl', CASE
+                  WHEN ma.media_type = 'audio' AND EXISTS (
+                    SELECT 1 FROM media_asset_variants audio_variant
+                    WHERE audio_variant.media_id = ma.id
+                      AND audio_variant.variant_key = 'audio-mp3'
+                      AND audio_variant.status = 'ready'
+                  ) THEN '/api/media/' || ma.id || '?variant=audio-mp3'
+                  ELSE ma.public_url
+                END,
                 'type', ma.media_type,
                 'mimeType', ma.mime_type,
                 'sizeBytes', ma.size_bytes
