@@ -921,7 +921,7 @@ export default function FeedPage() {
           <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#0c1422] p-2">
             <span className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Explore</span>
             <Link href="/feed" className="rounded-full bg-blue-500/15 px-3 py-2 text-xs font-semibold text-blue-200">For You</Link>
-            <Link href="/following" className="rounded-full px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/5">Following</Link>
+            <Link href="/following-feed" className="rounded-full px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/5">Following</Link>
             <button type="button" onClick={() => setLiveView("following")} className={`rounded-full px-3 py-2 text-xs font-semibold ${liveView === "following" ? "bg-rose-500/15 text-rose-200" : "text-slate-300 hover:bg-white/5"}`}>Following Live</button>
             <Link href="/clips" className="rounded-full px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/5">Clips</Link>
           </div>
