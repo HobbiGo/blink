@@ -80,6 +80,12 @@ export async function GET(request: NextRequest) {
                 'url', ma.public_url,
                 'playbackUrl', CASE
                   WHEN ma.media_type = 'video' AND EXISTS (
+                    SELECT 1 FROM media_asset_variants auto_cut
+                    WHERE auto_cut.media_id = ma.id
+                      AND auto_cut.variant_key = 'auto-cut-mp4'
+                      AND auto_cut.status = 'ready'
+                  ) THEN '/api/media/' || ma.id || '?variant=auto-cut-mp4'
+                  WHEN ma.media_type = 'video' AND EXISTS (
                     SELECT 1 FROM media_asset_variants playback
                     WHERE playback.media_id = ma.id
                       AND playback.variant_key = 'playback-mp4'
