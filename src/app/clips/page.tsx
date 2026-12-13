@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 type ClipPost = {
-  id: string | number; content: string; title: string | null; author_name: string | null;
+  id: string | number; content: string; title: string | null; author_name: string | null; visibility?: "public" | "private";
   author_avatar_url?: string | null; media: Array<{ id: string; type: "image" | "video"; url: string }>;
   like_count: number; comment_count: number; share_count: number;
 };
@@ -20,7 +20,7 @@ export default function ClipsPage() {
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.error || "Clips tidak dapat dimuat.");
         const posts: ClipPost[] = Array.isArray(data.posts) ? data.posts : [];
-        return posts.filter(post => Array.isArray(post.media) && post.media.some(media => media.type === "video"));
+        return posts.filter(post => post.visibility !== "private" && Array.isArray(post.media) && post.media.some(media => media.type === "video"));
       })
       .then(items => { if (active) setClips(items); })
       .catch(err => { if (active) setError(err instanceof Error ? err.message : "Clips tidak dapat dimuat."); })
