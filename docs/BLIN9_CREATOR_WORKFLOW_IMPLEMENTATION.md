@@ -13,10 +13,10 @@ Target: `feature/blin9-social-only-preview-20261213` and Neon Preview only.
 - Creator Workspace supports public/private project publishing into Feed. The publish API checks project ownership, media ownership, attachment count, and project state in one transaction. Private scripts/production notes are not copied into the public caption.
 - Media completion queues audio normalization for audio assets.
 - When `OPENAI_API_KEY` is configured on the app, audio/video completion also queues speech-to-text. The worker extracts a low-bitrate mono audio track, requests timestamped segments, stores a WebVTT variant in private R2, and Feed exposes the subtitle track when ready.
-- Feed audio players use the normalized MP3 variant when available and fall back to the original upload until processing completes.
+- Feed audio players use the normalized MP3 variant when available and fall back to the original upload until processing completes.\n- Added user-triggered Auto Cut: the project endpoint queues a silence-detection job, the worker removes detected silent intervals, and Feed prefers the resulting `auto-cut-mp4` variant when it is ready. The original upload remains unchanged.\n- Added AI Selfie image editing behind the server-side OpenAI image API, with a 3-request daily per-user quota and prompts that preserve identity and physical proportions. The edited result is returned for preview/download; it is not silently uploaded to storage.
 - Media delivery now returns 404 for a requested variant that is not ready instead of silently serving the original file under the wrong variant URL.
 - Worker shutdown stops claiming new jobs and waits for the current job before closing its database and R2 clients.
-- Preview migrations `20261213_media_audio_captions.sql`, `20261213_media_probe_metadata.sql`, and `20261213_feed_media_layout.sql` were applied to Neon Preview branch `br-twilight-tree-bi356mp6`.
+- Preview migrations `20261213_media_audio_captions.sql`, `20261213_media_probe_metadata.sql`, `20261213_feed_media_layout.sql`, `20261213_creator_ai_image_quota.sql`, `20261213_media_auto_cut.sql`, and `20261213_media_audio_metadata.sql` were applied to Neon Preview branch `br-twilight-tree-bi356mp6`.
 - Render Blueprint declares `OPENAI_API_KEY` as a manual secret for the Preview worker. Do not paste the key into chat.
 
 ## Configuration gates
@@ -29,8 +29,8 @@ Target: `feature/blin9-social-only-preview-20261213` and Neon Preview only.
 ## Still not implemented in this batch
 
 - Full multi-track timeline editor with actual rendered trims, transitions, and export. Current Creator Workspace supports media ordering, but it does not yet render a final edited video.
-- Auto Cut / silence-based clip editing.
-- AI Selfie / generative photo retouching (requires a selected image provider and server-side credentials).
+- Advanced Auto Cut controls (manual silence threshold, previewing/removing individual detected segments) are not yet implemented; current Auto Cut uses a conservative fixed silence threshold.
+- Persistent AI Selfie output saved directly into R2/Creator Projects is not yet implemented; generated results can currently be previewed and downloaded.
 - A curated music catalogue with verified commercial-use licensing. User-owned audio uploads and normalized playback are supported; no copyrighted catalogue is bundled.
 - Adaptive HLS/DASH streaming and multiple bitrate renditions. Current video processing remains one bounded MP4 variant for the 512 MB Free worker.
 - Final multi-device, concurrency, and end-to-end testing. Per request, testing is deferred until the related feature work is complete.
