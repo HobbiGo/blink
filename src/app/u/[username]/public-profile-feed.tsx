@@ -27,6 +27,16 @@ export default function PublicProfileFeed({ userId, username, isOwner }: Props) 
         if (!active) return;
         setPosts(items);
         setFollowing(Boolean(items.find(post => post.viewer_follows)?.viewer_follows));
+        fetch("/api/follow", { credentials: "same-origin", cache: "no-store" })
+          .then(response => response.ok ? response.json() : null)
+          .then(data => {
+            if (active && Array.isArray(data?.following)) {
+              setFollowing(data.following.some((item: { target_type?: string; target_user_id?: number }) =>
+                item.target_type === "personal" && Number(item.target_user_id) === userId
+              ));
+            }
+          })
+          .catch(() => undefined);
       })
       .catch(err => { if (active) setError(err instanceof Error ? err.message : "Post creator tidak dapat dimuat."); })
       .finally(() => { if (active) setLoading(false); });
