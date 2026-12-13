@@ -1,24 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { LiveKitRoom, VideoConference, RoomAudioRenderer } from "@livekit/components-react";
+import { VideoPresets } from "livekit-client";
 import "@livekit/components-styles";
 import Link from "next/link";
 
-type LiveRoom = {
-  id: string;
-  title: string;
-  room_name?: string;
-  host_name: string;
-  host_avatar?: string | null;
-  created_at?: string;
-};
+type LiveRoom = { id: string; title: string; room_name?: string; host_name: string; host_avatar?: string | null; created_at?: string };
+type Session = { room: { id: string; title: string; host_name?: string }; serverUrl: string; token: string };
+type ChatMessage = { id: string; message: string; sender_name: string; created_at: string };
+type LiveStats = { likes: number; loves: number; gift_count: number; gift_points: number; creator_points: number; platform_points: number };
+type LiveSnapshot = { chat: ChatMessage[]; stats: LiveStats; gifts: { id: string; gift_label: string; points: number; creator_points: number; sender_name: string }[]; viewerCount: number; viewers: string[] };
 
-type Session = {
-  room: { id: string; title: string; host_name?: string };
-  serverUrl: string;
-  token: string;
-};
+const emptyStats: LiveStats = { likes: 0, loves: 0, gift_count: 0, gift_points: 0, creator_points: 0, platform_points: 0 };
 
 export default function LivePage() {
   const [rooms, setRooms] = useState<LiveRoom[]>([]);
@@ -28,7 +22,11 @@ export default function LivePage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
+  const [snapshot, setSnapshot] = useState<LiveSnapshot>({ chat: [], stats: emptyStats, gifts: [], viewerCount: 0, viewers: [] });
+  const [chatDraft, setChatDraft] = useState("");
+  const [flash, setFlash] = useState("");
   const autoJoinAttempted = useRef(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
   const loadRooms = useCallback(async () => {
     try {
@@ -39,8 +37,17 @@ export default function LivePage() {
       setNotice("");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Tidak dapat memuat Live.");
-    } finally {
-      setLoading(false);
+    } finally { setLoading(false); }
+  }, []);
+
+  const loadSnapshot = useCallback(async (roomId: string) => {
+    try {
+      const response = await fetch(`/api/live?id=${encodeURIComponent(roomId)}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Siaran sudah berakhir.");
+      setSnapshot(data);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Tidak dapat memuat aktivitas Live.");
     }
   }, []);
 
@@ -50,31 +57,33 @@ export default function LivePage() {
     return () => window.clearInterval(timer);
   }, [loadRooms]);
 
+  useEffect(() => {
+    if (!session) return;
+    void loadSnapshot(session.room.id);
+    const timer = window.setInterval(() => void loadSnapshot(session.room.id), 5000);
+    return () => window.clearInterval(timer);
+  }, [session, loadSnapshot]);
+
+  useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [snapshot.chat]);
+
   async function perform(action: "start" | "join" | "end", id?: string) {
-    setBusy(true);
-    setNotice("");
+    setBusy(true); setNotice("");
     try {
       const response = await fetch("/api/live", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
+        method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
         body: JSON.stringify({ action, id, title }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Live tidak dapat diproses.");
       if (action === "end") {
-        setSession(null);
-        setIsHost(false);
+        setSession(null); setIsHost(false); setSnapshot({ chat: [], stats: emptyStats, gifts: [], viewerCount: 0, viewers: [] });
         await loadRooms();
       } else {
-        setSession(data);
-        setIsHost(action === "start");
+        setSnapshot({ chat: [], stats: emptyStats, gifts: [], viewerCount: 0, viewers: [] });
+        setSession(data); setIsHost(action === "start");
       }
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Live tidak dapat diproses.");
-    } finally {
-      setBusy(false);
-    }
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Live tidak dapat diproses."); }
+    finally { setBusy(false); }
   }
 
   useEffect(() => {
@@ -85,61 +94,101 @@ export default function LivePage() {
     void perform("join", roomId);
   }, []);
 
+  async function postActivity(payload: { action: "chat" | "reaction" | "gift"; message?: string; reaction?: string; gift?: string }) {
+    if (!session) return;
+    const response = await fetch("/api/live", {
+      method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+      body: JSON.stringify({ id: session.room.id, ...payload }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Aktivitas tidak dapat dikirim.");
+    await loadSnapshot(session.room.id);
+    if (payload.action === "gift") setFlash(`Gift ${data.gift} terkirim · ${data.points} poin virtual`);
+    else if (payload.action === "reaction") setFlash(payload.reaction === "love" ? "Love terkirim!" : "Like terkirim!");
+  }
+
+  async function sendChat(event: FormEvent) {
+    event.preventDefault();
+    const message = chatDraft.trim();
+    if (!message) return;
+    try { await postActivity({ action: "chat", message }); setChatDraft(""); }
+    catch (error) { setNotice(error instanceof Error ? error.message : "Pesan gagal dikirim."); }
+  }
+
   async function activateHostBroadcast(roomId: string) {
     try {
       const response = await fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "activate", id: roomId }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Tidak dapat mengaktifkan siaran.");
-      setNotice("Siaran Anda sekarang tampil di Feed dan daftar Live.");
+      setNotice("Siaran aktif dan sudah tampil di Feed serta daftar Live.");
       await loadRooms();
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Tidak dapat mengaktifkan siaran.");
-    }
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Tidak dapat mengaktifkan siaran."); }
   }
 
   if (session) {
     return (
       <main className="min-h-screen bg-[#070b14] px-3 py-4 text-white sm:px-6">
-        <div className="mx-auto max-w-[1500px]">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-300">BLIN9 • LIVE NOW</p>
-              <h1 className="mt-1 text-xl font-bold sm:text-2xl">{session.room.title}</h1>
-            </div>
-            <button disabled={busy} onClick={() => isHost ? void perform("end", session.room.id) : setSession(null)} className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">
-              {isHost ? "Akhiri siaran" : "Keluar dari Live"}
-            </button>
+        <div className="mx-auto max-w-[1600px]">
+          <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-300">BLIN9 • CREATOR LIVE STUDIO</p><h1 className="mt-1 text-xl font-bold sm:text-2xl">{session.room.title}</h1></div>
+            <button disabled={busy} onClick={() => isHost ? void perform("end", session.room.id) : setSession(null)} className="rounded-xl border border-rose-300/25 bg-rose-500/10 px-4 py-2.5 text-sm font-semibold text-rose-100 disabled:opacity-50">{isHost ? "Akhiri siaran" : "Keluar dari Live"}</button>
+          </header>
+          {notice && <div role="status" className="mb-3 rounded-xl border border-amber-300/25 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">{notice}</div>}
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422]">
+              <LiveKitRoom
+                video={isHost} audio={isHost} token={session.token} serverUrl={session.serverUrl} connect
+                options={{
+                  adaptiveStream: true, dynacast: true,
+                  videoCaptureDefaults: { resolution: VideoPresets.h1080.resolution },
+                  publishDefaults: { videoEncoding: VideoPresets.h1080.encoding, simulcast: true },
+                }}
+                onConnected={() => { if (isHost) void activateHostBroadcast(session.room.id); }}
+                onDisconnected={() => {
+                  if (isHost) void fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "end", id: session.room.id }) });
+                  setSession(null); setIsHost(false); void loadRooms();
+                }}
+                data-lk-theme="default" style={{ height: "min(72vh, 820px)", minHeight: "380px" }}
+              >
+                <VideoConference />
+                <RoomAudioRenderer />
+              </LiveKitRoom>
+              <div className="grid grid-cols-2 gap-2 border-t border-white/10 bg-[#0a1321] p-3 sm:grid-cols-4">
+                <Stat label="Viewer" value={snapshot.viewerCount} />
+                <Stat label="Like" value={snapshot.stats.likes} />
+                <Stat label="Love" value={snapshot.stats.loves} />
+                <Stat label="Gift" value={snapshot.stats.gift_count} />
+              </div>
+              <div className="border-t border-white/10 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-bold">Creator Live Insights</h2><span className="text-[10px] text-slate-500">Pembaruan otomatis tiap 5 detik</span></div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl bg-white/[0.04] p-3"><p className="text-[10px] text-slate-400">Gift points</p><p className="mt-1 text-lg font-bold">{snapshot.stats.gift_points || 0}</p></div>
+                  <div className="rounded-xl bg-white/[0.04] p-3"><p className="text-[10px] text-slate-400">Creator share · 70%</p><p className="mt-1 text-lg font-bold">{snapshot.stats.creator_points || 0}</p></div>
+                  <div className="rounded-xl bg-white/[0.04] p-3"><p className="text-[10px] text-slate-400">Platform share · 30%</p><p className="mt-1 text-lg font-bold">{snapshot.stats.platform_points || 0}</p></div>
+                </div>
+                {isHost && <div className="mt-3 rounded-xl border border-white/10 p-3"><p className="mb-2 text-xs font-bold text-slate-300">Viewer yang sedang menonton</p><p className="text-xs text-slate-400">{snapshot.viewers.length ? snapshot.viewers.join(" · ") : "Belum ada viewer lain."}</p></div>}
+                <p className="mt-3 text-[10px] leading-5 text-slate-500">Target video Full HD 1920×1080 hingga 30 FPS. Kualitas aktual menyesuaikan kamera, browser, dan jaringan. Presentasi file dapat dilakukan melalui tombol Share Screen di kontrol LiveKit, lalu pilih jendela atau tab presentasi.</p>
+              </div>
+            </section>
+
+            <aside className="flex min-h-[520px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422]">
+              <div className="border-b border-white/10 p-4"><h2 className="font-bold">Live Chat BLIN9</h2><p className="mt-1 text-[10px] text-slate-500">Chat tersimpan selama siaran berlangsung</p></div>
+              <div className="min-h-48 flex-1 space-y-3 overflow-y-auto p-3">
+                {snapshot.chat.length ? snapshot.chat.map((item) => <div key={item.id} className="rounded-xl bg-white/[0.04] px-3 py-2"><p className="text-[10px] font-bold text-blue-200">{item.sender_name}</p><p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-slate-200">{item.message}</p></div>) : <p className="py-8 text-center text-xs text-slate-500">Belum ada pesan. Mulai percakapan.</p>}
+                <div ref={chatEndRef} />
+              </div>
+              <form onSubmit={sendChat} className="border-t border-white/10 p-3"><div className="flex gap-2"><input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={500} placeholder="Tulis pesan..." className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-xs outline-none focus:border-blue-400" /><button type="submit" disabled={!chatDraft.trim()} className="rounded-xl bg-blue-600 px-3 text-xs font-bold disabled:opacity-40">Kirim</button></div></form>
+              <div className="border-t border-white/10 p-3">
+                <p className="mb-2 text-xs font-bold">Interaksi penonton</p>
+                <div className="grid grid-cols-2 gap-2"><button onClick={() => void postActivity({ action: "reaction", reaction: "like" }).catch((e) => setNotice(e.message))} className="rounded-xl border border-white/10 py-2 text-xs">👍 Like</button><button onClick={() => void postActivity({ action: "reaction", reaction: "love" }).catch((e) => setNotice(e.message))} className="rounded-xl border border-white/10 py-2 text-xs">❤️ Love</button></div>
+                <p className="mb-2 mt-3 text-[10px] font-bold uppercase tracking-wide text-slate-500">Gift virtual · tanpa nilai uang</p>
+                <div className="grid grid-cols-3 gap-2">{[{ code: "rose", label: "🌹 Rose", points: 10 }, { code: "star", label: "⭐ Star", points: 50 }, { code: "crown", label: "👑 Crown", points: 100 }].map((gift) => <button key={gift.code} onClick={() => void postActivity({ action: "gift", gift: gift.code }).catch((e) => setNotice(e.message))} className="rounded-xl border border-blue-300/15 bg-blue-500/5 px-1 py-2 text-[10px] font-semibold">{gift.label}<span className="mt-1 block text-slate-400">{gift.points} pts</span></button>)}</div>
+                {flash && <p role="status" className="mt-2 text-center text-[10px] text-emerald-300">{flash}</p>}
+                <p className="mt-2 text-[9px] leading-4 text-slate-600">Poin hanya skor interaksi virtual, bukan saldo, pembayaran, atau uang yang dapat dicairkan.</p>
+              </div>
+              <div className="border-t border-white/10 p-3"><h3 className="mb-2 text-xs font-bold">Gift terbaru</h3>{snapshot.gifts.length ? snapshot.gifts.slice(0, 5).map((gift) => <p key={gift.id} className="py-1 text-[10px] text-slate-400">{gift.sender_name} mengirim {gift.gift_label} · {gift.points} pts</p>) : <p className="text-[10px] text-slate-600">Belum ada gift.</p>}</div>
+            </aside>
           </div>
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422]">
-            <LiveKitRoom
-              video={isHost}
-              audio={isHost}
-              token={session.token}
-              serverUrl={session.serverUrl}
-              connect
-              options={{ adaptiveStream: true, dynacast: true }}
-              onConnected={() => { if (isHost) void activateHostBroadcast(session.room.id); }}
-              onDisconnected={() => {
-                if (isHost) {
-                  void fetch("/api/live", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    credentials: "same-origin",
-                    body: JSON.stringify({ action: "end", id: session.room.id }),
-                  });
-                }
-                setSession(null);
-                setIsHost(false);
-                void loadRooms();
-              }}
-              data-lk-theme="default"
-              style={{ height: "min(78vh, 860px)", minHeight: "420px" }}
-            >
-              <VideoConference />
-              <RoomAudioRenderer />
-            </LiveKitRoom>
-          </div>
-          <p className="mt-3 text-xs text-slate-400">{isHost ? "Kamera dan mikrofon host aktif sesuai izin perangkat." : "Anda bergabung sebagai penonton. Video dan audio diterima melalui LiveKit."}</p>
         </div>
       </main>
     );
@@ -148,64 +197,19 @@ export default function LivePage() {
   return (
     <main className="min-h-screen bg-[#070b14] px-3 pb-12 pt-5 text-white sm:px-6 sm:pt-8">
       <div className="mx-auto max-w-[1500px]">
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <Link href="/feed" className="text-xs font-semibold text-blue-300 hover:text-white">← Kembali ke Feed</Link>
-            <p className="mt-3 text-xs font-bold uppercase tracking-[0.24em] text-blue-300">BLIN9 • CREATOR LIVE</p>
-            <h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">Live sekarang</h1>
-            <p className="mt-2 max-w-xl text-sm text-slate-400">Temukan siaran kreator atau mulai siaran langsung dengan komunitas.</p>
-          </div>
-          <button onClick={() => void loadRooms()} className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold">Refresh</button>
-        </header>
-
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-3"><div><Link href="/feed" className="text-xs font-semibold text-blue-300 hover:text-white">← Kembali ke Feed</Link><p className="mt-3 text-xs font-bold uppercase tracking-[0.24em] text-blue-300">BLIN9 • CREATOR LIVE STUDIO</p><h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">Live sekarang</h1><p className="mt-2 max-w-xl text-sm text-slate-400">Mulai siaran Full HD, berinteraksi, dan lihat insight penonton secara langsung.</p></div><button onClick={() => void loadRooms()} className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold">Refresh</button></header>
         <section className="mb-8 rounded-2xl border border-blue-300/20 bg-gradient-to-br from-[#112542] to-[#0c1422] p-4 sm:p-6">
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-200">Judul siaran</span>
-              <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder="Contoh: Ngobrol bareng komunitas" className="min-h-12 w-full rounded-xl border border-white/15 bg-black/25 px-4 text-sm outline-none focus:border-blue-400" />
-            </label>
-            <button disabled={busy || !title.trim()} onClick={() => void perform("start")} className="min-h-12 rounded-xl bg-blue-600 px-6 text-sm font-bold shadow-lg shadow-blue-950/40 transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50">
-              {busy ? "Menyiapkan..." : "＋ Mulai Live"}
-            </button>
-          </div>
-          <p className="mt-3 text-xs text-slate-400">Siaran hanya dimulai setelah host memberi izin kamera dan mikrofon.</p>
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"><label className="block"><span className="mb-2 block text-sm font-semibold text-slate-200">Judul siaran</span><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder="Contoh: Ngobrol bareng komunitas" className="min-h-12 w-full rounded-xl border border-white/15 bg-black/25 px-4 text-sm outline-none focus:border-blue-400" /></label><button disabled={busy || !title.trim()} onClick={() => void perform("start")} className="min-h-12 rounded-xl bg-blue-600 px-6 text-sm font-bold shadow-lg shadow-blue-950/40 transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Menyiapkan..." : "＋ Mulai Live"}</button></div>
+          <p className="mt-3 text-xs text-slate-400">Kamera, mikrofon, chat, dan screen share tersedia setelah siaran terhubung.</p>
         </section>
-
         {notice && <div role="status" className="mb-5 rounded-xl border border-amber-300/25 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">{notice}</div>}
-
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold">Siaran yang sedang berlangsung</h2>
-          <span className="text-xs text-slate-400">{rooms.length} Live</span>
-        </div>
-
-        {loading ? (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center text-sm text-slate-400">Memuat daftar Live…</div>
-        ) : rooms.length ? (
-          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 sm:gap-4">
-            {rooms.map((room) => (
-              <article key={room.id} className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#101b2c] shadow-lg shadow-black/20">
-                <div className="relative flex aspect-video items-center justify-center bg-gradient-to-br from-[#18345a] to-[#080e19]">
-                  <span className="rounded-full border border-red-300/30 bg-red-500/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-red-200">● Live</span>
-                </div>
-                <div className="p-3">
-                  <h3 className="line-clamp-2 min-h-10 text-sm font-bold leading-5">{room.title}</h3>
-                  <div className="mt-2 flex items-center gap-2">
-                    {room.host_avatar ? <img src={room.host_avatar} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="grid h-7 w-7 place-items-center rounded-full bg-blue-500/20 text-xs font-bold text-blue-100">{room.host_name?.slice(0, 1).toUpperCase() || "B"}</span>}
-                    <span className="min-w-0 truncate text-xs text-slate-300">{room.host_name}</span>
-                  </div>
-                  <button disabled={busy} onClick={() => void perform("join", room.id)} className="mt-3 min-h-10 w-full rounded-lg border border-blue-300/25 bg-blue-500/10 text-xs font-bold text-blue-100 hover:bg-blue-500/20 disabled:opacity-50">Tonton Live</button>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.025] px-5 py-14 text-center">
-            <div className="text-3xl">◉</div>
-            <h3 className="mt-3 font-bold">Belum ada siaran aktif</h3>
-            <p className="mt-1 text-sm text-slate-400">Saat kreator mulai Live, siarannya akan tampil di sini.</p>
-          </div>
-        )}
+        <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">Siaran yang sedang berlangsung</h2><span className="text-xs text-slate-400">{rooms.length} Live</span></div>
+        {loading ? <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center text-sm text-slate-400">Memuat daftar Live…</div> : rooms.length ? <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 sm:gap-4">{rooms.map((room) => <article key={room.id} className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#101b2c] shadow-lg shadow-black/20"><div className="relative flex aspect-video items-center justify-center bg-gradient-to-br from-[#18345a] to-[#080e19]"><span className="rounded-full border border-red-300/30 bg-red-500/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-red-200">● Live</span></div><div className="p-3"><h3 className="line-clamp-2 min-h-10 text-sm font-bold leading-5">{room.title}</h3><div className="mt-2 flex items-center gap-2">{room.host_avatar ? <img src={room.host_avatar} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="grid h-7 w-7 place-items-center rounded-full bg-blue-500/20 text-xs font-bold text-blue-100">{room.host_name?.slice(0, 1).toUpperCase() || "B"}</span>}<span className="min-w-0 truncate text-xs text-slate-300">{room.host_name}</span></div><button disabled={busy} onClick={() => void perform("join", room.id)} className="mt-3 min-h-10 w-full rounded-lg border border-blue-300/25 bg-blue-500/10 text-xs font-bold text-blue-100 hover:bg-blue-500/20 disabled:opacity-50">Tonton Live</button></div></article>)}</div> : <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.025] px-5 py-14 text-center"><div className="text-3xl">◉</div><h3 className="mt-3 font-bold">Belum ada siaran aktif</h3><p className="mt-1 text-sm text-slate-400">Saat kreator mulai Live, siarannya akan tampil di sini.</p></div>}
       </div>
     </main>
   );
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return <div className="rounded-xl bg-white/[0.04] px-3 py-2"><p className="text-[10px] text-slate-500">{label}</p><p className="mt-1 text-lg font-bold tabular-nums">{value || 0}</p></div>;
 }
