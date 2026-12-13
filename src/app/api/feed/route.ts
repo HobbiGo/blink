@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     const query = (request.nextUrl.searchParams.get("q") || "").trim().slice(0, 100);
     const followingOnly = request.nextUrl.searchParams.get("following") === "1";
     const rawAuthorId = request.nextUrl.searchParams.get("authorId");
-    const authorId = rawAuthorId && /^\\d+$/.test(rawAuthorId) ? Number(rawAuthorId) : null;
+        const authorId = rawAuthorId && /^\d+$/.test(rawAuthorId) ? Number(rawAuthorId) : null;
     const requestedLimit = Number(request.nextUrl.searchParams.get("limit") || (authorId ? 20 : 30));
     const limit = Number.isInteger(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 50) : 30;
     const requestedOffset = Number(request.nextUrl.searchParams.get("offset") || 0);
