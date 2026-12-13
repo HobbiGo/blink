@@ -236,7 +236,21 @@ export default function CreatorProjectsPanel() {
     }
   }
 
-  async function attachAudioTrack(trackId: string) {\n    if (!active) return;\n    setBusy(true);\n    setError("");\n    try {\n      const response = await fetch(`/api/creator/projects/${active.id}/media`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: trackId, role: "audio" }) });\n      const data = await response.json();\n      if (!response.ok) throw new Error(data.error || "Audio gagal ditambahkan.");\n      setProjectMedia(data.media || []);\n      setNotice("Audio ditambahkan dari My Audio Library.");\n    } catch (e) { setError(e instanceof Error ? e.message : "Audio gagal ditambahkan."); }\n    finally { setBusy(false); }\n  }\n\n  async function moveProjectMedia(mediaId: string, direction: -1 | 1) {
+  async function attachAudioTrack(trackId: string) {
+    if (!active) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/creator/projects/${active.id}/media`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: trackId, role: "audio" }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Audio gagal ditambahkan.");
+      setProjectMedia(data.media || []);
+      setNotice("Audio ditambahkan dari My Audio Library.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Audio gagal ditambahkan."); }
+    finally { setBusy(false); }
+  }
+
+  async function moveProjectMedia(mediaId: string, direction: -1 | 1) {
     if (!active || busy) return;
     const sourceItems = projectMedia.filter(item => item.role === "source");
     const index = sourceItems.findIndex(item => item.id === mediaId);
