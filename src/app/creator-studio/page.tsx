@@ -27,6 +27,8 @@ export default function CreatorStudioPage() {
   const [rotation, setRotation] = useState<0 | 90 | 180 | 270>(0);
   const [zoom, setZoom] = useState(1);
   const [flipHorizontal, setFlipHorizontal] = useState(false);
+  const [aiSelfiePrompt, setAiSelfiePrompt] = useState("Latar studio kreatif dengan pencahayaan lembut dan nuansa editorial.");
+  const [aiSelfieBusy, setAiSelfieBusy] = useState(false);
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiResult, setAiResult] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
@@ -79,6 +81,25 @@ export default function CreatorStudioPage() {
     } catch (error) {
       setAiError(error instanceof Error ? error.message : "AI Creator sedang tidak tersedia.");
     } finally { setAiBusy(false); }
+  }
+
+  async function generateAiSelfie() {
+    if (!file) { setAiError("Pilih foto terlebih dahulu."); return; }
+    setAiSelfieBusy(true);
+    setAiError("");
+    try {
+      const form = new FormData();
+      form.append("image", file, file.name);
+      form.append("prompt", aiSelfiePrompt);
+      const response = await fetch("/api/creator/ai-selfie", { method: "POST", credentials: "same-origin", body: form });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "AI Selfie belum dapat digunakan.");
+      setPreview(data.imageDataUrl);
+    } catch (error) {
+      setAiError(error instanceof Error ? error.message : "AI Selfie sedang tidak tersedia.");
+    } finally {
+      setAiSelfieBusy(false);
+    }
   }
 
   function downloadEdited() {
@@ -177,7 +198,7 @@ export default function CreatorStudioPage() {
           <label className="inline-flex cursor-pointer items-center rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs font-semibold hover:bg-white/10">Pilih foto<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e => { const selected = e.target.files?.[0]; if (selected && selected.size <= 10 * 1024 * 1024) { setFile(selected); setAiError(""); } else if (selected) setAiError("Ukuran foto maksimal 10 MB."); e.target.value = ""; }} /></label>
           {preview && <div className="mt-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_220px]">
             <div className="overflow-hidden rounded-2xl bg-black/40"><img ref={imageRef} src={preview} alt="Photo preview" className="max-h-[480px] w-full object-contain" style={{ filter: preset, transform: `rotate(${rotation}deg) scaleX(${flipHorizontal ? -1 : 1}) scale(${zoom})` }} /></div>
-            <div><p className="mb-3 text-xs font-bold text-slate-300">Pilih filter</p><div className="grid grid-cols-2 gap-2">{presets.map(item => <button key={item.name} type="button" onClick={() => setPreset(item.value)} className={`rounded-xl border px-3 py-3 text-xs ${preset === item.value ? "border-cyan-300/50 bg-cyan-400/10 text-cyan-100" : "border-white/10 text-slate-300"}`}>{item.name}</button>)}</div><p className="mb-2 mt-4 text-xs font-bold text-slate-300">Transformasi foto</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setRotation(value => ((value + 90) % 360) as 0 | 90 | 180 | 270)} className="rounded-xl border border-white/10 px-3 py-2 text-xs">↻ Putar 90°</button><button type="button" onClick={() => setFlipHorizontal(value => !value)} className={`rounded-xl border px-3 py-2 text-xs ${flipHorizontal ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10"}`}>⇋ Cermin</button></div><label className="mt-4 block text-xs font-bold text-slate-300">Zoom / crop <span className="float-right font-normal text-slate-400">{Math.round(zoom * 100)}%</span><input type="range" min="1" max="2" step="0.05" value={zoom} onChange={e => setZoom(Number(e.target.value))} className="mt-2 w-full accent-cyan-400" /></label><button type="button" onClick={() => { setPreset("none"); setRotation(0); setZoom(1); setFlipHorizontal(false); }} className="mt-3 w-full rounded-xl border border-white/10 px-4 py-2 text-xs text-slate-300">Reset edit</button><button type="button" onClick={downloadEdited} className="mt-3 w-full rounded-xl bg-blue-600 px-4 py-3 text-xs font-bold">Download hasil edit</button><button type="button" onClick={() => { setFile(null); setPreset("none"); setRotation(0); setZoom(1); setFlipHorizontal(false); }} className="mt-2 w-full rounded-xl border border-white/10 px-4 py-3 text-xs text-slate-300">Hapus foto</button></div>
+            <div><p className="mb-3 text-xs font-bold text-slate-300">AI Selfie · gaya kreatif</p><textarea value={aiSelfiePrompt} onChange={e => setAiSelfiePrompt(e.target.value)} maxLength={500} rows={3} placeholder="Contoh: ilustrasi cat air dengan latar taman..." className="mb-2 w-full rounded-xl border border-white/10 bg-[#07111f] p-3 text-xs text-white outline-none focus:border-cyan-400/50" /><button type="button" onClick={() => void generateAiSelfie()} disabled={!file || aiSelfieBusy || !aiSelfiePrompt.trim()} className="mb-4 w-full rounded-xl bg-fuchsia-600 px-4 py-3 text-xs font-bold disabled:opacity-50">{aiSelfieBusy ? "AI sedang mengolah foto…" : "✧ Buat AI Selfie"}</button><p className="mb-3 text-xs font-bold text-slate-300">Pilih filter</p><div className="grid grid-cols-2 gap-2">{presets.map(item => <button key={item.name} type="button" onClick={() => setPreset(item.value)} className={`rounded-xl border px-3 py-3 text-xs ${preset === item.value ? "border-cyan-300/50 bg-cyan-400/10 text-cyan-100" : "border-white/10 text-slate-300"}`}>{item.name}</button>)}</div><p className="mb-2 mt-4 text-xs font-bold text-slate-300">Transformasi foto</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setRotation(value => ((value + 90) % 360) as 0 | 90 | 180 | 270)} className="rounded-xl border border-white/10 px-3 py-2 text-xs">↻ Putar 90°</button><button type="button" onClick={() => setFlipHorizontal(value => !value)} className={`rounded-xl border px-3 py-2 text-xs ${flipHorizontal ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10"}`}>⇋ Cermin</button></div><label className="mt-4 block text-xs font-bold text-slate-300">Zoom / crop <span className="float-right font-normal text-slate-400">{Math.round(zoom * 100)}%</span><input type="range" min="1" max="2" step="0.05" value={zoom} onChange={e => setZoom(Number(e.target.value))} className="mt-2 w-full accent-cyan-400" /></label><button type="button" onClick={() => { setPreset("none"); setRotation(0); setZoom(1); setFlipHorizontal(false); }} className="mt-3 w-full rounded-xl border border-white/10 px-4 py-2 text-xs text-slate-300">Reset edit</button><button type="button" onClick={downloadEdited} className="mt-3 w-full rounded-xl bg-blue-600 px-4 py-3 text-xs font-bold">Download hasil edit</button><button type="button" onClick={() => { setFile(null); setPreset("none"); setRotation(0); setZoom(1); setFlipHorizontal(false); }} className="mt-2 w-full rounded-xl border border-white/10 px-4 py-3 text-xs text-slate-300">Hapus foto</button></div>
           </div>}
         </section>
 
