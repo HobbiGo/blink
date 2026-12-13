@@ -190,23 +190,24 @@ process.on("SIGINT", shutdown);
 
 console.info("[media-worker] started; polling the shared media_processing_jobs queue");
 async function pollQueue() {
-while (true) {
-  try {
-    const job = await claimJob();
-    if (!job) {
-      await new Promise(resolve => setTimeout(resolve, pollMs));
-      continue;
-    }
-    console.info(`[media-worker] processing ${job.job_type} for ${job.media_id}`);
+  while (true) {
     try {
-      await processJob(job);
-      await finishJob(job);
+      const job = await claimJob();
+      if (!job) {
+        await new Promise(resolve => setTimeout(resolve, pollMs));
+        continue;
+      }
+      console.info(`[media-worker] processing ${job.job_type} for ${job.media_id}`);
+      try {
+        await processJob(job);
+        await finishJob(job);
+      } catch (error) {
+        await failJob(job, error);
+      }
     } catch (error) {
-      await failJob(job, error);
+      console.error("[media-worker] queue error:", error);
+      await new Promise(resolve => setTimeout(resolve, pollMs));
     }
-  } catch (error) {
-    console.error("[media-worker] queue error:", error);
-    await new Promise(resolve => setTimeout(resolve, pollMs));
   }
 }
 pollQueue().catch(error => {
