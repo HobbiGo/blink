@@ -24,6 +24,9 @@ export default function CreatorStudioPage() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [preset, setPreset] = useState("none");
+  const [rotation, setRotation] = useState<0 | 90 | 180 | 270>(0);
+  const [zoom, setZoom] = useState(1);
+  const [flipHorizontal, setFlipHorizontal] = useState(false);
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiResult, setAiResult] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
@@ -82,12 +85,16 @@ export default function CreatorStudioPage() {
     const image = imageRef.current;
     if (!image || !file) return;
     const canvas = document.createElement("canvas");
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
+    const sideways = rotation === 90 || rotation === 270;
+    canvas.width = sideways ? image.naturalHeight : image.naturalWidth;
+    canvas.height = sideways ? image.naturalWidth : image.naturalHeight;
     const context = canvas.getContext("2d");
     if (!context) { setAiError("Browser tidak mendukung ekspor gambar."); return; }
     context.filter = preset;
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    context.translate(canvas.width / 2, canvas.height / 2);
+    context.rotate((rotation * Math.PI) / 180);
+    context.scale((flipHorizontal ? -1 : 1) * zoom, zoom);
+    context.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2, image.naturalWidth, image.naturalHeight);
     canvas.toBlob(blob => {
       if (!blob) { setAiError("Gambar gagal diekspor."); return; }
       const url = URL.createObjectURL(blob);
@@ -169,18 +176,19 @@ export default function CreatorStudioPage() {
           <div className="mb-4"><p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">Photo editor</p><h2 className="mt-1 text-xl font-bold">Edit foto sederhana</h2><p className="mt-1 text-xs text-slate-500">Filter diproses langsung di browser. File asli tidak dikirim ke server sampai kamu memilih untuk mengunggahnya.</p></div>
           <label className="inline-flex cursor-pointer items-center rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs font-semibold hover:bg-white/10">Pilih foto<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e => { const selected = e.target.files?.[0]; if (selected && selected.size <= 10 * 1024 * 1024) { setFile(selected); setAiError(""); } else if (selected) setAiError("Ukuran foto maksimal 10 MB."); e.target.value = ""; }} /></label>
           {preview && <div className="mt-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_220px]">
-            <div className="overflow-hidden rounded-2xl bg-black/40"><img ref={imageRef} src={preview} alt="Photo preview" className="max-h-[480px] w-full object-contain" style={{ filter: preset }} /></div>
-            <div><p className="mb-3 text-xs font-bold text-slate-300">Pilih filter</p><div className="grid grid-cols-2 gap-2">{presets.map(item => <button key={item.name} type="button" onClick={() => setPreset(item.value)} className={`rounded-xl border px-3 py-3 text-xs ${preset === item.value ? "border-cyan-300/50 bg-cyan-400/10 text-cyan-100" : "border-white/10 text-slate-300"}`}>{item.name}</button>)}</div><button type="button" onClick={downloadEdited} className="mt-4 w-full rounded-xl bg-blue-600 px-4 py-3 text-xs font-bold">Download hasil edit</button><button type="button" onClick={() => { setFile(null); setPreset("none"); }} className="mt-2 w-full rounded-xl border border-white/10 px-4 py-3 text-xs text-slate-300">Hapus foto</button></div>
+            <div className="overflow-hidden rounded-2xl bg-black/40"><img ref={imageRef} src={preview} alt="Photo preview" className="max-h-[480px] w-full object-contain" style={{ filter: preset, transform: `rotate(${rotation}deg) scaleX(${flipHorizontal ? -1 : 1}) scale(${zoom})` }} /></div>
+            <div><p className="mb-3 text-xs font-bold text-slate-300">Pilih filter</p><div className="grid grid-cols-2 gap-2">{presets.map(item => <button key={item.name} type="button" onClick={() => setPreset(item.value)} className={`rounded-xl border px-3 py-3 text-xs ${preset === item.value ? "border-cyan-300/50 bg-cyan-400/10 text-cyan-100" : "border-white/10 text-slate-300"}`}>{item.name}</button>)}</div><p className="mb-2 mt-4 text-xs font-bold text-slate-300">Transformasi foto</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setRotation(value => ((value + 90) % 360) as 0 | 90 | 180 | 270)} className="rounded-xl border border-white/10 px-3 py-2 text-xs">↻ Putar 90°</button><button type="button" onClick={() => setFlipHorizontal(value => !value)} className={`rounded-xl border px-3 py-2 text-xs ${flipHorizontal ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10"}`}>⇋ Cermin</button></div><label className="mt-4 block text-xs font-bold text-slate-300">Zoom / crop <span className="float-right font-normal text-slate-400">{Math.round(zoom * 100)}%</span><input type="range" min="1" max="2" step="0.05" value={zoom} onChange={e => setZoom(Number(e.target.value))} className="mt-2 w-full accent-cyan-400" /></label><button type="button" onClick={() => { setPreset("none"); setRotation(0); setZoom(1); setFlipHorizontal(false); }} className="mt-3 w-full rounded-xl border border-white/10 px-4 py-2 text-xs text-slate-300">Reset edit</button><button type="button" onClick={downloadEdited} className="mt-3 w-full rounded-xl bg-blue-600 px-4 py-3 text-xs font-bold">Download hasil edit</button><button type="button" onClick={() => { setFile(null); setPreset("none"); setRotation(0); setZoom(1); setFlipHorizontal(false); }} className="mt-2 w-full rounded-xl border border-white/10 px-4 py-3 text-xs text-slate-300">Hapus foto</button></div>
           </div>}
         </section>
 
         <section className="mt-7">
           <div className="mb-4"><p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">Creator toolkit</p><h2 className="mt-1 text-xl font-bold">Tools untuk produksi konten</h2></div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><div className="text-2xl">✂</div><h3 className="mt-2 font-bold">Auto Cut</h3><p className="mt-1 text-xs leading-5 text-slate-400">Pemotongan video otomatis memerlukan layanan pemrosesan video. Belum diaktifkan agar tidak menghasilkan file palsu.</p><span className="mt-3 inline-block rounded-full bg-amber-400/10 px-2 py-1 text-[10px] text-amber-200">Integrasi diperlukan</span></div>
-            <div className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><div className="text-2xl">▤</div><h3 className="mt-2 font-bold">Auto Subtitle</h3><p className="mt-1 text-xs leading-5 text-slate-400">Transkripsi suara dan sinkronisasi subtitle perlu layanan speech-to-text.</p><span className="mt-3 inline-block rounded-full bg-amber-400/10 px-2 py-1 text-[10px] text-amber-200">Integrasi diperlukan</span></div>
-            <div className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><div className="text-2xl">✧</div><h3 className="mt-2 font-bold">AI Selfie</h3><p className="mt-1 text-xs leading-5 text-slate-400">Efek AI untuk foto diri memerlukan model image-to-image dan kontrol privasi foto.</p><span className="mt-3 inline-block rounded-full bg-amber-400/10 px-2 py-1 text-[10px] text-amber-200">Model gambar belum terhubung</span></div>
-            <div className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><div className="text-2xl">♫</div><h3 className="mt-2 font-bold">Music & Sound</h3><p className="mt-1 text-xs leading-5 text-slate-400">Koleksi musik perlu katalog dengan lisensi penggunaan untuk publikasi.</p><span className="mt-3 inline-block rounded-full bg-amber-400/10 px-2 py-1 text-[10px] text-amber-200">Katalog berlisensi diperlukan</span></div>
+            <div className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><div className="text-2xl">✂</div><h3 className="mt-2 font-bold">Auto Cut</h3><p className="mt-1 text-xs leading-5 text-slate-400">Belum diaktifkan. Tahap berikutnya adalah deteksi jeda/silence dan hasil potongan yang dapat ditinjau sebelum dipakai.</p><span className="mt-3 inline-block rounded-full bg-amber-400/10 px-2 py-1 text-[10px] text-amber-200">Belum dibuat</span></div>
+            <div className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><div className="text-2xl">▤</div><h3 className="mt-2 font-bold">Auto Subtitle</h3><p className="mt-1 text-xs leading-5 text-slate-400">Pipeline transkripsi bertimestamp dan WebVTT sudah terhubung ke Media Engine. Aktif setelah API key dipasang di Vercel Preview dan Render.</p><span className="mt-3 inline-block rounded-full bg-cyan-400/10 px-2 py-1 text-[10px] text-cyan-200">Backend terintegrasi · kredensial diperlukan</span></div>
+            <div className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><div className="text-2xl">✧</div><h3 className="mt-2 font-bold">AI Selfie</h3><p className="mt-1 text-xs leading-5 text-slate-400">Belum diaktifkan. Memerlukan model image-to-image, persetujuan pemrosesan foto, dan penyimpanan hasil yang aman.</p><span className="mt-3 inline-block rounded-full bg-amber-400/10 px-2 py-1 text-[10px] text-amber-200">Belum dibuat</span></div>
+            <div className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><div className="text-2xl">♫</div><h3 className="mt-2 font-bold">My Audio Library</h3><p className="mt-1 text-xs leading-5 text-slate-400">Library privat untuk audio yang kamu unggah, dengan preview, normalisasi audio, dan penambahan ke project. Bukan katalog musik komersial.</p><Link href="#creator-workspace" className="mt-3 inline-block rounded-full bg-cyan-400/10 px-2 py-1 text-[10px] text-cyan-200">Buka Creator Workspace</Link></div>
+            <div className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><div className="text-2xl">▥</div><h3 className="mt-2 font-bold">Media Sequence</h3><p className="mt-1 text-xs leading-5 text-slate-400">Susun urutan media dan audio dalam project sebelum menerbitkan ke Feed. Trim, transisi, dan render final masih tahap berikutnya.</p><Link href="#creator-workspace" className="mt-3 inline-block rounded-full bg-cyan-400/10 px-2 py-1 text-[10px] text-cyan-200">Atur media project</Link></div>
           </div>
         </section>
 
