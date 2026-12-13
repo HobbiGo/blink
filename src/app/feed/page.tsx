@@ -42,6 +42,8 @@ type Destination = {
 type FeedMedia = {
   id: string;
   url: string;
+  playbackUrl?: string;
+  thumbnailUrl?: string | null;
   type: "image" | "video" | "audio";
   mimeType: string;
   sizeBytes: number;
