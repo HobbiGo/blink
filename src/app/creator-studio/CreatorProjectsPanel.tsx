@@ -228,7 +228,33 @@ export default function CreatorProjectsPanel() {
     }
   }
 
-  async function attachAudioTrack(trackId: string) {\n    if (!active) return;\n    setBusy(true);\n    setError("");\n    try {\n      const response = await fetch(`/api/creator/projects/${active.id}/media`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: trackId, role: "audio" }) });\n      const data = await response.json();\n      if (!response.ok) throw new Error(data.error || "Audio gagal ditambahkan.");\n      setProjectMedia(data.media || []);\n      setNotice("Audio ditambahkan dari My Audio Library.");\n    } catch (e) { setError(e instanceof Error ? e.message : "Audio gagal ditambahkan."); }\n    finally { setBusy(false); }\n  }\n\n  async function archiveProject() {
+  async function attachAudioTrack(trackId: string) {\n    if (!active) return;\n    setBusy(true);\n    setError("");\n    try {\n      const response = await fetch(`/api/creator/projects/${active.id}/media`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: trackId, role: "audio" }) });\n      const data = await response.json();\n      if (!response.ok) throw new Error(data.error || "Audio gagal ditambahkan.");\n      setProjectMedia(data.media || []);\n      setNotice("Audio ditambahkan dari My Audio Library.");\n    } catch (e) { setError(e instanceof Error ? e.message : "Audio gagal ditambahkan."); }\n    finally { setBusy(false); }\n  }\n\n  async function moveProjectMedia(mediaId: string, direction: -1 | 1) {
+    if (!active || busy) return;
+    const sourceItems = projectMedia.filter(item => item.role === "source");
+    const index = sourceItems.findIndex(item => item.id === mediaId);
+    const nextIndex = index + direction;
+    if (index < 0 || nextIndex < 0 || nextIndex >= sourceItems.length) return;
+    const reordered = [...sourceItems];
+    [reordered[index], reordered[nextIndex]] = [reordered[nextIndex], reordered[index]];
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/creator/projects/${active.id}/media`, {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mediaIds: reordered.map(item => item.id), role: "source" }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Urutan media gagal diperbarui.");
+      setProjectMedia(data.media || []);
+      setNotice("Urutan media project diperbarui.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Urutan media gagal diperbarui.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function archiveProject() {
     if (!active) return;
     setBusy(true);
     try {
@@ -303,7 +329,7 @@ export default function CreatorProjectsPanel() {
                     <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/aac" className="hidden" disabled={uploading} onChange={async e => { const selected = Array.from(e.target.files || []); e.target.value = ""; for (const file of selected) await uploadMedia(file); }} />
                   </label>
                 </div>
-                {projectMedia.length > 0 ? <div className="mt-3 space-y-2">{projectMedia.map(asset => <div key={asset.id} className="rounded-lg bg-black/20 p-3"><div className="flex items-center justify-between gap-2"><div className="min-w-0"><p className="truncate text-xs font-semibold">{asset.original_filename}</p><p className="text-[10px] text-slate-500">{asset.media_type} · {Math.max(1, Math.round(asset.size_bytes / 1024))} KB</p></div><button type="button" onClick={async () => { const response = await fetch(`/api/creator/projects/${active.id}/media`, { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: asset.id, role: asset.role }) }); const data = await response.json(); if (response.ok) setProjectMedia(data.media || []); else setError(data.error || "Media gagal dilepas."); }} className="shrink-0 text-[10px] text-rose-200">Lepas</button></div>{asset.public_url && asset.media_type === "audio" && <audio src={asset.public_url} controls preload="metadata" className="mt-2 h-9 w-full" />}{asset.public_url && asset.media_type === "video" && <video src={asset.public_url} controls preload="metadata" className="mt-2 max-h-48 w-full rounded-lg bg-black" />}{asset.public_url && asset.media_type === "image" && <img src={asset.public_url} alt={asset.original_filename} loading="lazy" className="mt-2 max-h-40 max-w-full rounded-lg object-contain" />}</div>)}</div> : <p className="mt-3 text-[10px] text-slate-500">Belum ada media yang dilampirkan.</p>}
+                {projectMedia.length > 0 ? <div className="mt-3 space-y-2">{projectMedia.map(asset => <div key={asset.id} className="rounded-lg bg-black/20 p-3"><div className="flex items-center justify-between gap-2"><div className="min-w-0"><p className="truncate text-xs font-semibold">{asset.original_filename}</p><p className="text-[10px] text-slate-500">{asset.media_type} · {Math.max(1, Math.round(asset.size_bytes / 1024))} KB</p></div><div className="flex shrink-0 items-center gap-1">{asset.role === "source" && <><button type="button" disabled={busy || projectMedia.filter(item => item.role === "source").findIndex(item => item.id === asset.id) === 0} onClick={() => void moveProjectMedia(asset.id, -1)} aria-label="Move media up" className="rounded border border-white/10 px-2 py-1 text-[10px] disabled:opacity-30">↑</button><button type="button" disabled={busy || projectMedia.filter(item => item.role === "source").findIndex(item => item.id === asset.id) === projectMedia.filter(item => item.role === "source").length - 1} onClick={() => void moveProjectMedia(asset.id, 1)} aria-label="Move media down" className="rounded border border-white/10 px-2 py-1 text-[10px] disabled:opacity-30">↓</button></>}<button type="button" onClick={async () => { const response = await fetch(`/api/creator/projects/${active.id}/media`, { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: asset.id, role: asset.role }) }); const data = await response.json(); if (response.ok) setProjectMedia(data.media || []); else setError(data.error || "Media gagal dilepas."); }} className="shrink-0 text-[10px] text-rose-200">Lepas</button></div></div>{asset.public_url && asset.media_type === "audio" && <audio src={asset.public_url} controls preload="metadata" className="mt-2 h-9 w-full" />}{asset.public_url && asset.media_type === "video" && <video src={asset.public_url} controls preload="metadata" className="mt-2 max-h-48 w-full rounded-lg bg-black" />}{asset.public_url && asset.media_type === "image" && <img src={asset.public_url} alt={asset.original_filename} loading="lazy" className="mt-2 max-h-40 max-w-full rounded-lg object-contain" />}</div>)}</div> : <p className="mt-3 text-[10px] text-slate-500">Belum ada media yang dilampirkan.</p>}
               </div>
               <div className="mt-4 rounded-xl border border-cyan-300/15 bg-cyan-300/[.035] p-3">
                 <div className="flex items-center justify-between gap-2">
