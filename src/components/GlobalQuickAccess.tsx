@@ -15,7 +15,13 @@ export default function GlobalQuickAccess() {
     pathname.startsWith("/register") ||
     pathname.startsWith("/feed") ||
     pathname.startsWith("/chat") ||
-    pathname.startsWith("/meet")
+    pathname.startsWith("/meet") ||
+    pathname.startsWith("/account") ||
+    pathname.startsWith("/connect") ||
+    pathname.startsWith("/following") ||
+    pathname.startsWith("/notifications") ||
+    pathname.startsWith("/settings") ||
+    pathname.startsWith("/u/")
   ) {
     return null;
   }
