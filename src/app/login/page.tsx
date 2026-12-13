@@ -83,7 +83,7 @@ export default function LoginPage() {
               name="email"
               required
               type="email"
-              autoComplete="username"
+              autoComplete="email"
               maxLength={254}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
