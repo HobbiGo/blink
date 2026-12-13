@@ -247,6 +247,18 @@ function LiveMediaStage({ isHost, visualProcessor, chat, chatDraft, setChatDraft
   const [controlError, setControlError] = useState("");
   const [visualMode, setVisualMode] = useState<"original" | "warm" | "cinema" | "dreamy" | "cartoon">("original");
   const [visualDecor, setVisualDecor] = useState<"none" | "flowers" | "hearts" | "sparkles">("none");
+  const [layoutMode, setLayoutMode] = useState<"auto" | "split" | "single">("auto");
+  const [focusedTrackKey, setFocusedTrackKey] = useState("");
+  const trackKey = (track: typeof tracks[number]) => `${track.participant.identity}-${track.source}`;
+  const visibleTracks = layoutMode === "single"
+    ? tracks.filter(track => trackKey(track) === focusedTrackKey).slice(0, 1)
+    : tracks;
+
+  useEffect(() => {
+    if (tracks.length > 0 && !tracks.some(track => trackKey(track) === focusedTrackKey)) {
+      setFocusedTrackKey(trackKey(tracks[0]));
+    }
+  }, [tracks, focusedTrackKey]);
 
   useEffect(() => {
     visualProcessor?.transformer.update({ mode: visualMode, decor: visualDecor });
@@ -266,8 +278,13 @@ function LiveMediaStage({ isHost, visualProcessor, chat, chatDraft, setChatDraft
 
   return (
     <div className="relative flex h-full min-h-[300px] w-full flex-col justify-center bg-[#05080f]">
-      <div className={`grid min-h-0 flex-1 gap-1 p-1 ${tracks.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
-        {tracks.map((track) => (
+      <div className="relative z-30 flex flex-wrap items-center justify-end gap-1 border-b border-white/10 bg-[#080e18] px-2 py-2">
+        <span className="mr-auto text-[10px] font-semibold text-slate-400">Layout video</span>
+        {(["auto", "split", "single"] as const).map(mode => <button key={mode} type="button" aria-pressed={layoutMode === mode} onClick={() => setLayoutMode(mode)} className={`rounded-lg border px-3 py-2 text-[10px] font-bold ${layoutMode === mode ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10 text-slate-400"}`}>{mode === "auto" ? "Auto" : mode === "split" ? "2 sisi" : "1 sisi"}</button>)}
+        {layoutMode === "single" && tracks.length > 1 && <select aria-label="Pilih video utama" value={focusedTrackKey} onChange={event => setFocusedTrackKey(event.target.value)} className="max-w-40 rounded-lg border border-white/10 bg-[#0b1728] px-2 py-2 text-[10px] text-white">{tracks.map(track => <option key={trackKey(track)} value={trackKey(track)}>{track.participant.name || track.participant.identity}{track.source === Track.Source.ScreenShare ? " · Presentasi" : " · Kamera"}</option>)}</select>}
+      </div>
+      <div className={`grid min-h-0 flex-1 gap-1 p-1 ${layoutMode === "split" || (layoutMode === "auto" && tracks.length > 1) ? "grid-cols-2" : "grid-cols-1"}`}>
+        {visibleTracks.map((track) => (
           <div key={`${track.participant.identity}-${track.source}`} className="relative min-h-0 overflow-hidden rounded-lg bg-[#0b1220]">
             <div className="h-full w-full">
               <VideoTrack trackRef={track} className="h-full w-full object-contain" />
