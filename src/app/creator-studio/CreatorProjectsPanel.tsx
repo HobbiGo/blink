@@ -28,6 +28,8 @@ export default function CreatorProjectsPanel() {
   const [title, setTitle] = useState("");
   const [script, setScript] = useState("");
   const [caption, setCaption] = useState("");
+  const captionRef = useRef<HTMLTextAreaElement>(null);
+  const [publishVisibility, setPublishVisibility] = useState<"public" | "private">("public");
   const [format, setFormat] = useState<ProjectType>("multimedia");
   const [projectMedia, setProjectMedia] = useState<ProjectMedia[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -172,6 +174,21 @@ export default function CreatorProjectsPanel() {
     } finally { setUploading(false); }
   }
 
+  function insertCaptionMarkup(before: string, after = before) {
+    const field = captionRef.current;
+    if (!field) return;
+    const start = field.selectionStart;
+    const end = field.selectionEnd;
+    const selected = caption.slice(start, end);
+    const replacement = before + (selected || "teks") + after;
+    setCaption(caption.slice(0, start) + replacement + caption.slice(end));
+    window.requestAnimationFrame(() => {
+      field.focus();
+      const cursor = start + before.length + (selected ? selected.length : 4);
+      field.setSelectionRange(cursor, cursor);
+    });
+  }
+
   async function publishProject() {
     if (!active || busy || uploading) return;
     if (!window.confirm("Terbitkan project ini ke BLIN9 Feed? Project akan ditandai sebagai published.")) return;
@@ -182,7 +199,7 @@ export default function CreatorProjectsPanel() {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ visibility: "public" }),
+        body: JSON.stringify({ visibility: publishVisibility }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Project belum dapat diterbitkan.");
@@ -275,10 +292,21 @@ export default function CreatorProjectsPanel() {
                 {projectMedia.length > 0 ? <div className="mt-3 space-y-2">{projectMedia.map(asset => <div key={asset.id} className="flex items-center justify-between gap-2 rounded-lg bg-black/20 px-3 py-2"><div className="min-w-0"><p className="truncate text-xs font-semibold">{asset.original_filename}</p><p className="text-[10px] text-slate-500">{asset.media_type} · {Math.max(1, Math.round(asset.size_bytes / 1024))} KB</p></div><button type="button" onClick={async () => { const response = await fetch(`/api/creator/projects/${active.id}/media`, { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: asset.id, role: asset.role }) }); const data = await response.json(); if (response.ok) setProjectMedia(data.media || []); else setError(data.error || "Media gagal dilepas."); }} className="shrink-0 text-[10px] text-rose-200">Lepas</button></div>)}</div> : <p className="mt-3 text-[10px] text-slate-500">Belum ada media yang dilampirkan.</p>}
               </div>
               <label className="mb-2 mt-4 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Caption / deskripsi</label>
-              <textarea value={caption} onChange={e => setCaption(e.target.value)} maxLength={5000} rows={3} placeholder="Siapkan caption untuk Feed, Shorts, atau video panjang…" className="w-full resize-y rounded-xl border border-white/10 bg-white/[.03] p-3 text-xs leading-6 outline-none focus:border-cyan-300/40" />
+              <div className="mb-2 flex flex-wrap gap-2">
+                <button type="button" onClick={() => insertCaptionMarkup("**")} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-black">B</button>
+                <button type="button" onClick={() => insertCaptionMarkup("*")} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] italic">I</button>
+                <button type="button" onClick={() => insertCaptionMarkup("__")} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] underline">U</button>
+                <button type="button" onClick={() => insertCaptionMarkup("## ", "")} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold">Heading</button>
+                <button type="button" onClick={() => insertCaptionMarkup("• ", "")} className="rounded-lg border border-white/10 px-3 py-2 text-[10px]">List</button>
+              </div>
+              <textarea ref={captionRef} value={caption} onChange={e => setCaption(e.target.value)} maxLength={5000} rows={4} placeholder="Siapkan caption dengan judul, format teks, dan daftar…" className="w-full resize-y rounded-xl border border-white/10 bg-white/[.03] p-3 text-xs leading-6 outline-none focus:border-cyan-300/40" />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[10px] text-slate-500">Draft pribadi · {notice || "Autosave aktif"}</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select aria-label="Visibilitas publikasi" value={publishVisibility} onChange={e => setPublishVisibility(e.target.value as "public" | "private")} className="rounded-lg border border-white/10 bg-[#091525] px-3 py-2 text-[10px] text-slate-200">
+                    <option value="public">Public Feed</option>
+                    <option value="private">Private</option>
+                  </select>
                   <button type="button" onClick={() => void publishProject()} disabled={busy || uploading || active.status === "published"} className="rounded-lg bg-cyan-500 px-4 py-2 text-[10px] font-bold text-slate-950 disabled:opacity-50">{busy ? "Memproses…" : active.status === "published" ? "Sudah diterbitkan" : "Terbitkan ke Feed"}</button>
                   <button type="button" onClick={() => void archiveProject()} disabled={busy} className="rounded-lg border border-rose-300/20 px-3 py-2 text-[10px] text-rose-200 disabled:opacity-50">Arsipkan project</button>
                 </div>
