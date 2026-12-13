@@ -42,7 +42,7 @@ type Destination = {
 type FeedMedia = {
   id: string;
   url: string;
-  type: "image" | "video";
+  type: "image" | "video" | "audio";
   mimeType: string;
   sizeBytes: number;
 };
@@ -1024,12 +1024,12 @@ export default function FeedPage() {
                   Add photos or videos
                 </label>
                 <p className="mt-1 text-[11px] leading-5 text-slate-500">
-                  Up to 5 files. Images up to 10 MB; videos up to 100 MB and 30 seconds.
+                  Up to 5 files. Images 10 MB, videos 100 MB / 30 seconds, and soundtrack 20 MB.
                 </p>
                 <input
                   id="feed-media"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                  accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/aac"
                   multiple
                   disabled={publishing}
                   onChange={async (event) => {
@@ -1042,12 +1042,13 @@ export default function FeedPage() {
                     for (const file of selected) {
                       const isImage = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type);
                       const isVideo = ["video/mp4", "video/webm"].includes(file.type);
-                      if (!isImage && !isVideo) {
-                        setError("Only JPG, PNG, WebP, GIF, MP4, and WebM are supported.");
+                      const isAudio = ["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/aac"].includes(file.type);
+                      if (!isImage && !isVideo && !isAudio) {
+                        setError("Only JPG, PNG, WebP, GIF, MP4, WebM, MP3, M4A, WAV, OGG, and AAC are supported.");
                         return;
                       }
-                      if (file.size > (isImage ? 10 : 100) * 1024 * 1024) {
-                        setError(isImage ? "Each image must be 10 MB or smaller." : "Each video must be 100 MB or smaller.");
+                      if (file.size > (isImage ? 10 : isAudio ? 20 : 100) * 1024 * 1024) {
+                        setError(isImage ? "Each image must be 10 MB or smaller." : isAudio ? "Each soundtrack must be 20 MB or smaller." : "Each video must be 100 MB or smaller.");
                         return;
                       }
                       if (isVideo) {
@@ -1293,6 +1294,8 @@ export default function FeedPage() {
                             <div key={media.id} className="blin9-feed-media-item overflow-hidden rounded-xl border border-white/10 bg-black/20">
                               {media.type === "video" ? (
                                 <FeedVideo src={media.url} />
+                              ) : media.type === "audio" ? (
+                                <div className="p-4"><p className="mb-2 text-xs font-semibold text-slate-300">♫ Creator soundtrack</p><audio src={media.url} controls preload="metadata" className="w-full" /></div>
                               ) : (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={media.url} alt="BLIN9 Feed attachment" loading="lazy" className="blin9-feed-image w-full object-contain" />
