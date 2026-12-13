@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
     const room = found.rows[0];
     if (!room) return NextResponse.json({ error: "Siaran ini sudah berakhir." }, { status: 404 });
 
-    const [chat, totals, gifts] = await Promise.all([
+    const [chat, totals, gifts, followState] = await Promise.all([
       db.query(
         `SELECT m.id, m.message, m.created_at, m.user_id,
                 COALESCE(p.full_name, u.name, 'BLIN9 Member') AS sender_name
@@ -94,6 +94,13 @@ export async function GET(request: NextRequest) {
           COALESCE(SUM(platform_points) FILTER (WHERE event_type = 'gift'), 0)::int AS platform_points
          FROM blin9_live_events WHERE room_id = $1`,
         [roomId],
+      ),
+      db.query(
+        `SELECT EXISTS (
+           SELECT 1 FROM feed_follows
+           WHERE follower_user_id = $2 AND target_type = 'personal' AND target_user_id = $3
+         ) AS viewer_follows`,
+        [user.id, room.host_id],
       ),
       db.query(
         `SELECT e.id, e.gift_label, e.points, e.creator_points, e.created_at,
@@ -120,6 +127,7 @@ export async function GET(request: NextRequest) {
       gifts: gifts.rows,
       viewerCount: audience.length,
       viewers: audience.slice(0, 30).map((participant) => participant.name || participant.identity),
+      viewerFollows: Boolean(followState.rows[0]?.viewer_follows),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("GET /api/live:", error);
@@ -169,7 +177,7 @@ export async function POST(request: NextRequest) {
       const room = result.rows[0];
       if (!room) return NextResponse.json({ error: "Siaran ini sudah berakhir." }, { status: 404 });
       const credentials = await issueToken(room.room_name, user, Number(room.host_id) === user.id);
-      return NextResponse.json({ room: { id: room.id, title: room.title }, ...credentials });
+      return NextResponse.json({ room: { id: room.id, title: room.title, host_id: Number(room.host_id) }, ...credentials });
     }
 
     if (body.action === "end" && typeof body.id === "string") {

@@ -7,10 +7,10 @@ import "@livekit/components-styles";
 import Link from "next/link";
 
 type LiveRoom = { id: string; title: string; room_name?: string; host_name: string; host_avatar?: string | null; created_at?: string };
-type Session = { room: { id: string; title: string; host_name?: string }; serverUrl: string; token: string };
+type Session = { room: { id: string; title: string; host_name?: string; host_id?: number }; serverUrl: string; token: string };
 type ChatMessage = { id: string; message: string; sender_name: string; created_at: string };
 type LiveStats = { likes: number; loves: number; gift_count: number; gift_points: number; creator_points: number; platform_points: number };
-type LiveSnapshot = { chat: ChatMessage[]; stats: LiveStats; gifts: { id: string; gift_label: string; points: number; creator_points: number; sender_name: string }[]; viewerCount: number; viewers: string[] };
+type LiveSnapshot = { chat: ChatMessage[]; stats: LiveStats; gifts: { id: string; gift_label: string; points: number; creator_points: number; sender_name: string }[]; viewerCount: number; viewers: string[]; viewerFollows?: boolean };
 
 const emptyStats: LiveStats = { likes: 0, loves: 0, gift_count: 0, gift_points: 0, creator_points: 0, platform_points: 0 };
 
@@ -25,6 +25,7 @@ export default function LivePage() {
   const [snapshot, setSnapshot] = useState<LiveSnapshot>({ chat: [], stats: emptyStats, gifts: [], viewerCount: 0, viewers: [] });
   const [chatDraft, setChatDraft] = useState("");
   const [flash, setFlash] = useState("");
+  const [followBusy, setFollowBusy] = useState(false);
   const autoJoinAttempted = useRef(false);
 
   const loadRooms = useCallback(async () => {
@@ -103,6 +104,22 @@ export default function LivePage() {
     await loadSnapshot(session.room.id);
     if (payload.action === "gift") setFlash(`Gift ${data.gift} terkirim · ${data.points} poin virtual`);
     else if (payload.action === "reaction") setFlash(payload.reaction === "love" ? "Love terkirim!" : "Like terkirim!");
+  }
+
+  async function toggleHostFollow() {
+    if (!session?.room.host_id || isHost || followBusy) return;
+    setFollowBusy(true);
+    try {
+      const response = await fetch("/api/feed/engagement", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: snapshot.viewerFollows ? "unfollow" : "follow", targetType: "personal", targetUserId: session.room.host_id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Follow belum dapat diperbarui.");
+      setSnapshot((current) => ({ ...current, viewerFollows: Boolean(data.following) }));
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Follow belum dapat diperbarui."); }
+    finally { setFollowBusy(false); }
   }
 
   async function sendChat(event: FormEvent) {
@@ -187,7 +204,7 @@ export default function LivePage() {
             </section>
 
             <aside className="flex min-h-[520px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422]">
-              <div className="border-b border-white/10 p-4"><h2 className="font-bold">Aktivitas Live</h2><p className="mt-1 text-[10px] text-slate-500">Komentar tampil di atas video</p></div>
+              <div className="border-b border-white/10 p-4"><div className="flex items-center justify-between gap-2"><div><h2 className="font-bold">Aktivitas Live</h2><p className="mt-1 text-[10px] text-slate-500">Komentar tampil di atas video</p></div>{!isHost && <button onClick={() => void toggleHostFollow()} disabled={followBusy || !session.room.host_id} className="rounded-full border border-blue-300/30 bg-blue-500/10 px-3 py-2 text-xs font-bold text-blue-100 disabled:opacity-50">{followBusy ? "Memproses..." : snapshot.viewerFollows ? "✓ Following" : "+ Follow"}</button>}</div></div>
               <div className="border-b border-white/10 p-3 text-xs text-slate-400">Penonton bergabung: <b className="text-white">{snapshot.viewerCount}</b>{snapshot.viewers.length > 0 && <p className="mt-2 truncate text-[11px]">{snapshot.viewers.slice(0,5).join(" · ")}</p>}</div>
               <div className="border-t border-white/10 p-3">
                 <p className="mb-2 text-xs font-bold">Interaksi penonton</p>
