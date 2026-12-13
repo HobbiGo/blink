@@ -149,7 +149,7 @@ export default function CreatorStudioPage() {
 
         <section className="mt-7 overflow-hidden rounded-3xl border border-fuchsia-300/20 bg-gradient-to-br from-[#211b3c] via-[#111a30] to-[#0b1422] p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-fuchsia-200">BLIN9 · LIVE VISUAL STUDIO</p><h2 className="mt-2 text-2xl font-black">Buat Live lebih ekspresif.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">Pilih suasana kamera, tambahkan dekorasi bunga atau kilau, dan tampilkan tanda LIVE agar penonton langsung tahu kamu sedang siaran.</p></div>
+            <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-fuchsia-200">BLIN9 · LIVE VISUAL STUDIO</p><h2 className="mt-2 text-2xl font-black">Buat Live lebih ekspresif.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">Pilih suasana kamera dan dekorasi. Filter serta dekorasi diproses pada video keluar LiveKit sehingga ikut terlihat oleh penonton.</p></div>
             <span className="rounded-full border border-rose-300/25 bg-rose-500/15 px-3 py-1.5 text-[10px] font-black text-rose-200">● LIVE READY</span>
           </div>
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
