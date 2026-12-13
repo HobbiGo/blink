@@ -30,6 +30,10 @@ export default function CreatorStudioPage() {
   const [aiSelfiePrompt, setAiSelfiePrompt] = useState("Latar studio kreatif dengan pencahayaan lembut dan nuansa editorial.");
   const [aiSelfieBusy, setAiSelfieBusy] = useState(false);
   const [aiSelfieConsent, setAiSelfieConsent] = useState(false);
+  const [aiSelfieResult, setAiSelfieResult] = useState("");
+  const [creatorProjects, setCreatorProjects] = useState<Array<{ id: string; title: string; status: string }>>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [saveAiBusy, setSaveAiBusy] = useState(false);
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiResult, setAiResult] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
@@ -48,6 +52,19 @@ export default function CreatorStudioPage() {
 
   useEffect(() => {
     let active = true;
+    fetch("/api/creator/projects", { credentials: "same-origin", cache: "no-store" })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Project list unavailable.");
+        return Array.isArray(data.projects) ? data.projects : [];
+      })
+      .then((items: Array<{ id: string; title: string; status: string }>) => {
+        if (!active) return;
+        const editable = items.filter(item => item.status !== "published" && item.status !== "archived");
+        setCreatorProjects(editable);
+        setSelectedProjectId(current => current || editable[0]?.id || "");
+      })
+      .catch(() => { if (active) setCreatorProjects([]); });
     fetch("/api/creator/summary", { credentials: "same-origin", cache: "no-store" })
       .then(async response => {
         const data = await response.json();
@@ -96,11 +113,54 @@ export default function CreatorStudioPage() {
       const response = await fetch("/api/creator/ai-selfie", { method: "POST", credentials: "same-origin", body: form });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "AI Selfie belum dapat digunakan.");
+      setAiSelfieResult(data.imageDataUrl);
       setPreview(data.imageDataUrl);
     } catch (error) {
       setAiError(error instanceof Error ? error.message : "AI Selfie sedang tidak tersedia.");
     } finally {
       setAiSelfieBusy(false);
+    }
+  }
+
+  async function saveAiSelfieToProject() {
+    if (!aiSelfieResult || !selectedProjectId || saveAiBusy) return;
+    setSaveAiBusy(true);
+    setAiError("");
+    try {
+      const imageResponse = await fetch(aiSelfieResult);
+      const imageBlob = await imageResponse.blob();
+      if (imageBlob.size <= 0 || imageBlob.size > 10 * 1024 * 1024) throw new Error("Hasil AI Selfie melebihi batas 10 MB.");
+      const fileName = `blin9-ai-selfie-${Date.now()}.png`;
+      const prepared = await fetch("/api/media/upload", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileName, mimeType: "image/png", sizeBytes: imageBlob.size, category: "feed" }),
+      });
+      const uploadData = await prepared.json();
+      if (!prepared.ok) throw new Error(uploadData.error || "Penyimpanan foto belum dapat dimulai.");
+      const upload = uploadData.upload;
+      const stored = await fetch(upload.uploadUrl, { method: "PUT", headers: upload.headers, body: imageBlob });
+      if (!stored.ok) throw new Error("Hasil AI Selfie gagal dikirim ke penyimpanan.");
+      const completed = await fetch("/api/media/complete", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mediaId: upload.mediaId, objectKey: upload.objectKey, fileName, mimeType: "image/png", sizeBytes: imageBlob.size, category: "feed" }),
+      });
+      const completedData = await completed.json();
+      if (!completed.ok) throw new Error(completedData.error || "Verifikasi foto gagal.");
+      const attached = await fetch(`/api/creator/projects/${selectedProjectId}/media`, {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mediaId: completedData.media.id, role: "source" }),
+      });
+      const attachedData = await attached.json();
+      if (!attached.ok) throw new Error(attachedData.error || "Foto tersimpan tetapi gagal ditautkan ke project.");
+      setAiError("");
+      window.alert("Hasil AI Selfie berhasil disimpan ke R2 dan ditambahkan ke project.");
+    } catch (error) {
+      setAiError(error instanceof Error ? error.message : "Hasil AI Selfie belum dapat disimpan.");
+    } finally {
+      setSaveAiBusy(false);
     }
   }
 
@@ -200,7 +260,7 @@ export default function CreatorStudioPage() {
           <label className="inline-flex cursor-pointer items-center rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs font-semibold hover:bg-white/10">Pilih foto<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e => { const selected = e.target.files?.[0]; if (selected && selected.size <= 10 * 1024 * 1024) { setFile(selected); setAiError(""); } else if (selected) setAiError("Ukuran foto maksimal 10 MB."); e.target.value = ""; }} /></label>
           {preview && <div className="mt-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_220px]">
             <div className="overflow-hidden rounded-2xl bg-black/40"><img ref={imageRef} src={preview} alt="Photo preview" className="max-h-[480px] w-full object-contain" style={{ filter: preset, transform: `rotate(${rotation}deg) scaleX(${flipHorizontal ? -1 : 1}) scale(${zoom})` }} /></div>
-            <div><p className="mb-3 text-xs font-bold text-slate-300">AI Selfie · gaya kreatif</p><textarea value={aiSelfiePrompt} onChange={e => setAiSelfiePrompt(e.target.value)} maxLength={500} rows={3} placeholder="Contoh: ilustrasi cat air dengan latar taman..." className="mb-2 w-full rounded-xl border border-white/10 bg-[#07111f] p-3 text-xs text-white outline-none focus:border-cyan-400/50" /><label className="mb-3 flex items-start gap-2 text-[10px] leading-4 text-slate-400"><input type="checkbox" checked={aiSelfieConsent} onChange={e => setAiSelfieConsent(e.target.checked)} className="mt-0.5 accent-fuchsia-500" /><span>Saya setuju foto dikirim ke layanan AI untuk diproses. Jangan unggah foto orang lain tanpa izin. Hasil hanya ditampilkan untuk preview dan unduhan.</span></label><button type="button" onClick={() => void generateAiSelfie()} disabled={!file || !aiSelfieConsent || aiSelfieBusy || !aiSelfiePrompt.trim()} className="mb-4 w-full rounded-xl bg-fuchsia-600 px-4 py-3 text-xs font-bold disabled:opacity-50">{aiSelfieBusy ? "AI sedang mengolah foto…" : "✧ Buat AI Selfie"}</button><p className="mb-3 text-xs font-bold text-slate-300">Pilih filter</p><div className="grid grid-cols-2 gap-2">{presets.map(item => <button key={item.name} type="button" onClick={() => setPreset(item.value)} className={`rounded-xl border px-3 py-3 text-xs ${preset === item.value ? "border-cyan-300/50 bg-cyan-400/10 text-cyan-100" : "border-white/10 text-slate-300"}`}>{item.name}</button>)}</div><p className="mb-2 mt-4 text-xs font-bold text-slate-300">Transformasi foto</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setRotation(value => ((value + 90) % 360) as 0 | 90 | 180 | 270)} className="rounded-xl border border-white/10 px-3 py-2 text-xs">↻ Putar 90°</button><button type="button" onClick={() => setFlipHorizontal(value => !value)} className={`rounded-xl border px-3 py-2 text-xs ${flipHorizontal ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10"}`}>⇋ Cermin</button></div><label className="mt-4 block text-xs font-bold text-slate-300">Zoom / crop <span className="float-right font-normal text-slate-400">{Math.round(zoom * 100)}%</span><input type="range" min="1" max="2" step="0.05" value={zoom} onChange={e => setZoom(Number(e.target.value))} className="mt-2 w-full accent-cyan-400" /></label><button type="button" onClick={() => { setPreset("none"); setRotation(0); setZoom(1); setFlipHorizontal(false); }} className="mt-3 w-full rounded-xl border border-white/10 px-4 py-2 text-xs text-slate-300">Reset edit</button><button type="button" onClick={downloadEdited} className="mt-3 w-full rounded-xl bg-blue-600 px-4 py-3 text-xs font-bold">Download hasil edit</button><button type="button" onClick={() => { setFile(null); setPreset("none"); setRotation(0); setZoom(1); setFlipHorizontal(false); }} className="mt-2 w-full rounded-xl border border-white/10 px-4 py-3 text-xs text-slate-300">Hapus foto</button></div>
+            <div><p className="mb-3 text-xs font-bold text-slate-300">AI Selfie · gaya kreatif</p><textarea value={aiSelfiePrompt} onChange={e => setAiSelfiePrompt(e.target.value)} maxLength={500} rows={3} placeholder="Contoh: ilustrasi cat air dengan latar taman..." className="mb-2 w-full rounded-xl border border-white/10 bg-[#07111f] p-3 text-xs text-white outline-none focus:border-cyan-400/50" /><label className="mb-3 flex items-start gap-2 text-[10px] leading-4 text-slate-400"><input type="checkbox" checked={aiSelfieConsent} onChange={e => setAiSelfieConsent(e.target.checked)} className="mt-0.5 accent-fuchsia-500" /><span>Saya setuju foto dikirim ke layanan AI untuk diproses. Jangan unggah foto orang lain tanpa izin. Hasil dapat disimpan ke project pilihan.</span></label><button type="button" onClick={() => void generateAiSelfie()} disabled={!file || !aiSelfieConsent || aiSelfieBusy || !aiSelfiePrompt.trim()} className="mb-3 w-full rounded-xl bg-fuchsia-600 px-4 py-3 text-xs font-bold disabled:opacity-50">{aiSelfieBusy ? "AI sedang mengolah foto…" : "✧ Buat AI Selfie"}</button>{aiSelfieResult && <div className="mb-4 rounded-xl border border-cyan-300/20 bg-cyan-300/[.04] p-3"><p className="mb-2 text-[10px] font-bold text-cyan-100">Simpan hasil ke Creator Project</p><select value={selectedProjectId} onChange={e => setSelectedProjectId(e.target.value)} className="mb-2 w-full rounded-lg border border-white/10 bg-[#091525] px-3 py-2 text-[11px] text-slate-100"><option value="">Pilih project…</option>{creatorProjects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}</select><button type="button" onClick={() => void saveAiSelfieToProject()} disabled={!selectedProjectId || saveAiBusy} className="w-full rounded-lg border border-cyan-300/30 bg-cyan-400/10 px-3 py-2 text-[11px] font-bold text-cyan-100 disabled:opacity-40">{saveAiBusy ? "Menyimpan ke R2…" : "Simpan ke project"}</button><p className="mt-2 text-[9px] leading-4 text-slate-500">Foto akan tersimpan sebagai media milik akunmu di R2 dan ditautkan ke project terpilih.</p></div>}<p className="mb-3 text-xs font-bold text-slate-300">Pilih filter</p><div className="grid grid-cols-2 gap-2">{presets.map(item => <button key={item.name} type="button" onClick={() => setPreset(item.value)} className={`rounded-xl border px-3 py-3 text-xs ${preset === item.value ? "border-cyan-300/50 bg-cyan-400/10 text-cyan-100" : "border-white/10 text-slate-300"}`}>{item.name}</button>)}</div><p className="mb-2 mt-4 text-xs font-bold text-slate-300">Transformasi foto</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setRotation(value => ((value + 90) % 360) as 0 | 90 | 180 | 270)} className="rounded-xl border border-white/10 px-3 py-2 text-xs">↻ Putar 90°</button><button type="button" onClick={() => setFlipHorizontal(value => !value)} className={`rounded-xl border px-3 py-2 text-xs ${flipHorizontal ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10"}`}>⇋ Cermin</button></div><label className="mt-4 block text-xs font-bold text-slate-300">Zoom / crop <span className="float-right font-normal text-slate-400">{Math.round(zoom * 100)}%</span><input type="range" min="1" max="2" step="0.05" value={zoom} onChange={e => setZoom(Number(e.target.value))} className="mt-2 w-full accent-cyan-400" /></label><button type="button" onClick={() => { setPreset("none"); setRotation(0); setZoom(1); setFlipHorizontal(false); }} className="mt-3 w-full rounded-xl border border-white/10 px-4 py-2 text-xs text-slate-300">Reset edit</button><button type="button" onClick={downloadEdited} className="mt-3 w-full rounded-xl bg-blue-600 px-4 py-3 text-xs font-bold">Download hasil edit</button><button type="button" onClick={() => { setFile(null); setPreset("none"); setRotation(0); setZoom(1); setFlipHorizontal(false); }} className="mt-2 w-full rounded-xl border border-white/10 px-4 py-3 text-xs text-slate-300">Hapus foto</button></div>
           </div>}
         </section>
 
