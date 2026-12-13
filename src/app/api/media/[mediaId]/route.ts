@@ -48,7 +48,7 @@ export async function GET(
       return NextResponse.json({ error: "Media not found." }, { status: 404 });
     }
     const requestedVariant = _request.nextUrl.searchParams.get("variant");
-    const variantKey = requestedVariant === "thumbnail" || requestedVariant === "playback-mp4" ? requestedVariant : null;
+    const variantKey = requestedVariant && ["thumbnail", "playback-mp4", "audio-mp3", "captions-vtt"].includes(requestedVariant) ? requestedVariant : null;
     if (requestedVariant && !variantKey) return NextResponse.json({ error: "Media variant not found." }, { status: 404 });
 
     // R2 objects are private. Authorize access to the owning record before
@@ -114,8 +114,8 @@ export async function GET(
         if (variant.rows[0]) {
           feedObjectKey = variant.rows[0].object_key;
           feedMimeType = variant.rows[0].mime_type;
-        } else if (variantKey === "thumbnail") {
-          return NextResponse.json({ error: "Media variant is still processing." }, { status: 404 });
+        } else {
+          return NextResponse.json({ error: "Media variant is still processing or unavailable." }, { status: 404 });
         }
       }
 
