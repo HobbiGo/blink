@@ -3129,3 +3129,13 @@ input,select,textarea { max-width:100%; }
   .auth-card { border-radius: 22px; }
   .blin9-welcome-content { padding: 24px 18px; }
 }
+
+
+/* Feed owns its compact inline language control; avoid a floating overlap above the post-login header. */
+body:has(.blin9-feed-page) .blin9-language-control[data-placement="global"] { display: none !important; }
+.blin9-feed-header .blin9-language-control[data-placement="inline"] > button { min-height: 34px !important; padding: 0 8px !important; gap: 5px !important; border-radius: 999px !important; background: rgba(10, 22, 40, .72) !important; box-shadow: none !important; font-size: 11px !important; }
+.blin9-feed-header .blin9-language-control[data-placement="inline"] > button > span:first-child { font-size: 15px !important; }
+@media (max-width: 480px) {
+  .blin9-feed-header .blin9-language-control[data-placement="inline"] > button { min-height: 32px !important; padding: 0 6px !important; gap: 4px !important; }
+  .blin9-feed-header .blin9-language-control[data-placement="inline"] > button > span:first-child { font-size: 14px !important; }
+}
