@@ -16,6 +16,7 @@ export default function GlobalQuickAccess() {
     pathname.startsWith("/feed") ||
     pathname.startsWith("/chat") ||
     pathname.startsWith("/meet") ||
+    pathname.startsWith("/live") ||
     pathname.startsWith("/account") ||
     pathname.startsWith("/connect") ||
     pathname.startsWith("/following") ||
@@ -28,6 +29,7 @@ export default function GlobalQuickAccess() {
 
   const showChat = true;
   const showMeet = true;
+  const showLive = true;
 
   return (
     <nav
@@ -43,6 +45,17 @@ export default function GlobalQuickAccess() {
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>
           <span>Chat</span>
+        </Link>
+      )}
+      {showLive && (
+        <Link
+          href="/live"
+          aria-label="Open BLIN9 Live"
+          title="Live"
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-rose-300/30 bg-slate-950/95 px-3 text-sm font-semibold text-rose-100 shadow-2xl shadow-rose-950/40 backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-rose-200/60 hover:bg-slate-900"
+        >
+          <span aria-hidden="true" className="text-rose-400">●</span>
+          <span>Live</span>
         </Link>
       )}
       {showMeet && (
