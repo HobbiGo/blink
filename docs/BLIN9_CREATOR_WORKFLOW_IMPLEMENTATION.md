@@ -4,10 +4,13 @@ Target: `feature/blin9-social-only-preview-20261213` and Neon Preview only.
 
 ## Implemented in this work batch
 
-- Feed composer supports safe, text-only formatting tokens for headings, bold, italic, underline, and lists. Feed rendering converts the supported tokens to React elements; it does not inject user HTML.\n- Creators can choose automatic, single-column, or two-column Feed media layouts; the selection is stored on each post.\n- Live viewing now offers Auto, two-side split, and single-focus layouts, including a track selector when multiple camera/screen-share tracks are present.
+- Feed composer supports safe, text-only formatting tokens for headings, bold, italic, underline, and lists. Feed rendering converts the supported tokens to React elements; it does not inject user HTML.
+- Creators can choose automatic, single-column, or two-column Feed media layouts; the selection is stored on each post.
+- Live viewing now offers Auto, two-side split, and single-focus layouts, including a track selector when multiple camera/screen-share tracks are present.
 - Feed video selection now supports Shorts (up to 60 seconds) and long-form uploads (up to 20 minutes), while retaining the existing 100 MB upload cap for the 512 MB worker environment.
 - Creator Workspace now loads the full saved project data and its attached media, not only project metadata.
-- Creator Workspace supports batch media uploads, inline audio/video/image previews, a private My Audio Library for user-owned uploads, and reordering of source media before publishing.\n- Creator Workspace supports public/private project publishing into Feed. The publish API checks project ownership, media ownership, attachment count, and project state in one transaction. Private scripts/production notes are not copied into the public caption.
+- Creator Workspace supports batch media uploads, inline audio/video/image previews, a private My Audio Library for user-owned uploads, and reordering of source media before publishing.
+- Creator Workspace supports public/private project publishing into Feed. The publish API checks project ownership, media ownership, attachment count, and project state in one transaction. Private scripts/production notes are not copied into the public caption.
 - Media completion queues audio normalization for audio assets.
 - When `OPENAI_API_KEY` is configured on the app, audio/video completion also queues speech-to-text. The worker extracts a low-bitrate mono audio track, requests timestamped segments, stores a WebVTT variant in private R2, and Feed exposes the subtitle track when ready.
 - Feed audio players use the normalized MP3 variant when available and fall back to the original upload until processing completes.
