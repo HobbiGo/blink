@@ -79,6 +79,7 @@ type FeedPost = {
   published_at: string | null;
   created_at: string;
   author_name: string | null;
+  author_avatar_url?: string | null;
   publisher_company_name: string | null;
   destinations: Destination[];
   visibility?: "public" | "private";
@@ -1139,8 +1140,8 @@ export default function FeedPage() {
                     <div className="p-4 sm:p-5">
                       {/* POST AUTHOR */}
                       <div className="flex items-start gap-3">
-                        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200">
-                          {initials}
+                        <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200">
+                          {post.publisher_type === "personal" && post.author_avatar_url ? <Image src={post.author_avatar_url} alt="" width={44} height={44} unoptimized className="h-full w-full object-cover" /> : initials}
                         </div>
 
                         <div className="min-w-0 flex-1">
