@@ -200,17 +200,35 @@ function FeedVideo({ src }: { src: string }) {
     };
   }, [src]);
 
+  async function openFullscreen() {
+    const video = videoRef.current;
+    if (!video) return;
+    try {
+      if (video.requestFullscreen) await video.requestFullscreen();
+      else {
+        const legacy = video as HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+        legacy.webkitEnterFullscreen?.();
+      }
+    } catch { /* Native video controls remain available. */ }
+  }
+
   return (
-    <video
-      ref={videoRef}
-      src={src}
-      controls
-      muted
-      loop
-      playsInline
-      preload="none"
-      className="blin9-feed-video w-full bg-black object-contain"
-    />
+    <div className="relative w-full bg-black">
+      <video
+        ref={videoRef}
+        src={src}
+        controls
+        muted
+        loop
+        playsInline
+        preload="none"
+        className="blin9-feed-video w-full bg-black object-contain"
+      />
+      <button type="button" onClick={() => void openFullscreen()} aria-label="Tampilkan video layar penuh"
+        className="absolute right-3 top-3 z-10 rounded-full border border-white/20 bg-black/65 px-3 py-2 text-xs font-bold text-white backdrop-blur">
+        ⛶ Layar penuh
+      </button>
+    </div>
   );
 }
 
@@ -1304,7 +1322,7 @@ export default function FeedPage() {
                               {media.type === "video" ? (
                                 <FeedVideo src={media.url} />
                               ) : media.type === "audio" ? (
-                                <div className="p-4"><p className="mb-2 text-xs font-semibold text-slate-300">♫ Creator soundtrack</p><audio src={media.url} controls preload="metadata" className="w-full" /></div>
+                                <div className="border-t border-cyan-300/15 bg-cyan-300/[0.045] p-4"><div className="mb-2 flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-full bg-cyan-300/15 text-cyan-200">♫</span><div><p className="text-xs font-bold text-cyan-100">Creator music / soundtrack</p><p className="text-[10px] text-slate-400">Audio terlampir pada postingan</p></div></div><audio src={media.url} controls preload="metadata" className="h-9 w-full" /></div>
                               ) : (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={media.url} alt="BLIN9 Feed attachment" loading="lazy" className="blin9-feed-image w-full object-contain" />
