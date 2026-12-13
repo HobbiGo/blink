@@ -142,7 +142,7 @@ const inputClass =
   "w-full rounded-xl border border-white/10 bg-[#091525] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500";
 
 function renderRichInline(value: string): ReactNode[] {
-  const tokens = value.split(/(\\*\\*[^*]+\\*\\*|__[^_]+__|\\*[^*]+\\*|_[^_]+_)/g).filter(Boolean);
+  const tokens = value.split(/(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_)/g).filter(Boolean);
   return tokens.map((token, index) => {
     if (token.startsWith("**") && token.endsWith("**")) return <strong key={index} className="font-bold text-white">{token.slice(2, -2)}</strong>;
     if (token.startsWith("__") && token.endsWith("__")) return <u key={index}>{token.slice(2, -2)}</u>;
@@ -153,15 +153,15 @@ function renderRichInline(value: string): ReactNode[] {
 }
 
 function renderRichText(value: string): ReactNode {
-  return value.split("\\n").map((line, index) => {
+  return value.split("\n").map((line, index) => {
     if (!line.trim()) return <div key={index} className="h-2" />;
-    const heading = line.match(/^(#{1,3})\\s+(.+)$/);
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
     if (heading) {
       const Tag = heading[1].length === 1 ? "h3" : "h4";
       return <Tag key={index} className="my-2 font-bold text-white">{renderRichInline(heading[2])}</Tag>;
     }
-    if (/^[-•]\\s+/.test(line)) return <p key={index} className="pl-3 before:mr-2 before:content-['•']">{renderRichInline(line.replace(/^[-•]\\s+/, ""))}</p>;
-    if (/^\\d+\\.\\s+/.test(line)) return <p key={index} className="pl-3">{renderRichInline(line)}</p>;
+    if (/^[-•]\s+/.test(line)) return <p key={index} className="pl-3 before:mr-2 before:content-['•']">{renderRichInline(line.replace(/^[-•]\s+/, ""))}</p>;
+    if (/^\d+\.\s+/.test(line)) return <p key={index} className="pl-3">{renderRichInline(line)}</p>;
     return <p key={index}>{renderRichInline(line)}</p>;
   });
 }
