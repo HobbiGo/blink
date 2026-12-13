@@ -30,10 +30,19 @@ const DECORATIONS: Record<LiveVisualDecor, string[]> = {
 class LiveVisualTransformer implements VideoTrackTransformer<LiveVisualOptions> {
   transformer?: TransformStream;
   private canvas?: OffscreenCanvas | HTMLCanvasElement;
+  private cartoonCanvas?: OffscreenCanvas | HTMLCanvasElement;
   private options: LiveVisualOptions = { mode: "original", decor: "none" };
 
   async init({ outputCanvas }: VideoTransformerInitOptions): Promise<void> {
     this.canvas = outputCanvas;
+    if (typeof OffscreenCanvas !== "undefined") {
+      this.cartoonCanvas = new OffscreenCanvas(480, 270);
+    } else if (typeof document !== "undefined") {
+      const cartoonCanvas = document.createElement("canvas");
+      cartoonCanvas.width = 480;
+      cartoonCanvas.height = 270;
+      this.cartoonCanvas = cartoonCanvas;
+    }
     this.transformer = new TransformStream<VideoFrame, VideoFrame>({
       transform: (frame, controller) => this.transform(frame, controller),
     });
@@ -46,6 +55,7 @@ class LiveVisualTransformer implements VideoTrackTransformer<LiveVisualOptions> 
 
   async destroy(_options?: TrackTransformerDestroyOptions): Promise<void> {
     this.canvas = undefined;
+    this.cartoonCanvas = undefined;
     this.transformer = undefined;
   }
 
@@ -79,9 +89,46 @@ class LiveVisualTransformer implements VideoTrackTransformer<LiveVisualOptions> 
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
       context.clearRect(0, 0, width, height);
-      context.filter = FILTERS[this.options.mode];
-      context.drawImage(frame, 0, 0, width, height);
-      context.filter = "none";
+      if (this.options.mode === "cartoon" && this.cartoonCanvas) {
+        const smallWidth = Math.min(480, width);
+        const smallHeight = Math.max(1, Math.round(height * smallWidth / width));
+        if (this.cartoonCanvas.width !== smallWidth) this.cartoonCanvas.width = smallWidth;
+        if (this.cartoonCanvas.height !== smallHeight) this.cartoonCanvas.height = smallHeight;
+        const smallContext = this.cartoonCanvas.getContext("2d") as
+          | CanvasRenderingContext2D
+          | OffscreenCanvasRenderingContext2D
+          | null;
+        if (!smallContext) throw new Error("Cartoon canvas is unavailable.");
+        smallContext.drawImage(frame, 0, 0, smallWidth, smallHeight);
+        const pixels = smallContext.getImageData(0, 0, smallWidth, smallHeight);
+        const data = pixels.data;
+        const luminance = (index: number) => data[index] * 0.299 + data[index + 1] * 0.587 + data[index + 2] * 0.114;
+        for (let y = 0; y < smallHeight; y += 1) {
+          for (let x = 0; x < smallWidth; x += 1) {
+            const index = (y * smallWidth + x) * 4;
+            const here = luminance(index);
+            const right = x + 1 < smallWidth ? luminance(index + 4) : here;
+            const below = y + 1 < smallHeight ? luminance(index + smallWidth * 4) : here;
+            const edge = Math.abs(here - right) + Math.abs(here - below) > 62;
+            if (edge) {
+              data[index] = 24;
+              data[index + 1] = 27;
+              data[index + 2] = 38;
+            } else {
+              data[index] = Math.min(255, Math.round(data[index] / 51) * 51);
+              data[index + 1] = Math.min(255, Math.round(data[index + 1] / 51) * 51);
+              data[index + 2] = Math.min(255, Math.round(data[index + 2] / 51) * 51);
+            }
+          }
+        }
+        smallContext.putImageData(pixels, 0, 0);
+        context.imageSmoothingEnabled = true;
+        context.drawImage(this.cartoonCanvas, 0, 0, width, height);
+      } else {
+        context.filter = FILTERS[this.options.mode];
+        context.drawImage(frame, 0, 0, width, height);
+        context.filter = "none";
+      }
 
       const symbols = DECORATIONS[this.options.decor];
       if (symbols.length) {
