@@ -1,0 +1,186 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+
+type ToolState = "ready" | "setup";
+type FeedPost = { id: string | number; author_id: number | null; like_count: number; comment_count: number; share_count: number; media?: Array<{ type: string }> };
+
+const presets = [
+  { name: "Original", value: "none" },
+  { name: "Bright", value: "brightness(1.12) contrast(1.05) saturate(1.12)" },
+  { name: "Warm", value: "sepia(.18) saturate(1.2) brightness(1.04)" },
+  { name: "Mono", value: "grayscale(1) contrast(1.08)" },
+  { name: "Soft", value: "brightness(1.06) contrast(.92) saturate(.88)" },
+];
+
+const ideas = [
+  { title: "Cerita di balik layar", text: "Satu hal yang jarang orang lihat dari proses saya adalah…" },
+  { title: "Tips singkat", text: "3 hal yang ingin saya ketahui sebelum mulai…" },
+  { title: "Sebelum & sesudah", text: "Ini proses perubahan dari awal sampai hasil akhirnya." },
+  { title: "Cerita komunitas", text: "Momen paling berkesan bersama komunitas minggu ini…" },
+];
+
+export default function CreatorStudioPage() {
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [preset, setPreset] = useState("none");
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiResult, setAiResult] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const [stats, setStats] = useState({ posts: 0, likes: 0, comments: 0, shares: 0 });
+  const [statsState, setStatsState] = useState<"loading" | "ready" | "error">("loading");
+  const imageRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    if (!file) { setPreview(""); return; }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch("/api/profile", { credentials: "same-origin", cache: "no-store" }).then(r => r.json()),
+      fetch("/api/feed", { credentials: "same-origin", cache: "no-store" }).then(r => r.json()),
+    ]).then(([profile, feed]) => {
+      if (!active) return;
+      if (!feed.success) throw new Error(feed.error || "Data Feed tidak tersedia.");
+      const own = (Array.isArray(feed.posts) ? feed.posts : []).filter((p: FeedPost) => Number(p.author_id) === Number(profile.profile?.user_id));
+      setStats(own.reduce((a: {posts:number;likes:number;comments:number;shares:number}, p: FeedPost) => ({
+        posts: a.posts + 1, likes: a.likes + Number(p.like_count || 0),
+        comments: a.comments + Number(p.comment_count || 0), shares: a.shares + Number(p.share_count || 0),
+      }), { posts: 0, likes: 0, comments: 0, shares: 0 }));
+      setStatsState("ready");
+    }).catch(() => { if (active) setStatsState("error"); });
+    return () => { active = false; };
+  }, []);
+
+  async function askAi() {
+    const prompt = aiPrompt.trim();
+    if (!prompt) { setAiError("Tuliskan tema atau jenis konten terlebih dahulu."); return; }
+    setAiBusy(true); setAiError(""); setAiResult("");
+    try {
+      const response = await fetch("/api/ai/chat", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: "Bantu saya sebagai creator BLIN9. Buat ide konten singkat dalam Bahasa Indonesia berdasarkan brief ini: " + prompt + ". Berikan 3 hook pembuka, satu caption siap pakai, dan ajakan interaksi. Jangan mengarang tren atau statistik aktual."
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "AI Creator belum dapat digunakan.");
+      setAiResult(data.message || "");
+    } catch (error) {
+      setAiError(error instanceof Error ? error.message : "AI Creator sedang tidak tersedia.");
+    } finally { setAiBusy(false); }
+  }
+
+  function downloadEdited() {
+    const image = imageRef.current;
+    if (!image || !file) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext("2d");
+    if (!context) { setAiError("Browser tidak mendukung ekspor gambar."); return; }
+    context.filter = preset;
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(blob => {
+      if (!blob) { setAiError("Gambar gagal diekspor."); return; }
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url; anchor.download = "blin9-edited-photo.png"; anchor.click();
+      URL.revokeObjectURL(url);
+    }, "image/png");
+  }
+
+  return (
+    <main className="min-h-screen bg-[#070b14] px-4 pb-12 pt-5 text-white sm:px-7">
+      <div className="mx-auto max-w-6xl">
+        <header className="mb-7 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <Link href="/feed" className="text-lg font-black tracking-tight">BLIN9<span className="text-blue-400">.</span></Link>
+          <div className="flex items-center gap-2">
+            <Link href="/chat" className="rounded-full border border-white/10 px-3 py-2 text-xs text-slate-200">Inbox</Link>
+            <Link href="/feed" className="rounded-full bg-white/10 px-3 py-2 text-xs text-white">← Feed</Link>
+          </div>
+        </header>
+
+        <div className="mb-7">
+          <p className="text-[10px] font-bold uppercase tracking-[.25em] text-cyan-300">BLIN9 · CREATOR STUDIO</p>
+          <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Create something worth sharing.</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Satu tempat untuk merancang ide, menyiapkan foto, dan mengembangkan konten untuk Feed dan Clips.</p>
+        </div>
+
+        <section className="mb-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["Posts", stats.posts], ["Likes", stats.likes], ["Comments", stats.comments], ["Shares", stats.shares],
+          ].map(([label, value]) => <div key={label} className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold">{statsState === "ready" ? value : statsState === "loading" ? "…" : "—"}</p></div>)}
+        </section>
+        {statsState === "error" && <p className="mb-5 text-xs text-amber-300">Rekap belum dapat dimuat. Angka tidak ditampilkan agar tidak menyesatkan.</p>}
+        <p className="mb-6 text-[11px] text-slate-500">Rekap di atas adalah total interaksi dari postingan publik milik akun yang tersedia di Feed, bukan statistik views atau laporan bulanan penuh.</p>
+
+        <div className="grid gap-6 lg:grid-cols-[1.15fr_.85fr]">
+          <section className="rounded-3xl border border-blue-400/20 bg-gradient-to-br from-[#11233b] to-[#0c1422] p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <div><p className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">AI Creator Assistant</p><h2 className="mt-1 text-xl font-bold">Bantu ide dan caption</h2></div>
+              <span className="rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] text-emerald-200">AI service</span>
+            </div>
+            <p className="mb-4 text-sm text-slate-400">Ceritakan tema, audiens, atau tujuan konten. AI membantu membuat hook, caption, dan ajakan interaksi.</p>
+            <textarea value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} rows={3} maxLength={1500} placeholder="Contoh: video 30 detik tentang proses membuat kopi untuk pemula…" className="w-full rounded-xl border border-white/10 bg-[#07111f] p-3 text-sm text-white outline-none focus:border-cyan-400/50" />
+            {aiError && <p role="alert" className="mt-3 rounded-lg bg-rose-500/10 p-3 text-xs text-rose-200">{aiError}</p>}
+            <button type="button" onClick={() => void askAi()} disabled={aiBusy || !aiPrompt.trim()} className="mt-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-3 text-xs font-bold disabled:opacity-50">{aiBusy ? "Sedang membuat ide…" : "✦ Buat ide dengan AI"}</button>
+            {aiResult && <div className="mt-4 whitespace-pre-wrap rounded-xl border border-cyan-300/15 bg-black/20 p-4 text-sm leading-7 text-slate-200"><div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-cyan-300">Hasil AI</div>{aiResult}<div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => void navigator.clipboard.writeText(aiResult)} className="rounded-lg border border-white/10 px-3 py-2 text-xs">Salin hasil</button><Link href="/feed?create=1" className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold">Buat postingan</Link></div></div>}
+          </section>
+
+          <section className="rounded-3xl border border-white/10 bg-[#0c1422] p-5 sm:p-6">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">Quick publish</p>
+            <h2 className="mt-1 text-xl font-bold">Mulai buat konten</h2>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <Link href="/feed?create=1" className="rounded-2xl border border-white/10 bg-white/[.03] p-4 hover:border-blue-400/40"><span className="text-2xl">✎</span><span className="mt-2 block text-sm font-bold">Post teks</span><span className="mt-1 block text-xs text-slate-500">Cerita dan update</span></Link>
+              <Link href="/feed?create=1" className="rounded-2xl border border-white/10 bg-white/[.03] p-4 hover:border-blue-400/40"><span className="text-2xl">▧</span><span className="mt-2 block text-sm font-bold">Foto / video</span><span className="mt-1 block text-xs text-slate-500">Terbitkan ke Feed</span></Link>
+              <Link href="/live" className="rounded-2xl border border-white/10 bg-white/[.03] p-4 hover:border-rose-400/40"><span className="text-2xl text-rose-300">●</span><span className="mt-2 block text-sm font-bold">Go Live</span><span className="mt-1 block text-xs text-slate-500">Siaran langsung</span></Link>
+              <Link href="/clips" className="rounded-2xl border border-white/10 bg-white/[.03] p-4 hover:border-blue-400/40"><span className="text-2xl">▤</span><span className="mt-2 block text-sm font-bold">My Clips</span><span className="mt-1 block text-xs text-slate-500">Video pendek</span></Link>
+            </div>
+          </section>
+        </div>
+
+        <section className="mt-7 rounded-3xl border border-white/10 bg-[#0c1422] p-5 sm:p-6">
+          <div className="mb-4"><p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">Photo editor</p><h2 className="mt-1 text-xl font-bold">Edit foto sederhana</h2><p className="mt-1 text-xs text-slate-500">Filter diproses langsung di browser. File asli tidak dikirim ke server sampai kamu memilih untuk mengunggahnya.</p></div>
+          <label className="inline-flex cursor-pointer items-center rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs font-semibold hover:bg-white/10">Pilih foto<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e => { const selected = e.target.files?.[0]; if (selected && selected.size <= 10 * 1024 * 1024) { setFile(selected); setAiError(""); } else if (selected) setAiError("Ukuran foto maksimal 10 MB."); e.target.value = ""; }} /></label>
+          {preview && <div className="mt-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_220px]">
+            <div className="overflow-hidden rounded-2xl bg-black/40"><img ref={imageRef} src={preview} alt="Photo preview" className="max-h-[480px] w-full object-contain" style={{ filter: preset }} /></div>
+            <div><p className="mb-3 text-xs font-bold text-slate-300">Pilih filter</p><div className="grid grid-cols-2 gap-2">{presets.map(item => <button key={item.name} type="button" onClick={() => setPreset(item.value)} className={`rounded-xl border px-3 py-3 text-xs ${preset === item.value ? "border-cyan-300/50 bg-cyan-400/10 text-cyan-100" : "border-white/10 text-slate-300"}`}>{item.name}</button>)}</div><button type="button" onClick={downloadEdited} className="mt-4 w-full rounded-xl bg-blue-600 px-4 py-3 text-xs font-bold">Download hasil edit</button><button type="button" onClick={() => { setFile(null); setPreset("none"); }} className="mt-2 w-full rounded-xl border border-white/10 px-4 py-3 text-xs text-slate-300">Hapus foto</button></div>
+          </div>}
+        </section>
+
+        <section className="mt-7">
+          <div className="mb-4"><p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">Creator toolkit</p><h2 className="mt-1 text-xl font-bold">Tools untuk produksi konten</h2></div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><div className="text-2xl">✂</div><h3 className="mt-2 font-bold">Auto Cut</h3><p className="mt-1 text-xs leading-5 text-slate-400">Pemotongan video otomatis memerlukan layanan pemrosesan video. Belum diaktifkan agar tidak menghasilkan file palsu.</p><span className="mt-3 inline-block rounded-full bg-amber-400/10 px-2 py-1 text-[10px] text-amber-200">Integrasi diperlukan</span></div>
+            <div className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><div className="text-2xl">▤</div><h3 className="mt-2 font-bold">Auto Subtitle</h3><p className="mt-1 text-xs leading-5 text-slate-400">Transkripsi suara dan sinkronisasi subtitle perlu layanan speech-to-text.</p><span className="mt-3 inline-block rounded-full bg-amber-400/10 px-2 py-1 text-[10px] text-amber-200">Integrasi diperlukan</span></div>
+            <div className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><div className="text-2xl">✧</div><h3 className="mt-2 font-bold">AI Selfie</h3><p className="mt-1 text-xs leading-5 text-slate-400">Efek AI untuk foto diri memerlukan model image-to-image dan kontrol privasi foto.</p><span className="mt-3 inline-block rounded-full bg-amber-400/10 px-2 py-1 text-[10px] text-amber-200">Model gambar belum terhubung</span></div>
+            <div className="rounded-2xl border border-white/10 bg-[#0c1422] p-4"><div className="text-2xl">♫</div><h3 className="mt-2 font-bold">Music & Sound</h3><p className="mt-1 text-xs leading-5 text-slate-400">Koleksi musik perlu katalog dengan lisensi penggunaan untuk publikasi.</p><span className="mt-3 inline-block rounded-full bg-amber-400/10 px-2 py-1 text-[10px] text-amber-200">Katalog berlisensi diperlukan</span></div>
+          </div>
+        </section>
+
+        <section className="mt-7 grid gap-5 lg:grid-cols-2">
+          <div className="rounded-3xl border border-white/10 bg-[#0c1422] p-5">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">Template & suggestions</p><h2 className="mt-1 text-xl font-bold">Mulai dari ide</h2>
+            <div className="mt-4 space-y-2">{ideas.map(idea => <button key={idea.title} type="button" onClick={() => { setAiPrompt(idea.text); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="w-full rounded-xl border border-white/10 bg-white/[.025] p-3 text-left hover:border-blue-400/30"><span className="block text-sm font-semibold">{idea.title}</span><span className="mt-1 block text-xs text-slate-400">{idea.text}</span></button>)}</div>
+          </div>
+          <div className="rounded-3xl border border-white/10 bg-[#0c1422] p-5">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">Trend discovery</p><h2 className="mt-1 text-xl font-bold">Ide tren konten</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-400">Belum ada sumber tren real-time yang terhubung. Untuk sementara, gunakan format yang bisa kamu kembangkan sendiri:</p>
+            <ul className="mt-3 space-y-2 text-sm text-slate-300"><li>• Behind the scenes</li><li>• Tutorial singkat dan tips</li><li>• Before / after</li><li>• Cerita komunitas dan kolaborasi</li></ul>
+            <p className="mt-4 text-[11px] text-amber-200">Saran ini adalah ide editorial, bukan klaim tren populer saat ini.</p>
+          </div>
+        </section>
+
+        <footer className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-slate-500"><span>BLIN9 · CONNECT BEYOND BOUNDARIES</span><Link href="/feed" className="text-cyan-300">Kembali ke Feed →</Link></footer>
+      </div>
+    </main>
+  );
+}
