@@ -246,9 +246,15 @@ server.listen(Number(process.env.PORT || 10000), "0.0.0.0", () => {
   console.info("[media-worker] health endpoint listening");
 });
 
+let stopping = false;
+let queuePromise = null;
+
 async function shutdown() {
-  console.info("[media-worker] shutting down");
+  if (stopping) return;
+  console.info("[media-worker] stopping after the current media job");
+  stopping = true;
   server.close();
+  if (queuePromise) await queuePromise.catch(() => undefined);
   await pool.end();
   s3.destroy();
   process.exit(0);
@@ -258,7 +264,7 @@ process.on("SIGINT", shutdown);
 
 console.info("[media-worker] started; polling the shared media_processing_jobs queue");
 async function pollQueue() {
-  while (true) {
+  while (!stopping) {
     try {
       const job = await claimJob();
       if (!job) {
@@ -278,7 +284,7 @@ async function pollQueue() {
     }
   }
 }
-pollQueue().catch(error => {
+queuePromise = pollQueue().catch(error => {
   console.error("[media-worker] fatal queue loop error:", error);
   process.exit(1);
 });
