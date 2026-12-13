@@ -41,6 +41,21 @@ export async function GET(request: NextRequest) {
     const limit = Number.isInteger(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 50) : 30;
     const requestedOffset = Number(request.nextUrl.searchParams.get("offset") || 0);
     const offset = Number.isInteger(requestedOffset) ? Math.max(requestedOffset, 0) : 0;
+    const rawCursor = request.nextUrl.searchParams.get("cursor");
+    let cursor: { sortAt: string; createdAt: string; id: string } | null = null;
+    if (rawCursor) {
+      try {
+        const decoded = JSON.parse(Buffer.from(rawCursor, "base64url").toString("utf8"));
+        const validDate = (value: unknown) => typeof value === "string" && !Number.isNaN(Date.parse(value));
+        if (!decoded || !validDate(decoded.sortAt) || !validDate(decoded.createdAt) ||
+            typeof decoded.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(decoded.id)) {
+          throw new Error("Invalid cursor");
+        }
+        cursor = { sortAt: decoded.sortAt, createdAt: decoded.createdAt, id: decoded.id };
+      } catch {
+        return NextResponse.json({ error: "Invalid feed cursor. Refresh the feed and try again." }, { status: 400 });
+      }
+    }
 
     const result = await db.query(
       `
@@ -165,23 +180,39 @@ export async function GET(request: NextRequest) {
           ))
         )
         AND ($4::integer IS NULL OR (p.publisher_type = 'personal' AND p.author_id = $4))
+        AND (
+          $7::timestamptz IS NULL
+          OR (COALESCE(p.published_at, p.created_at), p.created_at, p.id)
+             < ($7::timestamptz, $8::timestamptz, $9::uuid)
+        )
 
       ORDER BY
-        p.published_at DESC NULLS LAST,
-        p.created_at DESC
+        COALESCE(p.published_at, p.created_at) DESC,
+        p.created_at DESC,
+        p.id DESC
 
       LIMIT $5
-      OFFSET $6
+      OFFSET CASE WHEN $7::timestamptz IS NULL THEN $6 ELSE 0 END
       `,
-      [userId, query, followingOnly, authorId, limit + 1, offset]
+      [userId, query, followingOnly, authorId, limit + 1, offset,
+       cursor?.sortAt ?? null, cursor?.createdAt ?? null, cursor?.id ?? null]
     );
 
     const hasMore = result.rows.length > limit;
     const posts = hasMore ? result.rows.slice(0, limit) : result.rows;
+    const lastPost = posts[posts.length - 1];
+    const nextCursor = hasMore && lastPost
+      ? Buffer.from(JSON.stringify({
+          sortAt: lastPost.published_at || lastPost.created_at,
+          createdAt: lastPost.created_at,
+          id: lastPost.id,
+        })).toString("base64url")
+      : null;
     return NextResponse.json({
       success: true,
       posts,
       hasMore,
+      nextCursor,
       nextOffset: offset + posts.length,
       sponsoredCampaigns: [],
     });
