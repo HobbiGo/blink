@@ -35,6 +35,8 @@ export async function GET(request: NextRequest) {
 
     const query = (request.nextUrl.searchParams.get("q") || "").trim().slice(0, 100);
     const followingOnly = request.nextUrl.searchParams.get("following") === "1";
+    const rawAuthorId = request.nextUrl.searchParams.get("authorId");
+    const authorId = rawAuthorId && /^\\d+$/.test(rawAuthorId) ? Number(rawAuthorId) : null;
 
     const result = await db.query(
       `
@@ -157,6 +159,7 @@ export async function GET(request: NextRequest) {
               AND following.target_user_id = p.author_id
           ))
         )
+        AND ($4::integer IS NULL OR (p.publisher_type = 'personal' AND p.author_id = $4))
 
       ORDER BY
         p.published_at DESC NULLS LAST,
@@ -164,7 +167,7 @@ export async function GET(request: NextRequest) {
 
       LIMIT 30
       `,
-      [userId, query, followingOnly]
+      [userId, query, followingOnly, authorId]
     );
 
 
