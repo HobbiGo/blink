@@ -80,9 +80,10 @@ export default function LoginPage() {
             <label htmlFor="login-email">{t("email")}</label>
             <input
               id="login-email"
+              name="email"
               required
               type="email"
-              autoComplete="email"
+              autoComplete="username"
               maxLength={254}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -93,6 +94,7 @@ export default function LoginPage() {
             <label htmlFor="login-password">{t("password")}</label>
             <input
               id="login-password"
+              name="password"
               required
               type="password"
               autoComplete="current-password"
