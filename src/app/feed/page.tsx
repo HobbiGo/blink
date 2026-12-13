@@ -200,8 +200,15 @@ function getInitials(value: string) {
 }
 
 
-function FeedVideo({ src, poster, captions }: { src: string; poster?: string | null; captions?: string | null }) {
+function FeedVideo({ src, fallbackSrc, poster, captions }: { src: string; fallbackSrc?: string; poster?: string | null; captions?: string | null }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [activeSrc, setActiveSrc] = useState(src);
+  const [playbackError, setPlaybackError] = useState(false);
+
+  useEffect(() => {
+    setActiveSrc(src);
+    setPlaybackError(false);
+  }, [src]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -216,14 +223,14 @@ function FeedVideo({ src, poster, captions }: { src: string; poster?: string | n
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.35) {
             void video.play().catch(() => undefined);
           } else {
             video.pause();
           }
         }
       },
-      { threshold: [0, 0.5, 1], rootMargin: "160px 0px" }
+      { threshold: [0, 0.35, 0.5, 1], rootMargin: "320px 0px" }
     );
 
     observer.observe(video);
@@ -231,7 +238,16 @@ function FeedVideo({ src, poster, captions }: { src: string; poster?: string | n
       observer.disconnect();
       video.pause();
     };
-  }, [src]);
+  }, [activeSrc]);
+
+  function handlePlaybackError() {
+    if (fallbackSrc && activeSrc !== fallbackSrc) {
+      setActiveSrc(fallbackSrc);
+      setPlaybackError(false);
+      return;
+    }
+    setPlaybackError(true);
+  }
 
   async function openFullscreen() {
     const video = videoRef.current;
@@ -249,16 +265,19 @@ function FeedVideo({ src, poster, captions }: { src: string; poster?: string | n
     <div className="relative w-full bg-black">
       <video
         ref={videoRef}
-        src={src}
+        src={activeSrc}
+        poster={poster || undefined}
         controls
         muted
         loop
         playsInline
-        preload="none"
+        preload="metadata"
+        onError={handlePlaybackError}
         className="blin9-feed-video w-full bg-black object-contain"
       >
         {captions && <track kind="captions" src={captions} srcLang="id" label="Subtitle otomatis" default />}
       </video>
+      {playbackError && <div role="status" className="absolute inset-x-3 bottom-3 z-10 rounded-lg border border-amber-300/20 bg-black/80 px-3 py-2 text-xs text-amber-100">Video belum dapat diputar. File asli dan hasil pemrosesan belum tersedia.</div>}
       <button type="button" onClick={() => void openFullscreen()} aria-label="Tampilkan video layar penuh"
         className="absolute right-3 top-3 z-10 rounded-full border border-white/20 bg-black/65 px-3 py-2 text-xs font-bold text-white backdrop-blur">
         ⛶ Layar penuh
@@ -1420,7 +1439,7 @@ export default function FeedPage() {
                           {post.media.map((media) => (
                             <div key={media.id} className="blin9-feed-media-item overflow-hidden rounded-xl border border-white/10 bg-black/20">
                               {media.type === "video" ? (
-                                <FeedVideo src={media.playbackUrl || media.url} poster={media.thumbnailUrl} captions={media.transcriptUrl} />
+                                <FeedVideo src={media.playbackUrl || media.url} fallbackSrc={media.url} poster={media.thumbnailUrl} captions={media.transcriptUrl} />
                               ) : media.type === "audio" ? (
                                 <div className="border-t border-cyan-300/15 bg-cyan-300/[0.045] p-4"><div className="mb-2 flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-full bg-cyan-300/15 text-cyan-200">♫</span><div><p className="text-xs font-bold text-cyan-100">Creator music / soundtrack</p><p className="text-[10px] text-slate-400">Audio terlampir pada postingan</p></div></div><audio src={media.audioPlaybackUrl || media.url} controls preload="metadata" className="h-9 w-full" /></div>
                               ) : (
