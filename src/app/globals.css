@@ -2276,8 +2276,8 @@ section {
 .blin9-language-control {
   position: fixed;
   z-index: 1000;
-  top: 76px;
-  right: 16px;
+  top: 14px;
+  right: 14px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -2303,7 +2303,7 @@ section {
 }
 .blin9-language-control select option { background: #101b2c; color: #f5f8ff; }
 @media (max-width: 640px) {
-  .blin9-language-control { top: 66px; right: 10px; min-height: 34px; padding: 0 7px; }
+  .blin9-language-control { top: 10px; right: 10px; min-height: 34px; padding: 0 7px; }
   .blin9-language-control select { max-width: 125px; font-size: 11px; }
 }
 
