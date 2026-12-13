@@ -81,6 +81,7 @@ type FeedPost = {
   created_at: string;
   author_name: string | null;
   author_avatar_url?: string | null;
+  author_username?: string | null;
   publisher_company_name: string | null;
   destinations: Destination[];
   visibility?: "public" | "private";
@@ -1252,9 +1253,13 @@ export default function FeedPage() {
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="truncate text-sm font-bold text-white">
-                              {postPublisher}
-                            </h3>
+                            {post.publisher_type === "personal" && post.author_username ? (
+                              <Link href={"/u/" + encodeURIComponent(post.author_username)} className="truncate text-sm font-bold text-white hover:text-cyan-300">
+                                {postPublisher}
+                              </Link>
+                            ) : (
+                              <h3 className="truncate text-sm font-bold text-white">{postPublisher}</h3>
+                            )}
 
                             {post.publisher_type === "company" && (
                               <span className="rounded-md border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[9px] font-bold tracking-wide text-cyan-300">
