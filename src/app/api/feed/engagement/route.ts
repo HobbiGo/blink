@@ -224,7 +224,7 @@ export async function POST(request: NextRequest) {
                 actionUrl: "/connect?view=connections",
                 entityType: "profile",
                 entityId: String(userId),
-                idempotencyKey: "social-follow:" + userId + ":" + targetUserId,
+                idempotencyKey: "social-follow:" + userId + ":" + targetUserId + ":" + String(Date.now()),
               });
             } catch (notificationError) {
               console.error("Follow notification:", notificationError);
