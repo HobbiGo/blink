@@ -1021,10 +1021,10 @@ export default function FeedPage() {
 
               <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.025] p-4">
                 <label htmlFor="feed-media" className="block text-xs font-bold text-slate-200">
-                  Add photos or videos
+                  Add photos, videos or music
                 </label>
                 <p className="mt-1 text-[11px] leading-5 text-slate-500">
-                  Up to 5 files. Images 10 MB, videos 100 MB / 30 seconds, and soundtrack 20 MB.
+                  Up to 5 files. Images 10 MB, videos 100 MB / 30 seconds, soundtrack 20 MB. Audio is attached as a player; it is not mixed into the video file.
                 </p>
                 <input
                   id="feed-media"
