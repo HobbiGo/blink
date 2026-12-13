@@ -92,6 +92,14 @@ type FeedPost = {
   viewer_follows: boolean;
 };
 
+type LiveRoom = {
+  id: string;
+  title: string;
+  host_name: string;
+  host_avatar?: string | null;
+  created_at?: string;
+};
+
 type SponsoredCampaign = {
   id: string;
   headline: string;
@@ -209,6 +217,7 @@ export default function FeedPage() {
   const router = useRouter();
 
   const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [liveRooms, setLiveRooms] = useState<LiveRoom[]>([]);
   const [sponsoredCampaigns, setSponsoredCampaigns] = useState<SponsoredCampaign[]>([]);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, FeedComment[]>>({});
   const [likesByPost, setLikesByPost] = useState<Record<string, FeedActor[]>>({});
@@ -282,6 +291,21 @@ export default function FeedPage() {
     setPosts(Array.isArray(data.posts) ? data.posts : []);
     setSponsoredCampaigns(Array.isArray(data.sponsoredCampaigns) ? data.sponsoredCampaigns : []);
   }, [router, searchQuery]);
+
+  const loadLiveRooms = useCallback(async () => {
+    try {
+      const response = await fetch("/api/live", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      setLiveRooms(Array.isArray(data.rooms) ? data.rooms : []);
+    } catch { /* Live availability must not block the regular Feed. */ }
+  }, []);
+
+  useEffect(() => {
+    void loadLiveRooms();
+    const timer = window.setInterval(() => void loadLiveRooms(), 15000);
+    return () => window.clearInterval(timer);
+  }, [loadLiveRooms]);
 
   useEffect(() => {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("create") === "1") {
@@ -866,7 +890,7 @@ export default function FeedPage() {
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-300">Your network</p>
               <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white md:text-3xl">For you</h1>
             </div>
-            <button type="button" onClick={async () => { try { setError(""); await loadFeed(); setMessage("Feed refreshed."); } catch (err) { setError(err instanceof Error ? err.message : "Unable to refresh Feed."); } }} aria-label="Refresh Feed" title="Refresh Feed" className="blin9-feed-refresh">↻</button>
+            <button type="button" onClick={async () => { try { setError(""); await Promise.all([loadFeed(), loadLiveRooms()]); setMessage("Feed refreshed."); } catch (err) { setError(err instanceof Error ? err.message : "Unable to refresh Feed."); } }} aria-label="Refresh Feed" title="Refresh Feed" className="blin9-feed-refresh">↻</button>
           </div>
 
           {/* STATUS MESSAGES */}
@@ -1105,6 +1129,27 @@ export default function FeedPage() {
             </form>
               </section>
             </div>
+          )}
+
+          {/* LIVE NOW — active broadcasts appear automatically and disappear when ended */}
+          {liveRooms.length > 0 && (
+            <section aria-label="Live sekarang" className="mb-6 overflow-hidden rounded-2xl border border-rose-400/20 bg-gradient-to-br from-[#241522] via-[#111827] to-[#0c1422] p-4 sm:p-5">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div><p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-rose-300">BLIN9 LIVE</p><h2 className="mt-1 text-lg font-bold text-white">Sedang Live sekarang</h2></div>
+                <Link href="/live" className="text-xs font-semibold text-rose-200 hover:text-white">Lihat semua →</Link>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {liveRooms.map((room) => (
+                  <Link key={room.id} href={"/live?room=" + encodeURIComponent(room.id)} className="flex min-w-0 items-center gap-3 rounded-xl border border-rose-300/15 bg-black/25 p-3 transition hover:border-rose-300/40 hover:bg-black/35">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-rose-300/25 bg-rose-500/10">
+                      {room.host_avatar ? <Image src={room.host_avatar} alt="" width={44} height={44} unoptimized className="h-full w-full object-cover" /> : <span className="text-sm font-bold text-rose-100">{getInitials(room.host_name || "BL")}</span>}
+                    </span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-white">{room.title}</span><span className="mt-1 block truncate text-xs text-slate-400">{room.host_name}</span></span>
+                    <span className="shrink-0 rounded-full border border-red-300/25 bg-red-500/15 px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-red-200">● Live</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
           )}
 
           {/* POSTS */}

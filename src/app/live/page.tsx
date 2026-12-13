@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LiveKitRoom, VideoConference, RoomAudioRenderer } from "@livekit/components-react";
 import "@livekit/components-styles";
 import Link from "next/link";
@@ -28,6 +28,7 @@ export default function LivePage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
+  const autoJoinAttempted = useRef(false);
 
   const loadRooms = useCallback(async () => {
     try {
@@ -76,6 +77,26 @@ export default function LivePage() {
     }
   }
 
+  useEffect(() => {
+    if (autoJoinAttempted.current) return;
+    const roomId = new URLSearchParams(window.location.search).get("room");
+    if (!roomId) return;
+    autoJoinAttempted.current = true;
+    void perform("join", roomId);
+  }, []);
+
+  async function activateHostBroadcast(roomId: string) {
+    try {
+      const response = await fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "activate", id: roomId }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Tidak dapat mengaktifkan siaran.");
+      setNotice("Siaran Anda sekarang tampil di Feed dan daftar Live.");
+      await loadRooms();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Tidak dapat mengaktifkan siaran.");
+    }
+  }
+
   if (session) {
     return (
       <main className="min-h-screen bg-[#070b14] px-3 py-4 text-white sm:px-6">
@@ -97,6 +118,7 @@ export default function LivePage() {
               serverUrl={session.serverUrl}
               connect
               options={{ adaptiveStream: true, dynacast: true }}
+              onConnected={() => { if (isHost) void activateHostBroadcast(session.room.id); }}
               onDisconnected={() => { setSession(null); setIsHost(false); void loadRooms(); }}
               data-lk-theme="default"
               style={{ height: "min(78vh, 860px)", minHeight: "420px" }}

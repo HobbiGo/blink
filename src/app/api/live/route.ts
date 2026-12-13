@@ -44,6 +44,9 @@ export async function GET() {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Silakan login untuk melihat Live." }, { status: 401 });
   try {
+    await db.query(
+      `UPDATE blin9_live_rooms SET status = 'ended', ended_at = NOW() WHERE status = 'starting' AND created_at < NOW() - INTERVAL '10 minutes'`
+    );
     const result = await db.query(
       `SELECT r.id, r.title, r.room_name, r.created_at,
               COALESCE(p.full_name, u.name, 'BLIN9 Creator') AS host_name,
@@ -81,13 +84,22 @@ export async function POST(request: NextRequest) {
       const roomName = `blin9-${crypto.randomUUID()}`;
       const created = await db.query(
         `INSERT INTO blin9_live_rooms (host_id, title, room_name, status)
-         VALUES ($1, $2, $3, 'live')
+         VALUES ($1, $2, $3, 'starting')
          RETURNING id, title, room_name`,
         [user.id, title, roomName],
       );
       const room = created.rows[0];
       const credentials = await issueToken(room.room_name, user, true);
       return NextResponse.json({ room: { id: room.id, title: room.title, host_name: user.name }, ...credentials }, { status: 201 });
+    }
+
+    if (body.action === "activate" && typeof body.id === "string") {
+      const activated = await db.query(
+        `UPDATE blin9_live_rooms SET status = 'live' WHERE id = $1 AND host_id = $2 AND status = 'starting' RETURNING id`,
+        [body.id, user.id],
+      );
+      if (!activated.rows[0]) return NextResponse.json({ error: "Siaran tidak dapat diaktifkan atau sudah berakhir." }, { status: 409 });
+      return NextResponse.json({ success: true });
     }
 
     if (body.action === "join" && typeof body.id === "string") {
