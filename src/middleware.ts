@@ -23,6 +23,7 @@ export default auth((request) => {
     "/hub",
     "/chat",
     "/meet",
+    "/live",
     "/ads",
     "/logistics",
     "/finance",
