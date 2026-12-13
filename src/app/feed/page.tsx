@@ -361,6 +361,19 @@ export default function FeedPage() {
           );
         }
 
+        // BLIN9 is personal-account-only: synchronize the server-side
+        // publishing account before enabling the local composer.
+        const accountResponse = await fetch("/api/account/switch", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "personal" }),
+        });
+        const accountData = await accountResponse.json().catch(() => ({}));
+        if (!accountResponse.ok || !accountData.success) {
+          throw new Error(accountData.error || "Unable to activate your Personal Account for publishing.");
+        }
+
         if (!active) return;
 
         const companyList = Array.isArray(
@@ -918,6 +931,17 @@ export default function FeedPage() {
           {composerOpen && (
             <div className="fixed inset-0 z-[1300] flex items-end justify-center bg-[#020611]/80 p-0 backdrop-blur-md sm:items-center sm:p-5" onClick={() => !publishing && setComposerOpen(false)}>
               <section role="dialog" aria-modal="true" aria-labelledby="create-post-title" className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0b1728] p-5 shadow-2xl shadow-black/60 sm:rounded-3xl sm:p-7" onClick={(event) => event.stopPropagation()}>
+                {error && (
+                  <div role="alert" aria-live="assertive" className="mb-4 rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-sm leading-6 text-red-200">
+                    <strong className="block text-xs uppercase tracking-wide">Post belum berhasil</strong>
+                    <span>{error}</span>
+                  </div>
+                )}
+                {message && (
+                  <div role="status" aria-live="polite" className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+                    {message}
+                  </div>
+                )}
                 <div className="mb-5 flex items-center justify-between gap-4">
                   <div>
                     <p className="text-[10px] font-extrabold tracking-[0.24em] text-cyan-300">BLIN9 CREATOR STUDIO</p>
