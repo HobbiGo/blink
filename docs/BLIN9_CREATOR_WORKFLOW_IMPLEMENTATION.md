@@ -18,7 +18,7 @@ Target: `feature/blin9-social-only-preview-20261213` and Neon Preview only.
 - Added AI Selfie image editing behind the server-side OpenAI image API, with a 3-request daily per-user quota and prompts that preserve identity and physical proportions. The edited result is returned for preview/download; it is not silently uploaded to storage.
 - Media delivery now returns 404 for a requested variant that is not ready instead of silently serving the original file under the wrong variant URL.
 - Worker shutdown stops claiming new jobs and waits for the current job before closing its database and R2 clients.
-- Preview migrations `20261213_media_audio_captions.sql`, `20261213_media_probe_metadata.sql`, `20261213_feed_media_layout.sql`, `20261213_creator_ai_image_quota.sql`, `20261213_media_auto_cut.sql`, and `20261213_media_audio_metadata.sql` were applied to Neon Preview branch `br-twilight-tree-bi356mp6`.
+- Preview migrations `20261213_media_audio_captions.sql`, `20261213_media_probe_metadata.sql`, `20261213_feed_media_layout.sql`, `20261213_creator_ai_image_quota.sql`, `20261213_media_auto_cut.sql`, and `20261213_media_audio_metadata.sql`, `20261213_media_auto_cut.sql`, and `20261213_media_audio_metadata.sql` were applied to Neon Preview branch `br-twilight-tree-bi356mp6`.
 - Render Blueprint declares `OPENAI_API_KEY` as a manual secret for the Preview worker. Do not paste the key into chat.
 
 ## Configuration gates
