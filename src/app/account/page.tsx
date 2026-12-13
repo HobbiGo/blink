@@ -71,6 +71,7 @@ export default function PersonalAccountPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
@@ -237,6 +238,30 @@ export default function PersonalAccountPage() {
     setCopyMessage("");
   }
 
+  async function uploadAvatar(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) { setError("Choose a JPG, PNG, WebP, or GIF image."); return; }
+    if (file.size > 10 * 1024 * 1024) { setError("Profile photos must be 10 MB or smaller."); return; }
+    setUploadingAvatar(true); setError(""); setMessage("");
+    try {
+      const prepareResponse = await fetch("/api/media/upload", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileName: file.name, mimeType: file.type, sizeBytes: file.size, category: "avatar" }) });
+      const prepareData = await prepareResponse.json();
+      if (!prepareResponse.ok || !prepareData.success || !prepareData.upload) throw new Error(prepareData.error || "Unable to prepare photo upload.");
+      const upload = prepareData.upload;
+      const putResponse = await fetch(upload.uploadUrl, { method: "PUT", headers: upload.headers || { "Content-Type": file.type }, body: file });
+      if (!putResponse.ok) throw new Error("Photo upload failed. Please try again.");
+      const completeResponse = await fetch("/api/media/complete", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: upload.mediaId, objectKey: upload.objectKey, fileName: file.name, mimeType: file.type, sizeBytes: file.size, category: "avatar" }) });
+      const completeData = await completeResponse.json();
+      if (!completeResponse.ok || !completeData.success || !completeData.media?.public_url) throw new Error(completeData.error || "Unable to verify uploaded photo.");
+      const saveResponse = await fetch("/api/profile", { method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ avatar_url: completeData.media.public_url }) });
+      const saveData: ApiResponse = await saveResponse.json();
+      if (!saveResponse.ok || !saveData.success || !saveData.profile) throw new Error(saveData.error || "Photo uploaded but could not be saved to your profile.");
+      setProfile((current) => ({ ...current, ...saveData.profile })); setMessage("Profile photo uploaded and saved.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Unable to upload profile photo."); }
+    finally { setUploadingAvatar(false); }
+  }
   async function copyProfileLink() {
     if (!profileUrl || !canViewPublicProfile) return;
 
@@ -664,20 +689,21 @@ export default function PersonalAccountPage() {
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className={labelClass}>
-                    Profile Photo URL
-                  </label>
-
-                  <input
-                    className={inputClass}
-                    type="url"
-                    value={profile.avatar_url || ""}
-                    onChange={(e) =>
-                      updateField("avatar_url", e.target.value)
-                    }
-                    maxLength={2000}
-                    placeholder="https://example.com/avatar.jpg"
-                  />
+                  <label className={labelClass}>Profile Photo</label>
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                    <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-blue-400/40 bg-blue-500/10 text-xl font-bold text-blue-200">
+                      {profile.avatar_url ? <Image src={profile.avatar_url} alt="Profile photo preview" width={80} height={80} unoptimized className="h-full w-full object-cover" /> : initials}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <input className={inputClass} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void uploadAvatar(event)} disabled={uploadingAvatar} aria-label="Upload profile photo from device" />
+                      <p className="mt-2 text-xs text-gray-500">Choose a photo from your phone or computer. JPG, PNG, WebP, or GIF · max 10 MB.</p>
+                      {uploadingAvatar && <p className="mt-2 text-xs text-blue-300">Uploading and saving photo…</p>}
+                    </div>
+                  </div>
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-xs text-slate-400">Use a photo URL instead</summary>
+                    <input className={`${inputClass} mt-3`} type="url" value={profile.avatar_url || ""} onChange={(e) => updateField("avatar_url", e.target.value)} maxLength={2000} placeholder="https://example.com/avatar.jpg" />
+                  </details>
                 </div>
 
                 <div className="md:col-span-2">
