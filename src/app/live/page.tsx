@@ -169,20 +169,6 @@ export default function LivePage() {
                 <LiveMediaStage isHost={isHost} />
                 <RoomAudioRenderer />
               </LiveKitRoom>
-              <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex flex-col items-start gap-2 sm:inset-x-5">
-                <div className="max-h-32 w-full max-w-[min(100%,420px)] space-y-1 overflow-hidden">
-                  {snapshot.chat.slice(-4).map((item) => <div key={item.id} className="w-fit max-w-full rounded-xl bg-black/65 px-3 py-1.5 text-xs text-white shadow-lg backdrop-blur"><b className="mr-2 text-blue-200">{item.sender_name}</b><span className="break-words">{item.message}</span></div>)}
-                </div>
-                <div className="pointer-events-auto flex w-full items-center justify-between gap-2">
-                  <form onSubmit={sendChat} className="flex min-w-0 max-w-[min(100%,420px)] flex-1 gap-2 rounded-full border border-white/20 bg-black/70 p-1.5 backdrop-blur">
-                    <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={500} placeholder="Tulis komentar..." className="min-w-0 flex-1 bg-transparent px-3 text-xs text-white outline-none placeholder:text-slate-300" />
-                    <button type="submit" disabled={!chatDraft.trim()} className="rounded-full bg-blue-600 px-4 py-2 text-xs font-bold disabled:opacity-40">Kirim</button>
-                  </form>
-                  <div className="flex shrink-0 gap-1.5">
-                    <button onClick={() => void postActivity({ action: "reaction", reaction: "like" }).catch((e) => setNotice(e.message))} className="rounded-full border border-white/20 bg-black/70 px-3 py-2 text-sm">👍</button>
-                    <button onClick={() => void postActivity({ action: "reaction", reaction: "love" }).catch((e) => setNotice(e.message))} className="rounded-full border border-white/20 bg-black/70 px-3 py-2 text-sm">❤️</button>
-                  </div>
-                </div>
               </div>
               </div>
               <div className="grid grid-cols-2 gap-2 border-t border-white/10 bg-[#0a1321] p-3 sm:grid-cols-4">
@@ -204,8 +190,27 @@ export default function LivePage() {
             </section>
 
             <aside className="flex min-h-[520px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422]">
-              <div className="border-b border-white/10 p-4"><div className="flex items-center justify-between gap-2"><div><h2 className="font-bold">Aktivitas Live</h2><p className="mt-1 text-[10px] text-slate-500">Komentar tampil di atas video</p></div>{!isHost && <button onClick={() => void toggleHostFollow()} disabled={followBusy || !session.room.host_id} className="rounded-full border border-blue-300/30 bg-blue-500/10 px-3 py-2 text-xs font-bold text-blue-100 disabled:opacity-50">{followBusy ? "Memproses..." : snapshot.viewerFollows ? "✓ Following" : "+ Follow"}</button>}</div></div>
+              <div className="border-b border-white/10 p-4"><div className="flex items-center justify-between gap-2"><div><h2 className="font-bold">Aktivitas Live</h2><p className="mt-1 text-[10px] text-slate-500">Ruang percakapan Live</p></div>{!isHost && <button onClick={() => void toggleHostFollow()} disabled={followBusy || !session.room.host_id} className="rounded-full border border-blue-300/30 bg-blue-500/10 px-3 py-2 text-xs font-bold text-blue-100 disabled:opacity-50">{followBusy ? "Memproses..." : snapshot.viewerFollows ? "✓ Following" : "+ Follow"}</button>}</div></div>
               <div className="border-b border-white/10 p-3 text-xs text-slate-400">Penonton bergabung: <b className="text-white">{snapshot.viewerCount}</b>{snapshot.viewers.length > 0 && <p className="mt-2 truncate text-[11px]">{snapshot.viewers.slice(0,5).join(" · ")}</p>}</div>
+              <div className="flex min-h-[220px] flex-1 flex-col border-b border-white/10">
+                <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
+                  <h3 className="text-xs font-bold">Chat Live</h3>
+                  <span className="text-[10px] text-slate-500">{snapshot.chat.length} pesan terbaru</span>
+                </div>
+                <div aria-live="polite" className="min-h-[130px] flex-1 space-y-2 overflow-y-auto px-3 py-3">
+                  {snapshot.chat.length ? snapshot.chat.map((item) => (
+                    <div key={item.id} className="rounded-xl bg-white/[0.04] px-3 py-2">
+                      <p className="text-[10px] font-bold text-blue-200">{item.sender_name}</p>
+                      <p className="mt-1 break-words text-xs leading-5 text-slate-200">{item.message}</p>
+                      <p className="mt-1 text-right text-[9px] text-slate-600">{new Date(item.created_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</p>
+                    </div>
+                  )) : <p className="py-8 text-center text-xs text-slate-500">Belum ada komentar. Mulai percakapan di sini.</p>}
+                </div>
+                <form onSubmit={sendChat} className="flex gap-2 border-t border-white/10 p-3">
+                  <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={500} placeholder="Tulis komentar..." aria-label="Tulis komentar Live" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-xs text-white outline-none placeholder:text-slate-500 focus:border-blue-400" />
+                  <button type="submit" disabled={!chatDraft.trim()} className="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40">Kirim</button>
+                </form>
+              </div>
               <div className="border-t border-white/10 p-3">
                 <p className="mb-2 text-xs font-bold">Interaksi penonton</p>
                 <div className="grid grid-cols-2 gap-2"><button onClick={() => void postActivity({ action: "reaction", reaction: "like" }).catch((e) => setNotice(e.message))} className="rounded-xl border border-white/10 py-2 text-xs">👍 Like · {snapshot.stats.likes}</button><button onClick={() => void postActivity({ action: "reaction", reaction: "love" }).catch((e) => setNotice(e.message))} className="rounded-xl border border-white/10 py-2 text-xs">❤️ Love · {snapshot.stats.loves}</button></div>
@@ -273,7 +278,7 @@ function LiveMediaStage({ isHost }: { isHost: boolean }) {
         )}
       </div>
       {isHost && (
-        <div className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 bg-[#0a111e] px-3 py-2">
+        <div className="relative z-30 flex shrink-0 flex-wrap items-center justify-center gap-2 border-t border-white/10 bg-[#0a111e] px-3 py-3">
           <button type="button" onClick={() => void toggleMicrophone()} aria-pressed={isMicrophoneEnabled} className={`rounded-full px-4 py-2 text-xs font-bold ${isMicrophoneEnabled ? "bg-white/10 text-white" : "bg-rose-500/20 text-rose-200"}`}>
             {isMicrophoneEnabled ? "Mic aktif" : "Mic mati"}
           </button>
