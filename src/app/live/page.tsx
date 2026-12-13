@@ -119,7 +119,19 @@ export default function LivePage() {
               connect
               options={{ adaptiveStream: true, dynacast: true }}
               onConnected={() => { if (isHost) void activateHostBroadcast(session.room.id); }}
-              onDisconnected={() => { setSession(null); setIsHost(false); void loadRooms(); }}
+              onDisconnected={() => {
+                if (isHost) {
+                  void fetch("/api/live", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "same-origin",
+                    body: JSON.stringify({ action: "end", id: session.room.id }),
+                  });
+                }
+                setSession(null);
+                setIsHost(false);
+                void loadRooms();
+              }}
               data-lk-theme="default"
               style={{ height: "min(78vh, 860px)", minHeight: "420px" }}
             >
