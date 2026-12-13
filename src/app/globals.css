@@ -3139,3 +3139,54 @@ body:has(.blin9-feed-page) .blin9-language-control[data-placement="global"] { di
   .blin9-feed-header .blin9-language-control[data-placement="inline"] > button { min-height: 32px !important; padding: 0 6px !important; gap: 4px !important; }
   .blin9-feed-header .blin9-language-control[data-placement="inline"] > button > span:first-child { font-size: 14px !important; }
 }
+
+
+/* BLIN9 Feed: mobile-first engagement controls and edge-to-edge media. */
+.blin9-feed-logout {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(151,181,222,.2);
+  border-radius: 999px;
+  background: rgba(255,255,255,.045);
+  color: #c7d7ec;
+  font-size: 11px;
+  font-weight: 750;
+  transition: border-color .18s ease, background .18s ease, color .18s ease;
+}
+.blin9-feed-logout:hover { border-color:rgba(95,163,255,.55);background:rgba(39,133,255,.12);color:#fff; }
+.blin9-feed-actions { display:grid; gap:9px; }
+.blin9-feed-actions-primary { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px; }
+.blin9-feed-action-button {
+  display:flex;min-width:0;min-height:44px;align-items:center;justify-content:center;gap:7px;
+  padding:8px 10px;border:1px solid rgba(145,177,220,.12);border-radius:12px;
+  background:rgba(255,255,255,.025);color:#b9c8dc;font-size:12px;font-weight:750;
+}
+.blin9-feed-action-button > span:first-child { color:#8ebcff;font-size:17px;line-height:1; }
+.blin9-feed-action-button small { color:#71849e;font-size:10px;font-variant-numeric:tabular-nums; }
+.blin9-feed-action-button.is-liked { border-color:rgba(85,151,255,.28);background:rgba(39,133,255,.09);color:#a9ceff; }
+.blin9-feed-actions-secondary { display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px; }
+.blin9-feed-actions-secondary button { min-height:34px;padding:5px 9px;border-radius:9px;color:#8092aa;font-size:10px;font-weight:650; }
+.blin9-feed-actions-secondary button:hover { background:rgba(255,255,255,.05);color:#c9dcf7; }
+.blin9-feed-media-item { min-width:0;background:#02050a; }
+.blin9-feed-image { display:block;width:100%;height:auto;max-height:760px;object-fit:contain;background:#02050a; }
+.blin9-feed-video { display:block;width:100%;height:auto;max-height:760px;object-fit:contain;background:#02050a; }
+@media(max-width:640px) {
+  .blin9-feed-header-actions { gap:5px; }
+  .blin9-feed-logout { min-height:32px;padding:0 8px;font-size:10px; }
+  .blin9-feed-actions { gap:7px;padding:10px 10px 12px; }
+  .blin9-feed-actions-primary { gap:5px; }
+  .blin9-feed-action-button { min-height:46px;flex-direction:column;gap:2px;padding:5px 2px;border-radius:11px;font-size:10px; }
+  .blin9-feed-action-button > span:first-child { font-size:16px; }
+  .blin9-feed-action-button small { font-size:9px; }
+  .blin9-feed-actions-secondary { justify-content:center;border-top:1px solid rgba(145,177,220,.08);padding-top:6px; }
+  .blin9-feed-media { display:flex!important;flex-direction:column;gap:0!important;margin:12px -14px 0;width:calc(100% + 28px); }
+  .blin9-feed-media-item { width:100%;border-right:0!important;border-left:0!important;border-radius:0!important; }
+  .blin9-feed-image,.blin9-feed-video { width:100%;height:min(78svh,760px);min-height:300px;max-height:none!important;object-fit:contain;background:#02050a; }
+}
+@media(max-width:380px) {
+  .blin9-feed-logout { min-height:30px;padding-inline:6px;font-size:9px; }
+  .blin9-feed-action-button { font-size:9px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .blin9-feed-logout { transition:none; }
+}
