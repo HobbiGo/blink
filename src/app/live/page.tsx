@@ -1,8 +1,8 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { LiveKitRoom, VideoConference, RoomAudioRenderer } from "@livekit/components-react";
-import { VideoPresets } from "livekit-client";
+import { LiveKitRoom, RoomAudioRenderer, VideoTrack, useLocalParticipant, useTracks } from "@livekit/components-react";
+import { Track, VideoPresets } from "livekit-client";
 import "@livekit/components-styles";
 import Link from "next/link";
 
@@ -60,7 +60,7 @@ export default function LivePage() {
   useEffect(() => {
     if (!session) return;
     void loadSnapshot(session.room.id);
-    const timer = window.setInterval(() => void loadSnapshot(session.room.id), 5000);
+    const timer = window.setInterval(() => void loadSnapshot(session.room.id), 2000);
     return () => window.clearInterval(timer);
   }, [session, loadSnapshot]);
 
@@ -166,7 +166,7 @@ export default function LivePage() {
                 }}
                 data-lk-theme="default" style={{ height: "min(72vh, 820px)", minHeight: "380px" }}
               >
-                <VideoConference />
+                <LiveMediaStage isHost={isHost} />
                 <RoomAudioRenderer />
               </LiveKitRoom>
               <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex flex-col items-start gap-2 sm:inset-x-5">
@@ -235,6 +235,55 @@ export default function LivePage() {
         {loading ? <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center text-sm text-slate-400">Memuat daftar Live…</div> : rooms.length ? <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 sm:gap-4">{rooms.map((room) => <article key={room.id} className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#101b2c] shadow-lg shadow-black/20"><div className="relative flex aspect-video items-center justify-center bg-gradient-to-br from-[#18345a] to-[#080e19]"><span className="rounded-full border border-red-300/30 bg-red-500/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-red-200">● Live</span></div><div className="p-3"><h3 className="line-clamp-2 min-h-10 text-sm font-bold leading-5">{room.title}</h3><div className="mt-2 flex items-center gap-2">{room.host_avatar ? <img src={room.host_avatar} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="grid h-7 w-7 place-items-center rounded-full bg-blue-500/20 text-xs font-bold text-blue-100">{room.host_name?.slice(0, 1).toUpperCase() || "B"}</span>}<span className="min-w-0 truncate text-xs text-slate-300">{room.host_name}</span></div><button disabled={busy} onClick={() => void perform("join", room.id)} className="mt-3 min-h-10 w-full rounded-lg border border-blue-300/25 bg-blue-500/10 text-xs font-bold text-blue-100 hover:bg-blue-500/20 disabled:opacity-50">Tonton Live</button></div></article>)}</div> : <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.025] px-5 py-14 text-center"><div className="text-3xl">◉</div><h3 className="mt-3 font-bold">Belum ada siaran aktif</h3><p className="mt-1 text-sm text-slate-400">Saat kreator mulai Live, siarannya akan tampil di sini.</p></div>}
       </div>
     </main>
+  );
+}
+
+function LiveMediaStage({ isHost }: { isHost: boolean }) {
+  const { localParticipant, isCameraEnabled, isMicrophoneEnabled } = useLocalParticipant();
+  const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare], { onlySubscribed: false });
+  const [controlError, setControlError] = useState("");
+
+  async function toggleCamera() {
+    setControlError("");
+    try { await localParticipant.setCameraEnabled(!isCameraEnabled); }
+    catch (error) { setControlError(error instanceof Error ? error.message : "Kamera tidak dapat diubah."); }
+  }
+
+  async function toggleMicrophone() {
+    setControlError("");
+    try { await localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled); }
+    catch (error) { setControlError(error instanceof Error ? error.message : "Mikrofon tidak dapat diubah."); }
+  }
+
+  return (
+    <div className="relative flex h-full min-h-[300px] w-full flex-col justify-center bg-[#05080f]">
+      <div className={`grid min-h-0 flex-1 gap-1 p-1 ${tracks.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+        {tracks.map((track) => (
+          <div key={`${track.participant.identity}-${track.source}`} className="relative min-h-0 overflow-hidden rounded-lg bg-[#0b1220]">
+            <VideoTrack trackRef={track} className="h-full w-full object-contain" />
+            <span className="absolute bottom-2 left-2 rounded-md bg-black/65 px-2 py-1 text-[10px] font-semibold text-white">
+              {track.participant.name || track.participant.identity}{track.source === Track.Source.ScreenShare ? " · Presentasi" : ""}
+            </span>
+          </div>
+        ))}
+        {tracks.length === 0 && (
+          <div className="grid min-h-[280px] place-items-center text-center text-sm text-slate-400">
+            <div><div className="mb-2 text-3xl">◉</div>{isHost ? "Menghubungkan kamera..." : "Menunggu video kreator..."}</div>
+          </div>
+        )}
+      </div>
+      {isHost && (
+        <div className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 bg-[#0a111e] px-3 py-2">
+          <button type="button" onClick={() => void toggleMicrophone()} aria-pressed={isMicrophoneEnabled} className={`rounded-full px-4 py-2 text-xs font-bold ${isMicrophoneEnabled ? "bg-white/10 text-white" : "bg-rose-500/20 text-rose-200"}`}>
+            {isMicrophoneEnabled ? "Mic aktif" : "Mic mati"}
+          </button>
+          <button type="button" onClick={() => void toggleCamera()} aria-pressed={isCameraEnabled} className={`rounded-full px-4 py-2 text-xs font-bold ${isCameraEnabled ? "bg-white/10 text-white" : "bg-rose-500/20 text-rose-200"}`}>
+            {isCameraEnabled ? "Kamera aktif" : "Kamera mati"}
+          </button>
+          {controlError && <span role="status" className="w-full text-center text-[10px] text-rose-200">{controlError}</span>}
+        </div>
+      )}
+    </div>
   );
 }
 
