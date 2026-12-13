@@ -128,6 +128,11 @@ export async function POST(request: NextRequest) {
          ON CONFLICT (media_id,job_type) DO NOTHING`,
         [mediaId],
       );
+    } else if (type === "audio") {
+      await client.query(
+        "INSERT INTO media_processing_jobs (media_id,job_type) VALUES ($1,'probe') ON CONFLICT (media_id,job_type) DO NOTHING",
+        [mediaId],
+      );
     }
     if (type === "video") {
       await client.query(
