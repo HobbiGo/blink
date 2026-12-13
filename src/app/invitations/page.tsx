@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// Company invitations are retired with the Personal-only BLIN9 experience.
+// Social invitations are managed in Connect → Received.
 export default function InvitationsPage() {
-  redirect("/feed");
+  redirect("/connect?view=incoming");
 }
