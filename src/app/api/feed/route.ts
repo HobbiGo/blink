@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
     }
 
     const query = (request.nextUrl.searchParams.get("q") || "").trim().slice(0, 100);
+    const followingOnly = request.nextUrl.searchParams.get("following") === "1";
 
     const result = await db.query(
       `
@@ -147,8 +148,15 @@ export async function GET(request: NextRequest) {
           OR COALESCE(u.name, '') ILIKE '%' || $2 || '%'
           OR COALESCE(publisher.company_name, '') ILIKE '%' || $2 || '%'
         )
-
-
+        AND (
+          $3::boolean = false
+          OR (p.publisher_type = 'personal' AND EXISTS (
+            SELECT 1 FROM feed_follows following
+            WHERE following.follower_user_id = $1
+              AND following.target_type = 'personal'
+              AND following.target_user_id = p.author_id
+          ))
+        )
 
       ORDER BY
         p.published_at DESC NULLS LAST,
@@ -156,7 +164,7 @@ export async function GET(request: NextRequest) {
 
       LIMIT 30
       `,
-      [userId, query]
+      [userId, query, followingOnly]
     );
 
 
