@@ -10,6 +10,7 @@ type Props = { userId: number; username: string; isOwner: boolean };
 export default function PublicProfileFeed({ userId, username, isOwner }: Props) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [following, setFollowing] = useState(false);
+  const [friendStatus, setFriendStatus] = useState<"none" | "sent" | "received" | "connected">("none");
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
@@ -39,6 +40,13 @@ export default function PublicProfileFeed({ userId, username, isOwner }: Props) 
                 item.target_type === "personal" && Number(item.target_user_id) === userId
               ));
             }
+          })
+          .catch(() => undefined);
+        fetch("/api/connect?view=discover&q=" + encodeURIComponent(username), { credentials: "same-origin", cache: "no-store" })
+          .then(response => response.ok ? response.json() : null)
+          .then(data => {
+            const person = Array.isArray(data?.people) ? data.people.find((item: { user_id?: number }) => Number(item.user_id) === userId) : null;
+            if (active && person) setFriendStatus(person.connection_status || "none");
           })
           .catch(() => undefined);
       })
@@ -75,6 +83,34 @@ export default function PublicProfileFeed({ userId, username, isOwner }: Props) 
     finally { setBusy(false); }
   }
 
+  async function sendFriendRequest() {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/connect", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetUserId: userId }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        if (response.status === 409 && String(data.error || "").toLowerCase().includes("already connected")) {
+          setFriendStatus("connected");
+          setMessage("Kamu sudah berteman dengan creator ini.");
+          return;
+        }
+        if (response.status === 409) {
+          setFriendStatus("sent");
+          setMessage("Permintaan pertemanan sudah pernah dikirim.");
+          return;
+        }
+        throw new Error(data.error || "Permintaan pertemanan belum berhasil.");
+      }
+      setFriendStatus("sent");
+      setMessage("Permintaan pertemanan terkirim. Creator akan menerima notifikasi.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Tidak dapat mengirim permintaan pertemanan."); }
+    finally { setBusy(false); }
+  }
+
   async function startMessage() {
     setBusy(true); setError(""); setMessage("");
     try {
@@ -91,7 +127,7 @@ export default function PublicProfileFeed({ userId, username, isOwner }: Props) 
   }
 
   return <section className="mt-7">
-    <div className="mb-4 flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-cyan-300">Creator archive</p><h2 className="mt-1 text-xl font-bold">Postingan creator</h2><p className="mt-1 text-xs text-slate-500">Riwayat postingan publik, termasuk yang sudah lama.</p></div>{!isOwner && <div className="flex shrink-0 gap-2"><button disabled={busy} onClick={() => void toggleFollow()} className="rounded-full bg-blue-600 px-4 py-2.5 text-xs font-bold disabled:opacity-50">{busy ? "…" : following ? "Following ✓" : "+ Follow"}</button><button disabled={busy} onClick={() => void startMessage()} className="rounded-full border border-white/15 px-4 py-2.5 text-xs font-bold disabled:opacity-50">Message</button></div>}</div>
+    <div className="mb-4 flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-cyan-300">Creator archive</p><h2 className="mt-1 text-xl font-bold">Postingan creator</h2><p className="mt-1 text-xs text-slate-500">Riwayat postingan publik, termasuk yang sudah lama.</p></div>{!isOwner && <div className="flex shrink-0 flex-wrap gap-2"><button disabled={busy} onClick={() => void toggleFollow()} className="rounded-full bg-blue-600 px-4 py-2.5 text-xs font-bold disabled:opacity-50">{busy ? "…" : following ? "Following ✓" : "+ Follow"}</button><button disabled={busy || friendStatus !== "none"} onClick={() => void sendFriendRequest()} className="rounded-full border border-white/15 px-4 py-2.5 text-xs font-bold disabled:opacity-50">{friendStatus === "connected" ? "Friends ✓" : friendStatus === "sent" ? "Request sent" : friendStatus === "received" ? "Request received" : "+ Add Friend"}</button><button disabled={busy || friendStatus !== "connected"} onClick={() => void startMessage()} className="rounded-full border border-white/15 px-4 py-2.5 text-xs font-bold disabled:opacity-50">Message</button></div>}</div>
     {message && <p role="status" className="mb-3 rounded-xl bg-emerald-400/10 p-3 text-xs text-emerald-200">{message}</p>}
     {error && <p role="alert" className="mb-3 rounded-xl bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
     {loading ? <p className="py-10 text-center text-sm text-slate-400">Memuat arsip…</p> : posts.length === 0 ? <div className="rounded-2xl border border-dashed border-white/15 p-9 text-center text-sm text-slate-400">Belum ada postingan publik.</div> : <div className="space-y-5">{posts.map(post => <article key={post.id} id={"post-" + post.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d1b2d]">
