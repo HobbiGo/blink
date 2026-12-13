@@ -231,6 +231,22 @@ function LiveMediaStage({ isHost, chat, chatDraft, setChatDraft, onSendChat }: {
   const { localParticipant, isCameraEnabled, isMicrophoneEnabled } = useLocalParticipant();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare], { onlySubscribed: false });
   const [controlError, setControlError] = useState("");
+  const [visualMode, setVisualMode] = useState<"original" | "warm" | "cinema" | "dreamy" | "cartoon">("original");
+  const [visualDecor, setVisualDecor] = useState<"none" | "flowers" | "hearts" | "sparkles">("none");
+
+  const visualFilters: Record<typeof visualMode, string> = {
+    original: "none",
+    warm: "sepia(.16) saturate(1.22) brightness(1.05)",
+    cinema: "contrast(1.16) saturate(.82) brightness(.94)",
+    dreamy: "brightness(1.12) saturate(1.12) blur(.25px)",
+    cartoon: "saturate(1.55) contrast(1.3) brightness(1.04)",
+  };
+  const decorSymbols: Record<typeof visualDecor, string[]> = {
+    none: [],
+    flowers: ["🌸", "🌼", "🌷", "✿"],
+    hearts: ["💗", "♡", "💕", "♥"],
+    sparkles: ["✦", "✨", "⭐", "✧"],
+  };
 
   async function toggleCamera() {
     setControlError("");
@@ -249,7 +265,13 @@ function LiveMediaStage({ isHost, chat, chatDraft, setChatDraft, onSendChat }: {
       <div className={`grid min-h-0 flex-1 gap-1 p-1 ${tracks.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
         {tracks.map((track) => (
           <div key={`${track.participant.identity}-${track.source}`} className="relative min-h-0 overflow-hidden rounded-lg bg-[#0b1220]">
-            <VideoTrack trackRef={track} className="h-full w-full object-contain" />
+            <div className="h-full w-full" style={{ filter: track.source === Track.Source.Camera ? visualFilters[visualMode] : "none" }}>
+              <VideoTrack trackRef={track} className="h-full w-full object-contain" />
+            </div>
+            {track.source === Track.Source.Camera && visualDecor !== "none" && <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              {decorSymbols[visualDecor].map((symbol, index) => <span key={index} className="absolute select-none text-2xl drop-shadow-lg sm:text-4xl" style={{ left: index % 2 === 0 ? "7%" : "82%", top: index < 2 ? "9%" : "76%", opacity: .9 }}>{symbol}</span>)}
+            </div>}
+            {track.source === Track.Source.Camera && <span className="absolute left-3 top-3 rounded-full border border-red-300/30 bg-red-600/90 px-2.5 py-1 text-[10px] font-black tracking-wider text-white shadow-lg">● LIVE</span>}
             <span className="absolute bottom-2 left-2 rounded-md bg-black/65 px-2 py-1 text-[10px] font-semibold text-white">
               {track.participant.name || track.participant.identity}{track.source === Track.Source.ScreenShare ? " · Presentasi" : ""}
             </span>
@@ -275,7 +297,25 @@ function LiveMediaStage({ isHost, chat, chatDraft, setChatDraft, onSendChat }: {
         </form>
       </div>
       {isHost && (
-        <div className="relative z-30 flex shrink-0 flex-wrap items-center justify-center gap-2 border-t border-white/10 bg-[#0a111e] px-3 py-3">
+        <div className="relative z-30 border-t border-white/10 bg-[#0a111e] px-3 py-3">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div><p className="text-xs font-bold text-white">✦ Live Visual Studio</p><p className="mt-0.5 text-[10px] text-slate-400">Atur tampilan kamera saat siaran</p></div>
+            <span className="rounded-full bg-rose-500/15 px-2.5 py-1 text-[10px] font-black text-rose-200">● ON AIR</span>
+          </div>
+          <div className="mb-3">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Visual mode</p>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+              {([{id:"original",label:"Original",icon:"◉"},{id:"warm",label:"Warm",icon:"☀"},{id:"cinema",label:"Cinema",icon:"▣"},{id:"dreamy",label:"Dreamy",icon:"☁"},{id:"cartoon",label:"Cartoon style",icon:"✧"}] as const).map(item => <button key={item.id} type="button" aria-pressed={visualMode===item.id} onClick={()=>setVisualMode(item.id)} className={`min-h-12 rounded-xl border px-2 py-2 text-[10px] font-bold transition ${visualMode===item.id ? "border-cyan-300/60 bg-cyan-300/10 text-cyan-100" : "border-white/10 bg-white/[.025] text-slate-300"}`}><span className="mb-1 block text-base">{item.icon}</span>{item.label}</button>)}
+            </div>
+            {visualMode === "cartoon" && <p className="mt-2 text-[10px] leading-4 text-amber-200">Cartoon style saat ini adalah gaya warna kontras, belum mengubah wajah menjadi ilustrasi AI.</p>}
+          </div>
+          <div className="mb-3">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Dekorasi kamera</p>
+            <div className="grid grid-cols-4 gap-2">
+              {([{id:"none",label:"Tanpa",icon:"○"},{id:"flowers",label:"Bunga",icon:"🌸"},{id:"hearts",label:"Hearts",icon:"💗"},{id:"sparkles",label:"Sparkles",icon:"✨"}] as const).map(item => <button key={item.id} type="button" aria-pressed={visualDecor===item.id} onClick={()=>setVisualDecor(item.id)} className={`min-h-11 rounded-xl border px-1 py-2 text-[10px] font-bold ${visualDecor===item.id ? "border-pink-300/50 bg-pink-300/10 text-pink-100" : "border-white/10 text-slate-300"}`}><span className="mr-1 text-sm">{item.icon}</span>{item.label}</button>)}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 pt-3">
           <button type="button" onClick={() => void toggleMicrophone()} aria-pressed={isMicrophoneEnabled} className={`min-h-11 min-w-28 touch-manipulation cursor-pointer rounded-full px-4 py-2 text-xs font-bold ${isMicrophoneEnabled ? "bg-white/10 text-white" : "bg-rose-500/20 text-rose-200"}`}>
             {isMicrophoneEnabled ? "Mic aktif" : "Mic mati"}
           </button>
