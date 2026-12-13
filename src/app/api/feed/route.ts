@@ -111,6 +111,9 @@ export async function GET(request: NextRequest) {
       LEFT JOIN users u
         ON u.id = p.author_id
 
+      LEFT JOIN personal_profiles pp
+        ON pp.user_id = p.author_id
+
       LEFT JOIN companies publisher
         ON publisher.id = p.company_id
 
