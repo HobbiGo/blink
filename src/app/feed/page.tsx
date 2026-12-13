@@ -19,14 +19,6 @@ import { signOut } from "next-auth/react";
 
 type AccountType = "personal" | "company";
 
-type Company = {
-  id: string;
-  company_name: string;
-  role?: string;
-  membership_status?: string;
-  is_active?: boolean;
-};
-
 type Profile = {
   user_id: number;
   full_name: string | null;
@@ -127,11 +119,6 @@ type FeedResponse = {
   sponsoredCampaigns?: SponsoredCampaign[];
   hasMore?: boolean;
   nextCursor?: string | null;
-  error?: string;
-};
-
-type CompaniesResponse = {
-  companies?: Company[];
   error?: string;
 };
 
@@ -286,15 +273,8 @@ export default function FeedPage() {
   const [reportTarget, setReportTarget] = useState<string | null>(null);
   const [reportReasons, setReportReasons] = useState<Record<string, string>>({});
   const [reportDetails, setReportDetails] = useState<Record<string, string>>({});
-  const [companies, setCompanies] = useState<Company[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-
-  const [accountType, setAccountType] =
-    useState<AccountType>("personal");
-
-  const [activeCompanyId, setActiveCompanyId] =
-    useState("");
 
   const [content, setContent] = useState("");
   const contentRef = useRef<HTMLTextAreaElement>(null);
@@ -302,7 +282,6 @@ export default function FeedPage() {
   const [mediaLayout, setMediaLayout] = useState<"auto" | "single" | "split">("auto");
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [visibility, setVisibility] = useState<"public" | "private">("public");
-  const [includeCompanySpace, setIncludeCompanySpace] = useState(false);
   const [guidelinesAccepted, setGuidelinesAccepted] =
     useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
@@ -312,20 +291,10 @@ export default function FeedPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const feedCursorRef = useRef<string | null>(null);
   const [publishing, setPublishing] = useState(false);
-  const [switchingAccount, setSwitchingAccount] =
-    useState(false);
-
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const activeCompany = companies.find(
-    (company) => company.id === activeCompanyId
-  );
-
-  const publisherName =
-    accountType === "company"
-      ? activeCompany?.company_name || "Company Account"
-      : profile?.full_name || "Personal Account";
+  const publisherName = profile?.full_name || "Personal Account";
 
   const authorName =
     profile?.full_name || "BLIN9 Member";
@@ -440,38 +409,17 @@ export default function FeedPage() {
         setLoading(true);
         setError("");
 
-        const [companiesResponse, profileResponse] =
-          await Promise.all([
-            fetch("/api/companies", {
-              credentials: "same-origin",
-              cache: "no-store",
-            }),
-            fetch("/api/profile", {
-              credentials: "same-origin",
-              cache: "no-store",
-            }),
-          ]);
+        const profileResponse = await fetch("/api/profile", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
 
-        if (
-          companiesResponse.status === 401 ||
-          profileResponse.status === 401
-        ) {
+        if (profileResponse.status === 401) {
           router.replace("/login");
           return;
         }
 
-        const companiesData: CompaniesResponse =
-          await companiesResponse.json();
-
-        const profileData: ProfileResponse =
-          await profileResponse.json();
-
-        if (!companiesResponse.ok) {
-          throw new Error(
-            companiesData.error ||
-              "Unable to load company accounts."
-          );
-        }
+        const profileData: ProfileResponse = await profileResponse.json();
 
         if (!profileResponse.ok) {
           throw new Error(
@@ -495,18 +443,7 @@ export default function FeedPage() {
 
         if (!active) return;
 
-        const companyList = Array.isArray(
-          companiesData.companies
-        )
-          ? companiesData.companies
-          : [];
-
-        setCompanies(companyList);
         setProfile(profileData.profile || null);
-
-        // BLIN9 social-only experience: all publishing uses the member's personal identity.
-        setAccountType("personal");
-        setActiveCompanyId("");
 
         const feedResponse = await fetch("/api/feed", {
           credentials: "same-origin",
@@ -559,78 +496,6 @@ export default function FeedPage() {
     };
   }, [router]);
 
-  async function switchAccount(value: string) {
-    let nextType: AccountType;
-    let nextCompanyId: string | null = null;
-
-    if (value === "personal") {
-      nextType = "personal";
-    } else if (value.startsWith("company:")) {
-      nextType = "company";
-      nextCompanyId = value.slice("company:".length);
-    } else {
-      return;
-    }
-
-    if (
-      nextType === "company" &&
-      !companies.some(
-        (company) => company.id === nextCompanyId
-      )
-    ) {
-      setError("Company account not found.");
-      return;
-    }
-
-    try {
-      setSwitchingAccount(true);
-      setError("");
-      setMessage("");
-
-      const response = await fetch("/api/account/switch", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          type: nextType,
-          ...(nextCompanyId
-            ? { companyId: nextCompanyId }
-            : {}),
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(
-          data.error || "Unable to switch account."
-        );
-      }
-
-      setAccountType(nextType);
-      setActiveCompanyId(nextCompanyId || "");
-      setMessage("Account switched successfully.");
-
-      setContent("");
-      setMediaFiles([]);
-      setGuidelinesAccepted(false);
-      setVisibility("public");
-      setIncludeCompanySpace(false);
-
-      await loadFeed();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to switch account."
-      );
-    } finally {
-      setSwitchingAccount(false);
-    }
-  }
-
   async function publishPost(
     event: FormEvent<HTMLFormElement>
   ) {
@@ -650,18 +515,7 @@ export default function FeedPage() {
       return;
     }
 
-    if (
-      accountType === "company" &&
-      !activeCompanyId
-    ) {
-      setError("Please select an active company.");
-      return;
-    }
-
-    const destinations = [
-      ...(visibility === "public" ? ["public"] : []),
-      ...(accountType === "company" && includeCompanySpace && visibility === "public" ? ["company"] : []),
-    ];
+    const destinations = visibility === "public" ? ["public"] : [];
 
     try {
       setPublishing(true);
@@ -730,10 +584,10 @@ export default function FeedPage() {
         },
         body: JSON.stringify({
           content: cleanContent,
-          publisherType: accountType,
+          publisherType: "personal",
           destinations,
           visibility,
-          includeCompanySpace: includeCompanySpace && visibility === "public",
+          includeCompanySpace: false,
           mediaIds: uploadedMediaIds,
           mediaLayout,
         }),
@@ -751,7 +605,6 @@ export default function FeedPage() {
       setMediaFiles([]);
       setGuidelinesAccepted(false);
       setVisibility("public");
-      setIncludeCompanySpace(false);
       setMessage(visibility === "public" ? "Post published successfully in the Public Feed." : "Private post saved. Only you can see it.");
       setComposerOpen(false);
       await loadFeed();
@@ -1230,16 +1083,10 @@ export default function FeedPage() {
                     <span><span className="block text-xs font-bold text-white">Public</span><span className="mt-1 block text-[11px] text-slate-400">Visible to everyone in the BLIN9 Public Feed.</span></span>
                   </label>
                   <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${visibility === "private" ? "border-blue-400/50 bg-blue-500/10" : "border-white/10"}`}>
-                    <input type="radio" name="post-visibility" value="private" checked={visibility === "private"} onChange={() => { setVisibility("private"); setIncludeCompanySpace(false); }} className="mt-1 accent-blue-500" />
+                    <input type="radio" name="post-visibility" value="private" checked={visibility === "private"} onChange={() => setVisibility("private")} className="mt-1 accent-blue-500" />
                     <span><span className="block text-xs font-bold text-white">Private</span><span className="mt-1 block text-[11px] text-slate-400">Only you can see this post.</span></span>
                   </label>
                 </div>
-                {accountType === "company" && (
-                  <label className={`mt-3 flex items-center gap-2 text-xs ${visibility === "public" ? "cursor-pointer text-slate-300" : "cursor-not-allowed text-slate-500"}`}>
-                    <input type="checkbox" checked={includeCompanySpace && visibility === "public"} disabled={visibility === "private"} onChange={(event) => setIncludeCompanySpace(event.target.checked)} className="h-4 w-4 accent-blue-500" />
-                    Also share to this Company Space (optional)
-                  </label>
-                )}
                 <p className="mt-3 text-[11px] text-slate-500">Public is selected by default. Private posts are excluded from the public feed and visible only to you.</p>
               </div>
 
@@ -1283,7 +1130,6 @@ export default function FeedPage() {
                   type="submit"
                   disabled={
                     publishing ||
-                    switchingAccount ||
                     (!content.trim() && mediaFiles.length === 0) ||
                     !guidelinesAccepted
                   }
@@ -1603,7 +1449,7 @@ export default function FeedPage() {
                     {publisherName}
                   </p>
                   <p className="mt-1 text-[10px] capitalize text-blue-300">
-                    {accountType} account
+                    personal account
                   </p>
                 </div>
               </div>
