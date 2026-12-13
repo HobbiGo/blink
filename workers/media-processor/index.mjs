@@ -196,8 +196,8 @@ async function processJob(job) {
       throw new Error("Image dimensions exceed the Preview processor limit of 40 megapixels.");
     }
     await pool.query(
-      "UPDATE media_assets SET width=$2,height=$3,duration_ms=$4 WHERE id=$1",
-      [media.id, metadata.width, metadata.height, metadata.durationMs],
+      "UPDATE media_assets SET width=$2,height=$3,duration_ms=$4,has_audio=$5 WHERE id=$1",
+      [media.id, metadata.width, metadata.height, metadata.durationMs, metadata.hasAudio],
     );
 
     if (job.job_type === "probe") return;
