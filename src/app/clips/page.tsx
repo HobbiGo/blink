@@ -57,11 +57,11 @@ export default function ClipsPage() {
   return <main className="flex h-[100svh] flex-col overflow-hidden bg-[#050912] text-white">
     <header className="z-20 flex shrink-0 items-center justify-between border-b border-white/10 bg-[#070b14]/95 px-4 py-3 backdrop-blur-xl">
       <div className="flex items-center gap-3"><Link href="/feed" className="text-lg font-black tracking-tight">BLIN9<span className="text-blue-400">.</span></Link><span className="h-4 w-px bg-white/15"/><div><p className="text-sm font-bold">Clips</p><p className="text-[10px] text-slate-400">Video & creator music</p></div></div>
-      <Link href="/feed?create=1" className="rounded-full bg-blue-600 px-4 py-2 text-xs font-bold">+ Create</Link>
+      <Link href="/creator-studio" className="rounded-full bg-blue-600 px-4 py-2 text-xs font-bold">+ Create</Link>
     </header>
 
     {error && <p role="alert" className="mx-4 mt-3 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p>}
-    {loading ? <div className="flex flex-1 items-center justify-center text-sm text-slate-400">Memuat Clips…</div> : clips.length === 0 ? <div className="flex flex-1 flex-col items-center justify-center px-8 text-center"><p className="text-lg font-bold">Belum ada video publik.</p><p className="mt-2 max-w-xs text-sm text-slate-400">Video yang dipublikasikan ke Feed akan tampil di sini dengan caption dan musik.</p><Link href="/feed?create=1" className="mt-5 rounded-xl bg-blue-600 px-5 py-3 text-xs font-bold">Buat video pertama</Link></div> : <div className="min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain">
+    {loading ? <div className="flex flex-1 items-center justify-center text-sm text-slate-400">Memuat Clips…</div> : clips.length === 0 ? <div className="flex flex-1 flex-col items-center justify-center px-8 text-center"><p className="text-lg font-bold">Belum ada video publik.</p><p className="mt-2 max-w-xs text-sm text-slate-400">Video yang dipublikasikan ke Feed akan tampil di sini dengan caption dan musik.</p><Link href="/creator-studio" className="mt-5 rounded-xl bg-blue-600 px-5 py-3 text-xs font-bold">Buat video pertama</Link></div> : <div className="min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain">
       {clips.map(post => <article key={post.id} className="relative mx-auto flex min-h-full w-full max-w-3xl snap-start flex-col bg-[#080d17] sm:min-h-[calc(100svh-116px)] sm:my-3 sm:rounded-2xl sm:border sm:border-white/10">
         <div className="relative min-h-0 flex-1 bg-black sm:min-h-[65svh]">
           {post.media.filter(media => media.type === "video").map(media => <div key={media.id} className="h-full min-h-[58svh] sm:min-h-[65svh]"><ClipVideo src={media.url}/></div>)}
