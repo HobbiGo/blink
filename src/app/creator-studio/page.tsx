@@ -147,6 +147,21 @@ export default function CreatorStudioPage() {
           </section>
         </div>
 
+        <section className="mt-7 overflow-hidden rounded-3xl border border-fuchsia-300/20 bg-gradient-to-br from-[#211b3c] via-[#111a30] to-[#0b1422] p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-fuchsia-200">BLIN9 · LIVE VISUAL STUDIO</p><h2 className="mt-2 text-2xl font-black">Buat Live lebih ekspresif.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">Pilih suasana kamera, tambahkan dekorasi bunga atau kilau, dan tampilkan tanda LIVE agar penonton langsung tahu kamu sedang siaran.</p></div>
+            <span className="rounded-full border border-rose-300/25 bg-rose-500/15 px-3 py-1.5 text-[10px] font-black text-rose-200">● LIVE READY</span>
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[{icon:"◉",name:"Original",desc:"Warna alami"},{icon:"☀",name:"Warm & Cinema",desc:"Nuansa hangat atau film"},{icon:"🌸",name:"Flower Mood",desc:"Dekorasi bunga"},{icon:"✨",name:"Dream & Sparkle",desc:"Kilau dan suasana dreamy"}].map(item => <div key={item.name} className="rounded-2xl border border-white/10 bg-black/20 p-3"><span className="text-2xl">{item.icon}</span><p className="mt-2 text-xs font-bold text-white">{item.name}</p><p className="mt-1 text-[10px] text-slate-400">{item.desc}</p></div>)}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/20 p-3">
+            <div><p className="text-xs font-bold text-white">Efek kamera & dekorasi</p><p className="mt-1 text-[10px] text-slate-400">Kontrol efek tersedia di ruang siaran Live.</p></div>
+            <Link href="/live" className="rounded-xl bg-fuchsia-600 px-5 py-3 text-xs font-bold text-white shadow-lg shadow-fuchsia-950/30">Buka Live Visual Studio →</Link>
+          </div>
+          <p className="mt-3 text-[10px] leading-5 text-amber-200/90">Catatan: Cartoon-style saat ini berupa filter warna kontras. Transformasi wajah menjadi kartun AI membutuhkan mesin pemrosesan video tambahan.</p>
+        </section>
+
         <section className="mt-7 rounded-3xl border border-white/10 bg-[#0c1422] p-5 sm:p-6">
           <div className="mb-4"><p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">Photo editor</p><h2 className="mt-1 text-xl font-bold">Edit foto sederhana</h2><p className="mt-1 text-xs text-slate-500">Filter diproses langsung di browser. File asli tidak dikirim ke server sampai kamu memilih untuk mengunggahnya.</p></div>
           <label className="inline-flex cursor-pointer items-center rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs font-semibold hover:bg-white/10">Pilih foto<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e => { const selected = e.target.files?.[0]; if (selected && selected.size <= 10 * 1024 * 1024) { setFile(selected); setAiError(""); } else if (selected) setAiError("Ukuran foto maksimal 10 MB."); e.target.value = ""; }} /></label>
