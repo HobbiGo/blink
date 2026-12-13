@@ -77,6 +77,24 @@ export async function GET(request: NextRequest) {
               json_build_object(
                 'id', ma.id,
                 'url', ma.public_url,
+                'playbackUrl', CASE
+                  WHEN ma.media_type = 'video' AND EXISTS (
+                    SELECT 1 FROM media_asset_variants playback
+                    WHERE playback.media_id = ma.id
+                      AND playback.variant_key = 'playback-mp4'
+                      AND playback.status = 'ready'
+                  ) THEN '/api/media/' || ma.id || '?variant=playback-mp4'
+                  ELSE ma.public_url
+                END,
+                'thumbnailUrl', CASE
+                  WHEN EXISTS (
+                    SELECT 1 FROM media_asset_variants thumbnail
+                    WHERE thumbnail.media_id = ma.id
+                      AND thumbnail.variant_key = 'thumbnail'
+                      AND thumbnail.status = 'ready'
+                  ) THEN '/api/media/' || ma.id || '?variant=thumbnail'
+                  ELSE NULL
+                END,
                 'type', ma.media_type,
                 'mimeType', ma.mime_type,
                 'sizeBytes', ma.size_bytes
