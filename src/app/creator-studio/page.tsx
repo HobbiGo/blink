@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-type ToolState = "ready" | "setup";
 type FeedPost = { id: string | number; author_id: number | null; like_count: number; comment_count: number; share_count: number; media?: Array<{ type: string }> };
 
 const presets = [
