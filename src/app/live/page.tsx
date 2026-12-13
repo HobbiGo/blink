@@ -166,9 +166,13 @@ export default function LivePage() {
                 }}
                 data-lk-theme="default" style={{ height: "min(72vh, 820px)", minHeight: "380px" }}
               >
-                <LiveMediaStage isHost={isHost} />
+                <LiveMediaStage isHost={isHost} chat={snapshot.chat} chatDraft={chatDraft} setChatDraft={setChatDraft} onSendChat={sendChat} />
                 <RoomAudioRenderer />
               </LiveKitRoom>
+              </div>
+              <div className="overflow-hidden px-3 py-2 text-xs font-semibold text-blue-100/90" aria-label="Running text Live">
+                <style jsx>{`@keyframes blin9-live-marquee { from { transform: translateX(100%); } to { transform: translateX(-100%); } }`}</style>
+                <div className="w-max whitespace-nowrap" style={{ animation: "blin9-live-marquee 22s linear infinite" }}>BLIN9 LIVE  •  Selamat datang dan nikmati siaran  •  Hormati sesama penonton  •  {session.room.title}  •  </div>
               </div>
               <div className="grid grid-cols-2 gap-2 border-t border-white/10 bg-[#0a1321] p-3 sm:grid-cols-4">
                 <Stat label="Viewer" value={snapshot.viewerCount} />
@@ -191,25 +195,6 @@ export default function LivePage() {
             <aside className="flex min-h-[520px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422]">
               <div className="border-b border-white/10 p-4"><div className="flex items-center justify-between gap-2"><div><h2 className="font-bold">Aktivitas Live</h2><p className="mt-1 text-[10px] text-slate-500">Ruang percakapan Live</p></div>{!isHost && <button onClick={() => void toggleHostFollow()} disabled={followBusy || !session.room.host_id} className="rounded-full border border-blue-300/30 bg-blue-500/10 px-3 py-2 text-xs font-bold text-blue-100 disabled:opacity-50">{followBusy ? "Memproses..." : snapshot.viewerFollows ? "✓ Following" : "+ Follow"}</button>}</div></div>
               <div className="border-b border-white/10 p-3 text-xs text-slate-400">Penonton bergabung: <b className="text-white">{snapshot.viewerCount}</b>{snapshot.viewers.length > 0 && <p className="mt-2 truncate text-[11px]">{snapshot.viewers.slice(0,5).join(" · ")}</p>}</div>
-              <div className="flex min-h-[220px] flex-1 flex-col border-b border-white/10">
-                <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
-                  <h3 className="text-xs font-bold">Chat Live</h3>
-                  <span className="text-[10px] text-slate-500">{snapshot.chat.length} pesan terbaru</span>
-                </div>
-                <div aria-live="polite" className="min-h-[130px] flex-1 space-y-2 overflow-y-auto px-3 py-3">
-                  {snapshot.chat.length ? snapshot.chat.map((item) => (
-                    <div key={item.id} className="rounded-xl bg-white/[0.04] px-3 py-2">
-                      <p className="text-[10px] font-bold text-blue-200">{item.sender_name}</p>
-                      <p className="mt-1 break-words text-xs leading-5 text-slate-200">{item.message}</p>
-                      <p className="mt-1 text-right text-[9px] text-slate-600">{new Date(item.created_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</p>
-                    </div>
-                  )) : <p className="py-8 text-center text-xs text-slate-500">Belum ada komentar. Mulai percakapan di sini.</p>}
-                </div>
-                <form onSubmit={sendChat} className="flex gap-2 border-t border-white/10 p-3">
-                  <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={500} placeholder="Tulis komentar..." aria-label="Tulis komentar Live" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-xs text-white outline-none placeholder:text-slate-500 focus:border-blue-400" />
-                  <button type="submit" disabled={!chatDraft.trim()} className="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40">Kirim</button>
-                </form>
-              </div>
               <div className="border-t border-white/10 p-3">
                 <p className="mb-2 text-xs font-bold">Interaksi penonton</p>
                 <div className="grid grid-cols-2 gap-2"><button onClick={() => void postActivity({ action: "reaction", reaction: "like" }).catch((e) => setNotice(e.message))} className="rounded-xl border border-white/10 py-2 text-xs">👍 Like · {snapshot.stats.likes}</button><button onClick={() => void postActivity({ action: "reaction", reaction: "love" }).catch((e) => setNotice(e.message))} className="rounded-xl border border-white/10 py-2 text-xs">❤️ Love · {snapshot.stats.loves}</button></div>
@@ -242,7 +227,7 @@ export default function LivePage() {
   );
 }
 
-function LiveMediaStage({ isHost }: { isHost: boolean }) {
+function LiveMediaStage({ isHost, chat, chatDraft, setChatDraft, onSendChat }: { isHost: boolean; chat: ChatMessage[]; chatDraft: string; setChatDraft: (value: string) => void; onSendChat: (event: FormEvent) => Promise<void> }) {
   const { localParticipant, isCameraEnabled, isMicrophoneEnabled } = useLocalParticipant();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare], { onlySubscribed: false });
   const [controlError, setControlError] = useState("");
@@ -275,6 +260,19 @@ function LiveMediaStage({ isHost }: { isHost: boolean }) {
             <div><div className="mb-2 text-3xl">◉</div>{isHost ? "Menghubungkan kamera..." : "Menunggu video kreator..."}</div>
           </div>
         )}
+      </div>
+      <div className={`pointer-events-none absolute left-3 right-3 z-20 flex flex-col gap-2 ${isHost ? "bottom-[5.25rem]" : "bottom-3"}`}>
+        <div aria-live="polite" className="flex max-h-32 flex-col items-start gap-1.5 overflow-hidden">
+          {chat.slice(-3).map((item) => (
+            <div key={item.id} className="max-w-[90%] rounded-lg bg-black/55 px-3 py-1.5 shadow-sm backdrop-blur-sm">
+              <p className="break-words text-[11px] leading-4 text-white"><span className="font-bold text-blue-200">{item.sender_name}: </span>{item.message}</p>
+            </div>
+          ))}
+        </div>
+        <form onSubmit={onSendChat} className="pointer-events-auto flex max-w-xl items-center gap-2 rounded-full border border-white/15 bg-black/65 p-1.5 shadow-lg backdrop-blur-md">
+          <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={500} placeholder="Tulis komentar Live..." aria-label="Tulis komentar Live" className="min-w-0 flex-1 bg-transparent px-3 py-1.5 text-xs text-white outline-none placeholder:text-slate-300" />
+          <button type="submit" disabled={!chatDraft.trim()} className="rounded-full bg-blue-600 px-4 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Kirim</button>
+        </form>
       </div>
       {isHost && (
         <div className="relative z-30 flex shrink-0 flex-wrap items-center justify-center gap-2 border-t border-white/10 bg-[#0a111e] px-3 py-3">
