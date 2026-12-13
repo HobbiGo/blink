@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
     const room = found.rows[0];
     if (!room) return NextResponse.json({ error: "Siaran ini sudah berakhir." }, { status: 404 });
 
-    const [chat, totals, gifts, followState] = await Promise.all([
+    const [chat, totals, followState, gifts] = await Promise.all([
       db.query(
         `SELECT m.id, m.message, m.created_at, m.user_id,
                 COALESCE(p.full_name, u.name, 'BLIN9 Member') AS sender_name
