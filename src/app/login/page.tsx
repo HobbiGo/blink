@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
+import Blin9Logo from "@/components/Blin9Logo";
 
 export default function LoginPage() {
   const { t } = useGlobalLanguage();
@@ -27,7 +28,7 @@ export default function LoginPage() {
           email: email.trim().toLowerCase(),
           password,
           redirect: false,
-          callbackUrl: "/feed",
+          callbackUrl: "/welcome",
         }),
         new Promise<never>((_, reject) => {
           timeoutId = setTimeout(() => reject(new Error("LOGIN_TIMEOUT")), 15000);
@@ -42,7 +43,7 @@ export default function LoginPage() {
         return;
       }
 
-      window.location.assign("/feed");
+      window.location.assign("/welcome");
     } catch (err) {
       if (timeoutId) clearTimeout(timeoutId);
 
@@ -62,26 +63,24 @@ export default function LoginPage() {
 
       <div className="auth-shell">
         <Link href="/" className="auth-brand" aria-label="BLIN9 home">
-          <span className="auth-brand-mark">◇</span>
-          <span>
-            BLIN9<span className="auth-brand-dot">.</span>
-          </span>
+          <Blin9Logo />
         </Link>
 
         <section className="auth-card">
           <div className="auth-kicker">
-            <span /> YOUR GLOBAL BUSINESS NETWORK
+            <span /> YOUR SOCIAL SPACE
           </div>
 
           <h1>{t("welcomeBack")}</h1>
           <p className="auth-intro">
-            {t("welcomeBack") === "Welcome back." ? "Sign in to continue building connections across the BLIN9 ecosystem." : "Masuk untuk melanjutkan koneksi di ekosistem BLIN9."}
+            {t("welcomeBack") === "Welcome back." ? "Sign in to share moments, discover creators, and connect with people." : "Masuk untuk berbagi cerita, menemukan kreator, dan terhubung dengan orang lain."}
           </p>
 
           <form onSubmit={handleLogin} className="auth-form">
             <label htmlFor="login-email">{t("email")}</label>
             <input
               id="login-email"
+              name="email"
               required
               type="email"
               autoComplete="email"
@@ -95,6 +94,7 @@ export default function LoginPage() {
             <label htmlFor="login-password">{t("password")}</label>
             <input
               id="login-password"
+              name="password"
               required
               type="password"
               autoComplete="current-password"

@@ -209,10 +209,27 @@ export async function POST(request: NextRequest) {
         if (!target.rows[0]) return NextResponse.json({ error: "Public profile not found." }, { status: 404 });
 
         if (action === "follow") {
-          await db.query(
-            "INSERT INTO feed_follows (follower_user_id, target_type, target_user_id) VALUES ($1, 'personal', $2) ON CONFLICT DO NOTHING",
+          const followed = await db.query(
+            "INSERT INTO feed_follows (follower_user_id, target_type, target_user_id) VALUES ($1, 'personal', $2) ON CONFLICT DO NOTHING RETURNING follower_user_id",
             [userId, targetUserId],
           );
+          if (followed.rows[0]) {
+            try {
+              await createNotification({
+                recipientId: targetUserId,
+                actorId: userId,
+                eventType: "social.new_follower",
+                title: "You have a new follower",
+                body: "Someone started following your BLIN9 profile.",
+                actionUrl: "/connect?view=connections",
+                entityType: "profile",
+                entityId: String(userId),
+                idempotencyKey: "social-follow:" + userId + ":" + targetUserId + ":" + String(Date.now()),
+              });
+            } catch (notificationError) {
+              console.error("Follow notification:", notificationError);
+            }
+          }
         } else {
           await db.query(
             "DELETE FROM feed_follows WHERE follower_user_id = $1 AND target_type = 'personal' AND target_user_id = $2",

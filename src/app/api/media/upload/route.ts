@@ -3,16 +3,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
+const AUDIO_TYPES = new Set(["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/aac"]);
 const DOCUMENT_TYPES = new Set(["application/pdf", "application/vnd.openxmlformats-officedocument.presentationml.presentation"]);
-const DOCUMENT_MAX_BYTES = 25 * 1024 * 1024;
-const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
-const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
+const LIMITS: Record<string, number> = {
+  image: 10 * 1024 * 1024,
+  video: 100 * 1024 * 1024,
+  audio: 20 * 1024 * 1024,
+  document: 25 * 1024 * 1024,
+};
 const CATEGORIES = new Set(["feed", "product", "company", "avatar", "ad", "meet"]);
 
 let r2Client: S3Client | null = null;
@@ -21,115 +26,79 @@ function getR2Client() {
   const accountId = process.env.R2_ACCOUNT_ID;
   const accessKeyId = process.env.R2_ACCESS_KEY_ID;
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-
-  if (!accountId || !accessKeyId || !secretAccessKey) {
-    throw new Error("Cloudflare R2 credentials are not configured.");
-  }
-
+  if (!accountId || !accessKeyId || !secretAccessKey) throw new Error("Cloudflare R2 credentials are not configured.");
   if (!r2Client) {
     r2Client = new S3Client({
       region: process.env.R2_REGION || "auto",
-      endpoint:
-        process.env.R2_ENDPOINT ||
-        `https://${accountId}.r2.cloudflarestorage.com`,
+      endpoint: process.env.R2_ENDPOINT || `https://${accountId}.r2.cloudflarestorage.com`,
       credentials: { accessKeyId, secretAccessKey },
     });
   }
-
   return r2Client;
 }
 
-function extensionFor(mimeType: string) {
-  const extensions: Record<string, string> = {
-    "image/jpeg": "jpg",
-    "image/png": "png",
-    "image/webp": "webp",
-    "image/gif": "gif",
-    "video/mp4": "mp4",
-    "video/webm": "webm",
-    "application/pdf": "pdf",
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
-  };
-  return extensions[mimeType];
+function mediaDetails(mimeType: string, category: string) {
+  if (IMAGE_TYPES.has(mimeType)) return { type: "image", extension: ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" } as Record<string,string>)[mimeType] };
+  if (VIDEO_TYPES.has(mimeType)) return { type: "video", extension: mimeType === "video/mp4" ? "mp4" : "webm" };
+  if (category === "feed" && AUDIO_TYPES.has(mimeType)) return { type: "audio", extension: ({ "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/wav": "wav", "audio/ogg": "ogg", "audio/aac": "aac" } as Record<string,string>)[mimeType] };
+  if (category === "meet" && DOCUMENT_TYPES.has(mimeType)) return { type: "document", extension: mimeType === "application/pdf" ? "pdf" : "pptx" };
+  return null;
 }
 
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     const userId = Number(session?.user?.id);
-
-    if (!Number.isSafeInteger(userId) || userId <= 0) {
-      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-    }
+    if (!Number.isSafeInteger(userId) || userId <= 0) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
     let body: Record<string, unknown>;
     try {
       body = await request.json();
-      if (!body || typeof body !== "object" || Array.isArray(body)) {
-        throw new Error("Invalid body");
-      }
+      if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("Invalid body");
     } catch {
       return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
     }
 
     const fileName = typeof body.fileName === "string" ? body.fileName.trim() : "";
-    const mimeType = typeof body.mimeType === "string" ? body.mimeType : "";
+    const mimeType = typeof body.mimeType === "string" ? body.mimeType.toLowerCase() : "";
     const sizeBytes = Number(body.sizeBytes);
     const category = typeof body.category === "string" ? body.category : "feed";
-    const isImage = IMAGE_TYPES.has(mimeType);
-    const isVideo = VIDEO_TYPES.has(mimeType);
-    const isDocument = DOCUMENT_TYPES.has(mimeType);
+    const details = mediaDetails(mimeType, category);
 
     if (!fileName || fileName.length > 255 || !Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) {
       return NextResponse.json({ error: "Invalid file name or size." }, { status: 400 });
     }
-    if (!CATEGORIES.has(category)) {
-      return NextResponse.json({ error: "Invalid media category." }, { status: 400 });
-    }
-    if (!isImage && !isVideo && !(category === "meet" && isDocument)) {
-      return NextResponse.json(
-        { error: "Supported files: JPG, PNG, WebP, GIF, MP4, WebM, PDF, and PPTX (documents for Meet only)." },
-        { status: 415 }
-      );
-    }
-
-    const maxBytes = isImage ? IMAGE_MAX_BYTES : isVideo ? VIDEO_MAX_BYTES : DOCUMENT_MAX_BYTES;
-    if (sizeBytes > maxBytes) {
-      return NextResponse.json(
-        { error: isImage ? "Images must be 10 MB or smaller." : isVideo ? "Videos must be 100 MB or smaller." : "PDF and PPTX files must be 25 MB or smaller." },
-        { status: 413 }
-      );
-    }
+    if (!CATEGORIES.has(category)) return NextResponse.json({ error: "Invalid media category." }, { status: 400 });
+    if (!details) return NextResponse.json({ error: "Unsupported media type for this category." }, { status: 415 });
+    if (sizeBytes > LIMITS[details.type]) return NextResponse.json({ error: `${details.type} files exceed the allowed upload size.` }, { status: 413 });
 
     const bucket = process.env.R2_BUCKET_NAME;
-    if (!bucket) {
-      return NextResponse.json(
-        { error: "R2 bucket is not configured." },
-        { status: 503 }
-      );
-    }
+    if (!bucket) return NextResponse.json({ error: "R2 bucket is not configured." }, { status: 503 });
 
     const mediaId = randomUUID();
-    const objectKey = `${category}/${userId}/${mediaId}.${extensionFor(mimeType)}`;
+    const objectKey = `${category}/${userId}/${mediaId}.${details.extension}`;
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+    const client = getR2Client();
     const command = new PutObjectCommand({
-      Bucket: bucket,
-      Key: objectKey,
-      ContentType: mimeType,
-      ContentLength: sizeBytes,
+      Bucket: bucket, Key: objectKey, ContentType: mimeType, ContentLength: sizeBytes,
       CacheControl: "private, no-store",
     });
-    const uploadUrl = await getSignedUrl(getR2Client(), command, { expiresIn: 300 });
+    const uploadUrl = await getSignedUrl(client, command, { expiresIn: 300 });
+
+    // Persist the intent before returning the signed URL. Completion must match
+    // this owner-bound record; clients cannot choose arbitrary R2 object keys.
+    await db.query(
+      `INSERT INTO media_upload_intents
+       (id, user_id, category, object_key, original_filename, mime_type, expected_size_bytes, expires_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [mediaId, userId, category, objectKey, fileName, mimeType, sizeBytes, expiresAt],
+    );
 
     return NextResponse.json({
       success: true,
       upload: {
-        mediaId,
-        objectKey,
-        uploadUrl,
-        method: "PUT",
-        expiresIn: 300,
-        headers: { "Content-Type": mimeType },
-        completeUrl: "/api/media/complete",
+        mediaId, objectKey, uploadUrl, method: "PUT", expiresIn: 300,
+        headers: { "Content-Type": mimeType }, completeUrl: "/api/media/complete",
       },
     });
   } catch (error) {

@@ -195,6 +195,7 @@ export async function GET(request: NextRequest) {
           `SELECT * FROM (
              SELECT m.id,m.sender_id,m.sender_company_id,m.content,m.created_at,m.edited_at,m.deleted_at,
                     COALESCE(sender_company.company_name,u.name,pp.full_name,'BLIN9 Member') AS sender_name,
+                    pp.avatar_url AS sender_avatar_url,
                     COALESCE((
                       SELECT json_agg(json_build_object('reaction',r.reaction,'count',r.count,'viewer_reacted',r.viewer_reacted))
                       FROM (
@@ -219,7 +220,7 @@ export async function GET(request: NextRequest) {
         db.query(
           `SELECT m.user_id,m.role,m.last_read_at,
                   COALESCE(pp.full_name,u.name,'BLINK Member') AS display_name,
-                  pp.username
+                  pp.username,pp.avatar_url
            FROM blink_conversation_members m
            JOIN users u ON u.id=m.user_id
            LEFT JOIN personal_profiles pp ON pp.user_id=m.user_id
@@ -274,6 +275,7 @@ export async function GET(request: NextRequest) {
            WHERE other.conversation_id=c.id AND other.user_id<>$1
            LIMIT 1
          ),'Group conversation') AS title,
+         (SELECT pp.avatar_url FROM blink_conversation_members other LEFT JOIN personal_profiles pp ON pp.user_id=other.user_id WHERE other.conversation_id=c.id AND other.user_id<>$1 ORDER BY other.joined_at ASC LIMIT 1) AS preview_avatar_url,
          c.last_message_at,
          COALESCE(CASE WHEN last_message.deleted_at IS NOT NULL THEN 'This message was removed.' ELSE last_message.content END,'') AS last_message,
          COALESCE(unread.unread_count,0)::int AS unread_count,

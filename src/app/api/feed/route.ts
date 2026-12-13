@@ -34,6 +34,28 @@ export async function GET(request: NextRequest) {
     }
 
     const query = (request.nextUrl.searchParams.get("q") || "").trim().slice(0, 100);
+    const followingOnly = request.nextUrl.searchParams.get("following") === "1";
+    const rawAuthorId = request.nextUrl.searchParams.get("authorId");
+        const authorId = rawAuthorId && /^\d+$/.test(rawAuthorId) ? Number(rawAuthorId) : null;
+    const requestedLimit = Number(request.nextUrl.searchParams.get("limit") || (authorId ? 20 : 30));
+    const limit = Number.isInteger(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 50) : 30;
+    const requestedOffset = Number(request.nextUrl.searchParams.get("offset") || 0);
+    const offset = Number.isInteger(requestedOffset) ? Math.max(requestedOffset, 0) : 0;
+    const rawCursor = request.nextUrl.searchParams.get("cursor");
+    let cursor: { sortAt: string; createdAt: string; id: string } | null = null;
+    if (rawCursor) {
+      try {
+        const decoded = JSON.parse(Buffer.from(rawCursor, "base64url").toString("utf8"));
+        const validDate = (value: unknown) => typeof value === "string" && !Number.isNaN(Date.parse(value));
+        if (!decoded || !validDate(decoded.sortAt) || !validDate(decoded.createdAt) ||
+            typeof decoded.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(decoded.id)) {
+          throw new Error("Invalid cursor");
+        }
+        cursor = { sortAt: decoded.sortAt, createdAt: decoded.createdAt, id: decoded.id };
+      } catch {
+        return NextResponse.json({ error: "Invalid feed cursor. Refresh the feed and try again." }, { status: 400 });
+      }
+    }
 
     const result = await db.query(
       `
@@ -46,6 +68,7 @@ export async function GET(request: NextRequest) {
         p.content,
         p.visibility,
         p.post_type,
+        p.media_layout,
         p.status,
         p.published_at,
         p.created_at,
@@ -55,6 +78,48 @@ export async function GET(request: NextRequest) {
               json_build_object(
                 'id', ma.id,
                 'url', ma.public_url,
+                'playbackUrl', CASE
+                  WHEN ma.media_type = 'video' AND EXISTS (
+                    SELECT 1 FROM media_asset_variants auto_cut
+                    WHERE auto_cut.media_id = ma.id
+                      AND auto_cut.variant_key = 'auto-cut-mp4'
+                      AND auto_cut.status = 'ready'
+                  ) THEN '/api/media/' || ma.id || '?variant=auto-cut-mp4'
+                  WHEN ma.media_type = 'video' AND EXISTS (
+                    SELECT 1 FROM media_asset_variants playback
+                    WHERE playback.media_id = ma.id
+                      AND playback.variant_key = 'playback-mp4'
+                      AND playback.status = 'ready'
+                  ) THEN '/api/media/' || ma.id || '?variant=playback-mp4'
+                  ELSE ma.public_url
+                END,
+                'thumbnailUrl', CASE
+                  WHEN EXISTS (
+                    SELECT 1 FROM media_asset_variants thumbnail
+                    WHERE thumbnail.media_id = ma.id
+                      AND thumbnail.variant_key = 'thumbnail'
+                      AND thumbnail.status = 'ready'
+                  ) THEN '/api/media/' || ma.id || '?variant=thumbnail'
+                  ELSE NULL
+                END,
+                'transcriptUrl', CASE
+                  WHEN EXISTS (
+                    SELECT 1 FROM media_asset_variants transcript
+                    WHERE transcript.media_id = ma.id
+                      AND transcript.variant_key = 'captions-vtt'
+                      AND transcript.status = 'ready'
+                  ) THEN '/api/media/' || ma.id || '?variant=captions-vtt'
+                  ELSE NULL
+                END,
+                'audioPlaybackUrl', CASE
+                  WHEN ma.media_type = 'audio' AND EXISTS (
+                    SELECT 1 FROM media_asset_variants audio_variant
+                    WHERE audio_variant.media_id = ma.id
+                      AND audio_variant.variant_key = 'audio-mp3'
+                      AND audio_variant.status = 'ready'
+                  ) THEN '/api/media/' || ma.id || '?variant=audio-mp3'
+                  ELSE ma.public_url
+                END,
                 'type', ma.media_type,
                 'mimeType', ma.mime_type,
                 'sizeBytes', ma.size_bytes
@@ -68,6 +133,8 @@ export async function GET(request: NextRequest) {
           '[]'::json
         ) AS media,
         u.name AS author_name,
+        pp.avatar_url AS author_avatar_url,
+        pp.username AS author_username,
         publisher.company_name AS publisher_company_name,
 
         (SELECT COUNT(*)::int FROM feed_likes l WHERE l.post_id = p.id) AS like_count,
@@ -110,6 +177,9 @@ export async function GET(request: NextRequest) {
       LEFT JOIN users u
         ON u.id = p.author_id
 
+      LEFT JOIN personal_profiles pp
+        ON pp.user_id = p.author_id
+
       LEFT JOIN companies publisher
         ON publisher.id = p.company_id
 
@@ -143,53 +213,51 @@ export async function GET(request: NextRequest) {
           OR COALESCE(u.name, '') ILIKE '%' || $2 || '%'
           OR COALESCE(publisher.company_name, '') ILIKE '%' || $2 || '%'
         )
-
-
+        AND (
+          $3::boolean = false
+          OR (p.publisher_type = 'personal' AND EXISTS (
+            SELECT 1 FROM feed_follows following
+            WHERE following.follower_user_id = $1
+              AND following.target_type = 'personal'
+              AND following.target_user_id = p.author_id
+          ))
+        )
+        AND ($4::integer IS NULL OR (p.publisher_type = 'personal' AND p.author_id = $4))
+        AND (
+          $7::timestamptz IS NULL
+          OR (COALESCE(p.published_at, p.created_at), p.created_at, p.id)
+             < ($7::timestamptz, $8::timestamptz, $9::uuid)
+        )
 
       ORDER BY
-        p.published_at DESC NULLS LAST,
-        p.created_at DESC
+        COALESCE(p.published_at, p.created_at) DESC,
+        p.created_at DESC,
+        p.id DESC
 
-      LIMIT 30
+      LIMIT $5
+      OFFSET CASE WHEN $7::timestamptz IS NULL THEN $6 ELSE 0 END
       `,
-      [userId, query]
+      [userId, query, followingOnly, authorId, limit + 1, offset,
+       cursor?.sortAt ?? null, cursor?.createdAt ?? null, cursor?.id ?? null]
     );
 
-    // Promote eligible scheduled campaigns and expire completed ones before delivery.
-    await db.query(
-      `UPDATE blink_market_campaigns
-       SET status='completed',updated_at=NOW()
-       WHERE status IN ('scheduled','active') AND ends_at<=NOW()`,
-    );
-    await db.query(
-      `UPDATE blink_market_campaigns
-       SET status='active',updated_at=NOW()
-       WHERE status='scheduled' AND starts_at<=NOW() AND ends_at>NOW()
-         AND review_status='approved' AND billing_status='paid'`,
-    );
-    const sponsoredResult = await db.query(
-      `SELECT c.id,c.headline,c.body,c.destination_url,c.campaign_type,c.product_id,
-              co.company_name,ma.public_url AS creative_url,ma.media_type AS creative_type,
-              p.name AS product_name
-       FROM blink_market_campaigns c
-       JOIN companies co ON co.id=c.company_id
-       JOIN media_assets ma ON ma.id=c.creative_media_id
-       LEFT JOIN blink_products p ON p.id=c.product_id
-       WHERE c.placement='feed'
-         AND c.status='active'
-         AND c.review_status='approved'
-         AND c.billing_status='paid'
-         AND c.starts_at<=NOW()
-         AND c.ends_at>NOW()
-         AND co.status='active'
-       ORDER BY c.starts_at DESC
-       LIMIT 4`,
-    );
-
+    const hasMore = result.rows.length > limit;
+    const posts = hasMore ? result.rows.slice(0, limit) : result.rows;
+    const lastPost = posts[posts.length - 1];
+    const nextCursor = hasMore && lastPost
+      ? Buffer.from(JSON.stringify({
+          sortAt: lastPost.published_at || lastPost.created_at,
+          createdAt: lastPost.created_at,
+          id: lastPost.id,
+        })).toString("base64url")
+      : null;
     return NextResponse.json({
       success: true,
-      posts: result.rows,
-      sponsoredCampaigns: sponsoredResult.rows,
+      posts,
+      hasMore,
+      nextCursor,
+      nextOffset: offset + posts.length,
+      sponsoredCampaigns: [],
     });
   } catch (error) {
     console.error("GET /api/feed error:", error);
@@ -256,10 +324,8 @@ export async function POST(request: NextRequest) {
     if (body.visibility !== undefined && body.visibility !== "public" && body.visibility !== "private") {
       return NextResponse.json({ error: "Invalid post visibility." }, { status: 400 });
     }
-    if (body.visibility !== undefined && body.visibility !== "public" && body.visibility !== "private") {
-      return NextResponse.json({ error: "Invalid post visibility." }, { status: 400 });
-    }
     const visibility: FeedVisibility = body.visibility === "private" ? "private" : "public";
+    const mediaLayout = body.mediaLayout === "single" || body.mediaLayout === "split" ? body.mediaLayout : "auto";
     const includeCompanySpace = body.includeCompanySpace === true;
     const requestedDestinations: unknown[] =
       Array.isArray(body.destinations)
@@ -466,6 +532,7 @@ export async function POST(request: NextRequest) {
         content,
         visibility,
         post_type,
+        media_layout,
         status,
         moderation_status,
         published_at
@@ -479,6 +546,7 @@ export async function POST(request: NextRequest) {
         $5,
         $6,
         $7,
+        $8,
         'published',
         'approved',
         NOW()
@@ -494,6 +562,7 @@ export async function POST(request: NextRequest) {
         content,
         visibility,
         postType,
+        mediaLayout,
       ]
     );
 

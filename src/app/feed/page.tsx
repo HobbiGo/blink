@@ -3,24 +3,21 @@
 
 import {
   FormEvent,
+  ReactNode,
   useCallback,
   useEffect,
   useState,
   useRef,
 } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { GlobalLanguageSwitcher } from "@/components/GlobalLanguageProvider";
+import Blin9Logo from "@/components/Blin9Logo";
 import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 
 type AccountType = "personal" | "company";
-
-type Company = {
-  id: string;
-  company_name: string;
-  role?: string;
-  membership_status?: string;
-  is_active?: boolean;
-};
 
 type Profile = {
   user_id: number;
@@ -38,7 +35,11 @@ type Destination = {
 type FeedMedia = {
   id: string;
   url: string;
-  type: "image" | "video";
+  playbackUrl?: string;
+  thumbnailUrl?: string | null;
+  transcriptUrl?: string | null;
+  audioPlaybackUrl?: string | null;
+  type: "image" | "video" | "audio";
   mimeType: string;
   sizeBytes: number;
 };
@@ -72,10 +73,13 @@ type FeedPost = {
   title: string | null;
   content: string;
   post_type: string;
+  media_layout?: "auto" | "single" | "split";
   status: string;
   published_at: string | null;
   created_at: string;
   author_name: string | null;
+  author_avatar_url?: string | null;
+  author_username?: string | null;
   publisher_company_name: string | null;
   destinations: Destination[];
   visibility?: "public" | "private";
@@ -85,6 +89,15 @@ type FeedPost = {
   share_count: number;
   viewer_liked: boolean;
   viewer_follows: boolean;
+};
+
+type LiveRoom = {
+  id: string;
+  title: string;
+  host_id?: number;
+  host_name: string;
+  host_avatar?: string | null;
+  created_at?: string;
 };
 
 type SponsoredCampaign = {
@@ -104,11 +117,8 @@ type FeedResponse = {
   success?: boolean;
   posts?: FeedPost[];
   sponsoredCampaigns?: SponsoredCampaign[];
-  error?: string;
-};
-
-type CompaniesResponse = {
-  companies?: Company[];
+  hasMore?: boolean;
+  nextCursor?: string | null;
   error?: string;
 };
 
@@ -120,6 +130,31 @@ type ProfileResponse = {
 
 const inputClass =
   "w-full rounded-xl border border-white/10 bg-[#091525] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500";
+
+function renderRichInline(value: string): ReactNode[] {
+  const tokens = value.split(/(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_)/g).filter(Boolean);
+  return tokens.map((token, index) => {
+    if (token.startsWith("**") && token.endsWith("**")) return <strong key={index} className="font-bold text-white">{token.slice(2, -2)}</strong>;
+    if (token.startsWith("__") && token.endsWith("__")) return <u key={index}>{token.slice(2, -2)}</u>;
+    if (token.startsWith("*") && token.endsWith("*")) return <em key={index}>{token.slice(1, -1)}</em>;
+    if (token.startsWith("_") && token.endsWith("_")) return <em key={index}>{token.slice(1, -1)}</em>;
+    return <span key={index}>{token}</span>;
+  });
+}
+
+function renderRichText(value: string): ReactNode {
+  return value.split("\n").map((line, index) => {
+    if (!line.trim()) return <div key={index} className="h-2" />;
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    if (heading) {
+      const Tag = heading[1].length === 1 ? "h3" : "h4";
+      return <Tag key={index} className="my-2 font-bold text-white">{renderRichInline(heading[2])}</Tag>;
+    }
+    if (/^[-•]\s+/.test(line)) return <p key={index} className="pl-3 before:mr-2 before:content-['•']">{renderRichInline(line.replace(/^[-•]\s+/, ""))}</p>;
+    if (/^\d+\.\s+/.test(line)) return <p key={index} className="pl-3">{renderRichInline(line)}</p>;
+    return <p key={index}>{renderRichInline(line)}</p>;
+  });
+}
 
 function formatDate(value: string | null) {
   if (!value) return "Recently";
@@ -152,7 +187,7 @@ function getInitials(value: string) {
 }
 
 
-function FeedVideo({ src }: { src: string }) {
+function FeedVideo({ src, poster, captions }: { src: string; poster?: string | null; captions?: string | null }) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -185,17 +220,37 @@ function FeedVideo({ src }: { src: string }) {
     };
   }, [src]);
 
+  async function openFullscreen() {
+    const video = videoRef.current;
+    if (!video) return;
+    try {
+      if (video.requestFullscreen) await video.requestFullscreen();
+      else {
+        const legacy = video as HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+        legacy.webkitEnterFullscreen?.();
+      }
+    } catch { /* Native video controls remain available. */ }
+  }
+
   return (
-    <video
-      ref={videoRef}
-      src={src}
-      controls
-      muted
-      loop
-      playsInline
-      preload="none"
-      className="max-h-[620px] w-full bg-black object-cover sm:rounded-xl"
-    />
+    <div className="relative w-full bg-black">
+      <video
+        ref={videoRef}
+        src={src}
+        controls
+        muted
+        loop
+        playsInline
+        preload="none"
+        className="blin9-feed-video w-full bg-black object-contain"
+      >
+        {captions && <track kind="captions" src={captions} srcLang="id" label="Subtitle otomatis" default />}
+      </video>
+      <button type="button" onClick={() => void openFullscreen()} aria-label="Tampilkan video layar penuh"
+        className="absolute right-3 top-3 z-10 rounded-full border border-white/20 bg-black/65 px-3 py-2 text-xs font-bold text-white backdrop-blur">
+        ⛶ Layar penuh
+      </button>
+    </div>
   );
 }
 
@@ -204,6 +259,9 @@ export default function FeedPage() {
   const router = useRouter();
 
   const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [liveRooms, setLiveRooms] = useState<LiveRoom[]>([]);
+  const [followingUserIds, setFollowingUserIds] = useState<number[]>([]);
+  const [liveView, setLiveView] = useState<"all" | "following">("all");
   const [sponsoredCampaigns, setSponsoredCampaigns] = useState<SponsoredCampaign[]>([]);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, FeedComment[]>>({});
   const [likesByPost, setLikesByPost] = useState<Record<string, FeedActor[]>>({});
@@ -215,47 +273,54 @@ export default function FeedPage() {
   const [reportTarget, setReportTarget] = useState<string | null>(null);
   const [reportReasons, setReportReasons] = useState<Record<string, string>>({});
   const [reportDetails, setReportDetails] = useState<Record<string, string>>({});
-  const [companies, setCompanies] = useState<Company[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const [accountType, setAccountType] =
-    useState<AccountType>("personal");
-
-  const [activeCompanyId, setActiveCompanyId] =
-    useState("");
-
   const [content, setContent] = useState("");
+  const contentRef = useRef<HTMLTextAreaElement>(null);
+  const [videoFormat, setVideoFormat] = useState<"short" | "long">("short");
+  const [mediaLayout, setMediaLayout] = useState<"auto" | "single" | "split">("auto");
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [visibility, setVisibility] = useState<"public" | "private">("public");
-  const [includeCompanySpace, setIncludeCompanySpace] = useState(false);
   const [guidelinesAccepted, setGuidelinesAccepted] =
     useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
 
   const [loading, setLoading] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const feedCursorRef = useRef<string | null>(null);
   const [publishing, setPublishing] = useState(false);
-  const [switchingAccount, setSwitchingAccount] =
-    useState(false);
-
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const activeCompany = companies.find(
-    (company) => company.id === activeCompanyId
-  );
-
-  const publisherName =
-    accountType === "company"
-      ? activeCompany?.company_name || "Company Account"
-      : profile?.full_name || "Personal Account";
+  const publisherName = profile?.full_name || "Personal Account";
 
   const authorName =
     profile?.full_name || "BLIN9 Member";
 
-  const loadFeed = useCallback(async (query?: string) => {
+  function insertContentMarkup(before: string, after = before) {
+    const field = contentRef.current;
+    if (!field) return;
+    const start = field.selectionStart;
+    const end = field.selectionEnd;
+    const selected = content.slice(start, end);
+    const replacement = before + (selected || "teks") + after;
+    const next = content.slice(0, start) + replacement + content.slice(end);
+    setContent(next);
+    window.requestAnimationFrame(() => {
+      field.focus();
+      const cursor = start + before.length + (selected ? selected.length : 4);
+      field.setSelectionRange(cursor, cursor);
+    });
+  }
+
+
+  const loadFeed = useCallback(async (query?: string, append = false) => {
     const term = (query ?? searchQuery).trim();
-    const response = await fetch("/api/feed?q=" + encodeURIComponent(term), {
+    const params = new URLSearchParams({ q: term, limit: "20" });
+    if (append && feedCursorRef.current) params.set("cursor", feedCursorRef.current);
+    const response = await fetch("/api/feed?" + params.toString(), {
       method: "GET",
       credentials: "same-origin",
       cache: "no-store",
@@ -269,14 +334,66 @@ export default function FeedPage() {
     }
 
     if (!response.ok || !data.success) {
-      throw new Error(
-        data.error || "Unable to load BLIN9 Feed."
-      );
+      throw new Error(data.error || "Unable to load BLIN9 Feed.");
     }
 
-    setPosts(Array.isArray(data.posts) ? data.posts : []);
-    setSponsoredCampaigns(Array.isArray(data.sponsoredCampaigns) ? data.sponsoredCampaigns : []);
+    const incoming = Array.isArray(data.posts) ? data.posts : [];
+    if (append) {
+      setPosts(current => {
+        const known = new Set(current.map(post => String(post.id)));
+        return [...current, ...incoming.filter(post => !known.has(String(post.id)))];
+      });
+    } else {
+      setPosts(incoming);
+    }
+    feedCursorRef.current = data.nextCursor || null;
+    setHasMore(Boolean(data.hasMore));
+    if (!append) setSponsoredCampaigns(Array.isArray(data.sponsoredCampaigns) ? data.sponsoredCampaigns : []);
   }, [router, searchQuery]);
+
+  const loadMoreFeed = useCallback(async () => {
+    if (!hasMore || loadingMore || !feedCursorRef.current) return;
+    setLoadingMore(true);
+    try {
+      await loadFeed(undefined, true);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to load more posts.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [hasMore, loadingMore, loadFeed]);
+
+  const loadLiveRooms = useCallback(async () => {
+    try {
+      const response = await fetch("/api/live", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      setLiveRooms(Array.isArray(data.rooms) ? data.rooms : []);
+    } catch { /* Live availability must not block the regular Feed. */ }
+  }, []);
+
+  useEffect(() => {
+    void loadLiveRooms();
+    const timer = window.setInterval(() => void loadLiveRooms(), 15000);
+    return () => window.clearInterval(timer);
+  }, [loadLiveRooms]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/follow", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return [];
+        const data = await response.json();
+        return Array.isArray(data.following) ? data.following : [];
+      })
+      .then((items: Array<{ target_type?: string; target_user_id?: number }>) => {
+        if (active) setFollowingUserIds(items
+          .filter((item) => item.target_type === "personal" && Number.isSafeInteger(Number(item.target_user_id)))
+          .map((item) => Number(item.target_user_id)));
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("create") === "1") {
@@ -292,38 +409,17 @@ export default function FeedPage() {
         setLoading(true);
         setError("");
 
-        const [companiesResponse, profileResponse] =
-          await Promise.all([
-            fetch("/api/companies", {
-              credentials: "same-origin",
-              cache: "no-store",
-            }),
-            fetch("/api/profile", {
-              credentials: "same-origin",
-              cache: "no-store",
-            }),
-          ]);
+        const profileResponse = await fetch("/api/profile", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
 
-        if (
-          companiesResponse.status === 401 ||
-          profileResponse.status === 401
-        ) {
+        if (profileResponse.status === 401) {
           router.replace("/login");
           return;
         }
 
-        const companiesData: CompaniesResponse =
-          await companiesResponse.json();
-
-        const profileData: ProfileResponse =
-          await profileResponse.json();
-
-        if (!companiesResponse.ok) {
-          throw new Error(
-            companiesData.error ||
-              "Unable to load company accounts."
-          );
-        }
+        const profileData: ProfileResponse = await profileResponse.json();
 
         if (!profileResponse.ok) {
           throw new Error(
@@ -332,28 +428,22 @@ export default function FeedPage() {
           );
         }
 
+        // BLIN9 is personal-account-only: synchronize the server-side
+        // publishing account before enabling the local composer.
+        const accountResponse = await fetch("/api/account/switch", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "personal" }),
+        });
+        const accountData = await accountResponse.json().catch(() => ({}));
+        if (!accountResponse.ok || !accountData.success) {
+          throw new Error(accountData.error || "Unable to activate your Personal Account for publishing.");
+        }
+
         if (!active) return;
 
-        const companyList = Array.isArray(
-          companiesData.companies
-        )
-          ? companiesData.companies
-          : [];
-
-        setCompanies(companyList);
         setProfile(profileData.profile || null);
-
-        const currentCompany = companyList.find(
-          (company) => company.is_active === true
-        );
-
-        if (currentCompany) {
-          setAccountType("company");
-          setActiveCompanyId(currentCompany.id);
-        } else {
-          setAccountType("personal");
-          setActiveCompanyId("");
-        }
 
         const feedResponse = await fetch("/api/feed", {
           credentials: "same-origin",
@@ -406,78 +496,6 @@ export default function FeedPage() {
     };
   }, [router]);
 
-  async function switchAccount(value: string) {
-    let nextType: AccountType;
-    let nextCompanyId: string | null = null;
-
-    if (value === "personal") {
-      nextType = "personal";
-    } else if (value.startsWith("company:")) {
-      nextType = "company";
-      nextCompanyId = value.slice("company:".length);
-    } else {
-      return;
-    }
-
-    if (
-      nextType === "company" &&
-      !companies.some(
-        (company) => company.id === nextCompanyId
-      )
-    ) {
-      setError("Company account not found.");
-      return;
-    }
-
-    try {
-      setSwitchingAccount(true);
-      setError("");
-      setMessage("");
-
-      const response = await fetch("/api/account/switch", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          type: nextType,
-          ...(nextCompanyId
-            ? { companyId: nextCompanyId }
-            : {}),
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(
-          data.error || "Unable to switch account."
-        );
-      }
-
-      setAccountType(nextType);
-      setActiveCompanyId(nextCompanyId || "");
-      setMessage("Account switched successfully.");
-
-      setContent("");
-      setMediaFiles([]);
-      setGuidelinesAccepted(false);
-      setVisibility("public");
-      setIncludeCompanySpace(false);
-
-      await loadFeed();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to switch account."
-      );
-    } finally {
-      setSwitchingAccount(false);
-    }
-  }
-
   async function publishPost(
     event: FormEvent<HTMLFormElement>
   ) {
@@ -497,18 +515,7 @@ export default function FeedPage() {
       return;
     }
 
-    if (
-      accountType === "company" &&
-      !activeCompanyId
-    ) {
-      setError("Please select an active company.");
-      return;
-    }
-
-    const destinations = [
-      ...(visibility === "public" ? ["public"] : []),
-      ...(accountType === "company" && includeCompanySpace && visibility === "public" ? ["company"] : []),
-    ];
+    const destinations = visibility === "public" ? ["public"] : [];
 
     try {
       setPublishing(true);
@@ -577,11 +584,12 @@ export default function FeedPage() {
         },
         body: JSON.stringify({
           content: cleanContent,
-          publisherType: accountType,
+          publisherType: "personal",
           destinations,
           visibility,
-          includeCompanySpace: includeCompanySpace && visibility === "public",
+          includeCompanySpace: false,
           mediaIds: uploadedMediaIds,
+          mediaLayout,
         }),
       });
 
@@ -597,7 +605,6 @@ export default function FeedPage() {
       setMediaFiles([]);
       setGuidelinesAccepted(false);
       setVisibility("public");
-      setIncludeCompanySpace(false);
       setMessage(visibility === "public" ? "Post published successfully in the Public Feed." : "Private post saved. Only you can see it.");
       setComposerOpen(false);
       await loadFeed();
@@ -689,6 +696,10 @@ export default function FeedPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to publish comment.");
       setCommentDrafts((current) => ({ ...current, [postId]: "" }));
+      // Dismiss the Android/iOS software keyboard after Enter or Send.
+      if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
       await Promise.all([loadComments(postId), loadFeed()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to publish comment.");
@@ -790,8 +801,7 @@ export default function FeedPage() {
       <header className="blin9-feed-header sticky top-0 z-40 border-b border-white/10 bg-[#070b14]/95 backdrop-blur-xl">
         <div className="blin9-feed-header-inner mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 md:px-7">
           <Link href="/feed" className="flex shrink-0 items-center gap-2 text-xl font-black tracking-tight" aria-label="BLIN9 Feed">
-            <span className="grid h-9 w-9 place-items-center rounded-xl border border-blue-400/40 bg-blue-500/10 text-xl text-blue-300">◇</span>
-            BLIN9<span className="text-blue-400">.</span>
+            <Blin9Logo className="text-xl" />
           </Link>
 
           <div className="blin9-feed-search hidden flex-1 justify-center md:flex">
@@ -814,20 +824,20 @@ export default function FeedPage() {
           </div>
 
           <div className="blin9-feed-header-actions flex items-center gap-2">
-            <Link href="/chat" aria-label="Open Chat" title="Chat" className="blin9-feed-communication-link">
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>
-              <span>Chat</span>
-            </Link>
-            <Link href="/meet" aria-label="Open Meet" title="Meet" className="blin9-feed-communication-link blin9-feed-meet-link">
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
-              <span>Meet</span>
-            </Link>
-            <Link href="/dashboard" aria-label="Dashboard" title="Dashboard" className="blin9-feed-communication-link blin9-feed-dashboard-link hidden sm:inline-flex"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg><span>Dashboard</span></Link>
-            <button type="button" onClick={() => setComposerOpen(true)} className="hidden rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 sm:inline-flex">
+            <Link href="/creator-studio" className="hidden rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 sm:inline-flex">
               + Create
-            </button>
-            <Link href="/account" className="blin9-feed-avatar grid h-9 w-9 place-items-center rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200" aria-label="My profile">
-              {getInitials(authorName)}
+            </Link>
+            <Link href="/connect" aria-label="Find friends" title="Find friends" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 text-slate-200 hover:border-blue-400/40">♙+</Link>
+            <Link href="/chat" aria-label="Inbox" title="Inbox" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 text-slate-200 hover:border-blue-400/40">✉</Link>
+            <Link href="/notifications" aria-label="Notifications" title="Notifications" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 text-slate-200 hover:border-blue-400/40">♧</Link>
+            <GlobalLanguageSwitcher placement="inline" />
+            <button type="button" onClick={() => void signOut({ callbackUrl: "/login" })} className="blin9-feed-logout" aria-label="Logout" title="Logout">Logout</button>
+            <Link href="/account" className="blin9-feed-avatar grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200" aria-label="My profile">
+              {profile?.avatar_url ? (
+                <Image src={profile.avatar_url} alt="" width={36} height={36} unoptimized className="h-full w-full object-cover" />
+              ) : (
+                getInitials(authorName)
+              )}
             </Link>
           </div>
         </div>
@@ -840,17 +850,18 @@ export default function FeedPage() {
             <section className="rounded-2xl border border-white/10 bg-[#0c1422] p-3">
               <p className="mb-3 px-3 text-[10px] font-extrabold tracking-[0.2em] text-slate-500">YOUR BLIN9</p>
               <nav className="space-y-1" aria-label="Main navigation">
-                <Link href="/feed" className="blin9-side-link active"><span>◈</span> Feed</Link>
-                <Link href="/circle" className="blin9-side-link"><span>◎</span> Circle</Link>
-                <Link href="/connect" className="blin9-side-link"><span>⌘</span> Connect</Link>
-                <Link href="/hub" className="blin9-side-link"><span>▦</span> Hub</Link>
-                <Link href="/market" className="blin9-side-link"><span>◇</span> Market</Link>
+                <Link href="/feed" className="blin9-side-link active"><span>▣</span> Feed</Link>
+                <Link href="/connect" className="blin9-side-link"><span>⌕</span> Discover</Link>
+                <Link href="/following-feed" className="blin9-side-link"><span>♡</span> Following</Link>
+                <Link href="/live" className="blin9-side-link"><span className="text-rose-400">●</span> Live</Link>
+                <Link href="/clips" className="blin9-side-link"><span>▤</span> Clips</Link>
+                <Link href="/chat" className="blin9-side-link"><span>✉</span> Inbox</Link>
+                <Link href="/connect" className="blin9-side-link"><span>♧</span> Friends</Link>
               </nav>
               <div className="my-3 border-t border-white/[0.07]" />
               <nav className="space-y-1" aria-label="Account navigation">
-                <Link href="/dashboard" className="blin9-side-link secondary"><span>▤</span> Dashboard</Link>
                 <Link href="/account" className="blin9-side-link secondary"><span>◉</span> My Profile</Link>
-                <Link href="/companies" className="blin9-side-link secondary"><span>▧</span> Companies</Link>
+                
               </nav>
             </section>
           </div>
@@ -863,7 +874,14 @@ export default function FeedPage() {
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-300">Your network</p>
               <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white md:text-3xl">For you</h1>
             </div>
-            <button type="button" onClick={async () => { try { setError(""); await loadFeed(); setMessage("Feed refreshed."); } catch (err) { setError(err instanceof Error ? err.message : "Unable to refresh Feed."); } }} aria-label="Refresh Feed" title="Refresh Feed" className="blin9-feed-refresh">↻</button>
+            <button type="button" onClick={async () => { try { setError(""); await Promise.all([loadFeed(), loadLiveRooms()]); setMessage("Feed refreshed."); } catch (err) { setError(err instanceof Error ? err.message : "Unable to refresh Feed."); } }} aria-label="Refresh Feed" title="Refresh Feed" className="blin9-feed-refresh">↻</button>
+          </div>
+          <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#0c1422] p-2">
+            <span className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Explore</span>
+            <Link href="/feed" className="rounded-full bg-blue-500/15 px-3 py-2 text-xs font-semibold text-blue-200">For You</Link>
+            <Link href="/following-feed" className="rounded-full px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/5">Following</Link>
+            <button type="button" onClick={() => setLiveView("following")} className={`rounded-full px-3 py-2 text-xs font-semibold ${liveView === "following" ? "bg-rose-500/15 text-rose-200" : "text-slate-300 hover:bg-white/5"}`}>Following Live</button>
+            <Link href="/clips" className="rounded-full px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/5">Clips</Link>
           </div>
 
           {/* STATUS MESSAGES */}
@@ -903,6 +921,17 @@ export default function FeedPage() {
           {composerOpen && (
             <div className="fixed inset-0 z-[1300] flex items-end justify-center bg-[#020611]/80 p-0 backdrop-blur-md sm:items-center sm:p-5" onClick={() => !publishing && setComposerOpen(false)}>
               <section role="dialog" aria-modal="true" aria-labelledby="create-post-title" className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0b1728] p-5 shadow-2xl shadow-black/60 sm:rounded-3xl sm:p-7" onClick={(event) => event.stopPropagation()}>
+                {error && (
+                  <div role="alert" aria-live="assertive" className="mb-4 rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-sm leading-6 text-red-200">
+                    <strong className="block text-xs uppercase tracking-wide">Post belum berhasil</strong>
+                    <span>{error}</span>
+                  </div>
+                )}
+                {message && (
+                  <div role="status" aria-live="polite" className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+                    {message}
+                  </div>
+                )}
                 <div className="mb-5 flex items-center justify-between gap-4">
                   <div>
                     <p className="text-[10px] font-extrabold tracking-[0.24em] text-cyan-300">BLIN9 CREATOR STUDIO</p>
@@ -925,59 +954,30 @@ export default function FeedPage() {
               </div>
             </div>
 
-            {/* ACCOUNT SELECTOR */}
-            <div className="mb-4">
-              <label
-                htmlFor="publisher-account"
-                className="mb-2 block text-xs font-semibold text-slate-400"
-              >
-                Publishing as
-              </label>
-
-              <select
-                id="publisher-account"
-                value={
-                  accountType === "personal"
-                    ? "personal"
-                    : `company:${activeCompanyId}`
-                }
-                disabled={switchingAccount || publishing}
-                onChange={(event) =>
-                  switchAccount(event.target.value)
-                }
-                className={inputClass}
-              >
-                <option value="personal">
-                  Personal Account
-                </option>
-
-                {companies.map((company) => (
-                  <option
-                    key={company.id}
-                    value={`company:${company.id}`}
-                  >
-                    {company.company_name}
-                  </option>
-                ))}
-              </select>
-
-              <p className="mt-2 text-[11px] text-slate-500">
-                {switchingAccount
-                  ? "Switching account..."
-                  : "Your selected account determines the publishing identity."}
-              </p>
+            <div className="mb-4 rounded-xl border border-white/10 bg-white/[0.025] px-4 py-3">
+              <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Publishing as</span>
+              <span className="mt-1 block text-sm font-bold text-slate-200">Personal Account</span>
             </div>
 
             <form onSubmit={publishPost}>
+              <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-2" aria-label="Text formatting">
+                <button type="button" onClick={() => insertContentMarkup("**")} className="rounded-lg border border-white/10 px-3 py-2 text-xs font-black text-white" aria-label="Bold">B</button>
+                <button type="button" onClick={() => insertContentMarkup("*")} className="rounded-lg border border-white/10 px-3 py-2 text-xs italic text-white" aria-label="Italic">I</button>
+                <button type="button" onClick={() => insertContentMarkup("__")} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white underline" aria-label="Underline">U</button>
+                <button type="button" onClick={() => insertContentMarkup("## ", "")} className="rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white" aria-label="Heading">H</button>
+                <button type="button" onClick={() => insertContentMarkup("• ", "")} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white" aria-label="Bullet list">• List</button>
+                <span className="text-[10px] text-slate-500">Format teks dengan judul, tebal, miring, garis bawah, dan daftar.</span>
+              </div>
               <textarea
+                ref={contentRef}
                 value={content}
                 onChange={(event) => {
                   setContent(event.target.value);
                   setError("");
                 }}
                 maxLength={5000}
-                rows={5}
-                placeholder="Share an update, insight, or business opportunity..."
+                rows={6}
+                placeholder="Tulis cerita, gunakan toolbar untuk format teks..."
                 className={`${inputClass} min-h-32 resize-y leading-7`}
               />
 
@@ -987,15 +987,24 @@ export default function FeedPage() {
 
               <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.025] p-4">
                 <label htmlFor="feed-media" className="block text-xs font-bold text-slate-200">
-                  Add photos or videos
+                  Add photos, videos or music
                 </label>
                 <p className="mt-1 text-[11px] leading-5 text-slate-500">
-                  Up to 5 files. Images up to 10 MB; videos up to 100 MB and 30 seconds.
+                  Up to 5 files. Images 10 MB, videos 100 MB (Shorts up to 60 sec or long videos up to 20 min), soundtrack 20 MB.
                 </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-semibold text-slate-400">Media layout:</span>
+                  {(["auto", "single", "split"] as const).map(mode => <button key={mode} type="button" aria-pressed={mediaLayout === mode} onClick={() => setMediaLayout(mode)} className={`rounded-lg border px-3 py-2 text-[10px] font-bold ${mediaLayout === mode ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10 text-slate-400"}`}>{mode === "auto" ? "Auto" : mode === "single" ? "1 sisi" : "2 sisi"}</button>)}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-semibold text-slate-400">Video format:</span>
+                  <button type="button" onClick={() => setVideoFormat("short")} aria-pressed={videoFormat === "short"} className={`rounded-lg border px-3 py-2 text-[10px] font-bold ${videoFormat === "short" ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10 text-slate-400"}`}>Shorts · max 60 sec</button>
+                  <button type="button" onClick={() => setVideoFormat("long")} aria-pressed={videoFormat === "long"} className={`rounded-lg border px-3 py-2 text-[10px] font-bold ${videoFormat === "long" ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10 text-slate-400"}`}>Long video · max 20 min</button>
+                </div>
                 <input
                   id="feed-media"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                  accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/aac"
                   multiple
                   disabled={publishing}
                   onChange={async (event) => {
@@ -1008,12 +1017,13 @@ export default function FeedPage() {
                     for (const file of selected) {
                       const isImage = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type);
                       const isVideo = ["video/mp4", "video/webm"].includes(file.type);
-                      if (!isImage && !isVideo) {
-                        setError("Only JPG, PNG, WebP, GIF, MP4, and WebM are supported.");
+                      const isAudio = ["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/aac"].includes(file.type);
+                      if (!isImage && !isVideo && !isAudio) {
+                        setError("Only JPG, PNG, WebP, GIF, MP4, WebM, MP3, M4A, WAV, OGG, and AAC are supported.");
                         return;
                       }
-                      if (file.size > (isImage ? 10 : 100) * 1024 * 1024) {
-                        setError(isImage ? "Each image must be 10 MB or smaller." : "Each video must be 100 MB or smaller.");
+                      if (file.size > (isImage ? 10 : isAudio ? 20 : 100) * 1024 * 1024) {
+                        setError(isImage ? "Each image must be 10 MB or smaller." : isAudio ? "Each soundtrack must be 20 MB or smaller." : "Each video must be 100 MB or smaller.");
                         return;
                       }
                       if (isVideo) {
@@ -1033,8 +1043,9 @@ export default function FeedPage() {
                           return;
                         }
                         URL.revokeObjectURL(objectUrl);
-                        if (!Number.isFinite(duration) || duration > 30) {
-                          setError("BLIN9 Feed videos must be 30 seconds or shorter.");
+                        const maxDurationSeconds = videoFormat === "short" ? 60 : 20 * 60;
+                        if (!Number.isFinite(duration) || duration > maxDurationSeconds) {
+                          setError(videoFormat === "short" ? "Shorts must be 60 seconds or shorter. Choose Long video for longer content." : "Long videos must be 20 minutes or shorter.");
                           return;
                         }
                       }
@@ -1072,16 +1083,10 @@ export default function FeedPage() {
                     <span><span className="block text-xs font-bold text-white">Public</span><span className="mt-1 block text-[11px] text-slate-400">Visible to everyone in the BLIN9 Public Feed.</span></span>
                   </label>
                   <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${visibility === "private" ? "border-blue-400/50 bg-blue-500/10" : "border-white/10"}`}>
-                    <input type="radio" name="post-visibility" value="private" checked={visibility === "private"} onChange={() => { setVisibility("private"); setIncludeCompanySpace(false); }} className="mt-1 accent-blue-500" />
+                    <input type="radio" name="post-visibility" value="private" checked={visibility === "private"} onChange={() => setVisibility("private")} className="mt-1 accent-blue-500" />
                     <span><span className="block text-xs font-bold text-white">Private</span><span className="mt-1 block text-[11px] text-slate-400">Only you can see this post.</span></span>
                   </label>
                 </div>
-                {accountType === "company" && (
-                  <label className={`mt-3 flex items-center gap-2 text-xs ${visibility === "public" ? "cursor-pointer text-slate-300" : "cursor-not-allowed text-slate-500"}`}>
-                    <input type="checkbox" checked={includeCompanySpace && visibility === "public"} disabled={visibility === "private"} onChange={(event) => setIncludeCompanySpace(event.target.checked)} className="h-4 w-4 accent-blue-500" />
-                    Also share to this Company Space (optional)
-                  </label>
-                )}
                 <p className="mt-3 text-[11px] text-slate-500">Public is selected by default. Private posts are excluded from the public feed and visible only to you.</p>
               </div>
 
@@ -1125,7 +1130,6 @@ export default function FeedPage() {
                   type="submit"
                   disabled={
                     publishing ||
-                    switchingAccount ||
                     (!content.trim() && mediaFiles.length === 0) ||
                     !guidelinesAccepted
                   }
@@ -1142,51 +1146,42 @@ export default function FeedPage() {
             </div>
           )}
 
-          {/* POSTS */}
-
-          {/* APPROVED AND PAID SPONSORED CAMPAIGNS */}
-          {sponsoredCampaigns.length > 0 && (
-            <section aria-label="Sponsored campaigns" className="mb-5 space-y-3">
-              {sponsoredCampaigns.map((campaign) => (
-                <article key={campaign.id} className="overflow-hidden rounded-2xl border border-cyan-400/20 bg-[#0c1827]">
-                  <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-white">{campaign.company_name}</p>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-cyan-300">Sponsored</p>
-                    </div>
-                    <span className="shrink-0 rounded-full border border-cyan-400/20 px-2 py-1 text-[9px] text-cyan-200">
-                      {campaign.campaign_type === "product_promotion" ? "Product promotion" : "Advertisement"}
+          {/* LIVE NOW — active broadcasts appear automatically and disappear when ended */}
+          {(liveView === "following" ? liveRooms.filter((room) => followingUserIds.includes(Number(room.host_id))) : liveRooms).length > 0 || liveView === "following" ? (
+            <section aria-label="Live sekarang" className="mb-6 overflow-hidden rounded-2xl border border-rose-400/20 bg-gradient-to-br from-[#241522] via-[#111827] to-[#0c1422] p-4 sm:p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div><p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-rose-300">BLIN9 LIVE</p><h2 className="mt-1 text-lg font-bold text-white">{liveView === "following" ? "Following Live" : "Sedang Live sekarang"}</h2></div>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => setLiveView("all")} className={`rounded-full px-3 py-2 text-[11px] font-semibold ${liveView === "all" ? "bg-rose-500/20 text-rose-100" : "text-slate-400"}`}>Semua</button>
+                  <button type="button" onClick={() => setLiveView("following")} className={`rounded-full px-3 py-2 text-[11px] font-semibold ${liveView === "following" ? "bg-rose-500/20 text-rose-100" : "text-slate-400"}`}>Following</button>
+                  <Link href="/live" className="text-xs font-semibold text-rose-200 hover:text-white">Lihat semua →</Link>
+                </div>
+              </div>
+              {(liveView === "following" ? liveRooms.filter((room) => followingUserIds.includes(Number(room.host_id))) : liveRooms).length === 0 ? (
+                <p className="rounded-xl border border-white/10 bg-black/20 p-4 text-sm text-slate-400">Belum ada akun yang kamu ikuti sedang Live.</p>
+              ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {(liveView === "following" ? liveRooms.filter((room) => followingUserIds.includes(Number(room.host_id))) : liveRooms).map((room) => (
+                  <Link key={room.id} href={"/live?room=" + encodeURIComponent(room.id)} className="flex min-w-0 items-center gap-3 rounded-xl border border-rose-300/15 bg-black/25 p-3 transition hover:border-rose-300/40 hover:bg-black/35">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-rose-300/25 bg-rose-500/10">
+                      {room.host_avatar ? <Image src={room.host_avatar} alt="" width={44} height={44} unoptimized className="h-full w-full object-cover" /> : <span className="text-sm font-bold text-rose-100">{getInitials(room.host_name || "BL")}</span>}
                     </span>
-                  </div>
-                  {campaign.creative_type === "video" ? (
-                    <video src={campaign.creative_url} controls playsInline preload="none" className="max-h-[360px] w-full bg-black object-contain" />
-                  ) : (
-                    <img src={campaign.creative_url} alt={campaign.headline} loading="lazy" className="max-h-[360px] w-full bg-black object-contain" />
-                  )}
-                  <div className="p-4">
-                    <h3 className="text-sm font-bold text-white">{campaign.headline}</h3>
-                    {campaign.body && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-300">{campaign.body}</p>}
-                    {(campaign.destination_url || campaign.product_id) && (
-                      <a
-                        href={campaign.destination_url || "/market"}
-                        target={campaign.destination_url ? "_blank" : undefined}
-                        rel={campaign.destination_url ? "noopener noreferrer" : undefined}
-                        className="mt-3 inline-flex rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
-                      >
-                        {campaign.product_name ? "View " + campaign.product_name : "Learn more"}
-                      </a>
-                    )}
-                  </div>
-                </article>
-              ))}
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-white">{room.title}</span><span className="mt-1 block truncate text-xs text-slate-400">{room.host_name}</span></span>
+                    <span className="shrink-0 rounded-full border border-red-300/25 bg-red-500/15 px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-red-200">● Live</span>
+                  </Link>
+                ))}
+              </div>
+              )}
             </section>
-          )}
+          ) : null}
+
+          {/* POSTS */}
 
           {/* POST LIST */}
           {posts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-white/15 bg-[#0c1422]/70 px-5 py-14 text-center">
               <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-blue-400/20 bg-blue-500/10 text-2xl text-blue-300">
-                ◈
+                ▣
               </div>
 
               <h3 className="mt-5 text-lg font-bold">
@@ -1220,15 +1215,19 @@ export default function FeedPage() {
                     <div className="p-4 sm:p-5">
                       {/* POST AUTHOR */}
                       <div className="flex items-start gap-3">
-                        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200">
-                          {initials}
+                        <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200">
+                          {post.publisher_type === "personal" && post.author_avatar_url ? <Image src={post.author_avatar_url} alt="" width={44} height={44} unoptimized className="h-full w-full object-cover" /> : initials}
                         </div>
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="truncate text-sm font-bold text-white">
-                              {postPublisher}
-                            </h3>
+                            {post.publisher_type === "personal" && post.author_username ? (
+                              <Link href={"/u/" + encodeURIComponent(post.author_username)} className="truncate text-sm font-bold text-white hover:text-cyan-300">
+                                {postPublisher}
+                              </Link>
+                            ) : (
+                              <h3 className="truncate text-sm font-bold text-white">{postPublisher}</h3>
+                            )}
 
                             {post.publisher_type === "company" && (
                               <span className="rounded-md border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[9px] font-bold tracking-wide text-cyan-300">
@@ -1261,32 +1260,29 @@ export default function FeedPage() {
                         )}
                       </div>
 
-                      {/* POST CONTENT */}
-                      <div className="mt-5">
-                        {post.title && (
-                          <h4 className="mb-2 text-base font-bold text-white">
-                            {post.title}
-                          </h4>
-                        )}
-
-                        <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">
-                          {post.content}
-                        </p>
-                      </div>
-
                       {/* MEDIA ATTACHMENTS */}
                       {Array.isArray(post.media) && post.media.length > 0 && (
-                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        <div className={`blin9-feed-media mt-4 grid gap-3 ${post.media_layout === "single" ? "grid-cols-1" : post.media_layout === "split" ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-2"}`}>
                           {post.media.map((media) => (
-                            <div key={media.id} className="overflow-hidden rounded-xl border border-white/10 bg-black/20">
+                            <div key={media.id} className="blin9-feed-media-item overflow-hidden rounded-xl border border-white/10 bg-black/20">
                               {media.type === "video" ? (
-                                <FeedVideo src={media.url} />
+                                <FeedVideo src={media.playbackUrl || media.url} poster={media.thumbnailUrl} captions={media.transcriptUrl} />
+                              ) : media.type === "audio" ? (
+                                <div className="border-t border-cyan-300/15 bg-cyan-300/[0.045] p-4"><div className="mb-2 flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-full bg-cyan-300/15 text-cyan-200">♫</span><div><p className="text-xs font-bold text-cyan-100">Creator music / soundtrack</p><p className="text-[10px] text-slate-400">Audio terlampir pada postingan</p></div></div><audio src={media.audioPlaybackUrl || media.url} controls preload="metadata" className="h-9 w-full" /></div>
                               ) : (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src={media.url} alt="BLIN9 Feed attachment" loading="lazy" className="max-h-[420px] w-full object-contain" />
+                                <img src={media.url} alt="BLIN9 Feed attachment" loading="lazy" className="blin9-feed-image w-full object-contain" />
                               )}
                             </div>
                           ))}
+                        </div>
+                      )}
+
+                      {/* CAPTION — directly below media, like a creator feed */}
+                      {(post.title || post.content) && (
+                        <div className="mt-4">
+                          {post.title && <h4 className="mb-2 text-base font-bold text-white">{post.title}</h4>}
+                          <div className="break-words text-sm leading-7 text-slate-300">{renderRichText(post.content)}</div>
                         </div>
                       )}
 
@@ -1301,10 +1297,8 @@ export default function FeedPage() {
                                   className="rounded-lg border border-white/10 bg-white/[0.035] px-2.5 py-1.5 text-[10px] text-slate-400"
                                 >
                                   {destination.type === "public"
-                                    ? "◈ Public Feed"
-                                    : destination.type === "company"
-                                      ? `◇ ${destination.company_name || "Company Space"}`
-                                      : destination.type}
+                                    ? "▣ Public Feed"
+                                    : destination.type === "company" ? "Post" : destination.type}
                                 </span>
                               )
                             )}
@@ -1313,34 +1307,27 @@ export default function FeedPage() {
                     </div>
 
                     {/* POST ACTIONS */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] px-4 py-3 sm:px-5">
-                      <div className="flex flex-wrap items-center gap-1">
+                    <div className="blin9-feed-actions border-t border-white/[0.07] px-4 py-3 sm:px-5">
+                      <div className="blin9-feed-actions-primary">
                         <button type="button" onClick={() => void toggleLike(post)}
-                          className={`rounded-lg px-3 py-2 text-xs font-semibold transition hover:bg-white/5 ${post.viewer_liked ? "text-blue-300" : "text-slate-400"}`}>
-                          {post.viewer_liked ? "♥ Liked" : "♡ Like"} · {post.like_count || 0}
-                        </button>
-                        <button type="button" onClick={() => { setActivityOpen((v) => ({ ...v, [String(post.id)]: !v[String(post.id)] })); if (!commentsByPost[String(post.id)]) void loadComments(String(post.id)); }}
-                          className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 transition hover:bg-white/5 hover:text-blue-300">
-                          View activity
+                          className={`blin9-feed-action-button ${post.viewer_liked ? "is-liked" : ""}`}>
+                          <span aria-hidden="true">{post.viewer_liked ? "♥" : "♡"}</span><span>Love</span><small>{post.like_count || 0}</small>
                         </button>
                         <button type="button" onClick={() => void toggleComments(String(post.id))}
-                          className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-white/5 hover:text-cyan-300">
-                          ◌ Comment · {post.comment_count || 0}
+                          className="blin9-feed-action-button">
+                          <span aria-hidden="true">◌</span><span>Chat</span><small>{post.comment_count || 0}</small>
+                        </button>
+                        <button type="button" onClick={() => void sharePost(post)}
+                          className="blin9-feed-action-button">
+                          <span aria-hidden="true">↗</span><span>Share</span><small>{post.share_count || 0}</small>
                         </button>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => void sharePost(post)}
-                          className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-white/5 hover:text-blue-300">
-                          ↗ Share · {post.share_count || 0}
+                      <div className="blin9-feed-actions-secondary">
+                        <button type="button" onClick={() => { setActivityOpen((v) => ({ ...v, [String(post.id)]: !v[String(post.id)] })); if (!commentsByPost[String(post.id)]) void loadComments(String(post.id)); }}>
+                          View activity
                         </button>
-                        <button type="button" onClick={() => void shareToInbox(post)}
-                          className="rounded-lg px-3 py-2 text-xs font-semibold text-cyan-300 transition hover:bg-white/5">
-                          ✉ Send to inbox
-                        </button>
-                        <button type="button" onClick={() => setReportTarget(reportTarget === String(post.id) ? null : String(post.id))}
-                          className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 transition hover:bg-white/5 hover:text-rose-300">
-                          Report
-                        </button>
+                        <button type="button" onClick={() => void shareToInbox(post)}>✉ Send to inbox</button>
+                        <button type="button" onClick={() => setReportTarget(reportTarget === String(post.id) ? null : String(post.id))}>Report</button>
                       </div>
                     </div>
 
@@ -1380,17 +1367,27 @@ export default function FeedPage() {
                             ))}
                           </div>
                         )}
-                        <form onSubmit={(event) => { event.preventDefault(); void submitComment(String(post.id)); }} className="flex flex-col gap-2 sm:flex-row">
+                        <form onSubmit={(event) => { event.preventDefault(); void submitComment(String(post.id)); }} className="flex items-center gap-2 sm:flex-row">
                           <input
                             value={commentDrafts[String(post.id)] || ""}
                             onChange={(event) => setCommentDrafts((current) => ({ ...current, [String(post.id)]: event.target.value }))}
-                            placeholder="Write a comment…"
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" && !event.shiftKey) {
+                                event.preventDefault();
+                                void submitComment(String(post.id));
+                                event.currentTarget.blur();
+                              }
+                            }}
+                            enterKeyHint="send"
+                            inputMode="text"
+                            placeholder="Tulis komentar…"
                             maxLength={2000}
-                            className={inputClass}
-                            aria-label="Write a comment"
+                            className={inputClass + " min-w-0 flex-1"}
+                            aria-label="Tulis komentar"
                           />
                           <button type="submit" disabled={!(commentDrafts[String(post.id)] || "").trim()}
-                            className="rounded-xl bg-blue-600 px-4 py-3 text-xs font-bold text-white disabled:opacity-40">Comment</button>
+                            aria-label="Kirim komentar"
+                            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-blue-600 text-lg font-bold text-white disabled:opacity-40">➤</button>
                         </form>
                       </div>
                     )}
@@ -1422,6 +1419,13 @@ export default function FeedPage() {
             </div>
           )}
 
+          {hasMore && (
+            <div className="flex justify-center py-3">
+              <button type="button" onClick={() => void loadMoreFeed()} disabled={loadingMore} className="rounded-xl border border-white/10 bg-white/[.04] px-6 py-3 text-xs font-bold text-slate-200 disabled:opacity-50">
+                {loadingMore ? "Memuat konten…" : "Muat konten berikutnya"}
+              </button>
+            </div>
+          )}
           <p className="py-8 text-center text-[10px] tracking-wide text-slate-600">
             BLIN9 · CONNECT BEYOND BOUNDARIES
           </p>
@@ -1445,7 +1449,7 @@ export default function FeedPage() {
                     {publisherName}
                   </p>
                   <p className="mt-1 text-[10px] capitalize text-blue-300">
-                    {accountType} account
+                    personal account
                   </p>
                 </div>
               </div>
@@ -1464,8 +1468,7 @@ export default function FeedPage() {
               </p>
 
               <p className="mt-2 text-xs leading-6 text-slate-400">
-                A global space for business updates,
-                professional insights, and opportunities.
+                A social space to share stories, discover creators, and connect with people.
               </p>
 
               <div className="mt-4 border-t border-white/10 pt-4">
@@ -1481,7 +1484,7 @@ export default function FeedPage() {
                     Images supported
                   </span>
                   <span className="rounded-lg bg-white/5 px-2.5 py-1.5 text-[10px] text-slate-400">
-                    Short video · Up to 30 sec
+                    Shorts · Up to 60 sec
                   </span>
                 </div>
               </div>
@@ -1495,15 +1498,14 @@ export default function FeedPage() {
         </aside>
       </div>
 
-      {/* MOBILE NAVIGATION */}
+      {/* MOBILE NAVIGATION — five primary social destinations */}
       <nav className="blin9-feed-mobile-nav fixed bottom-0 left-0 right-0 z-40 lg:hidden" aria-label="Main navigation">
-        <div className="mx-auto grid max-w-2xl grid-cols-6 gap-1">
-          <Link href="/feed" className="blin9-mobile-nav-link active"><span>◈</span><small>Feed</small></Link>
-          <Link href="/circle" className="blin9-mobile-nav-link"><span>◎</span><small>Circle</small></Link>
-          <button type="button" onClick={() => { setError(""); setMessage(""); setComposerOpen(true); }} aria-label="Create a post" className="blin9-mobile-create"><span>+</span><small>Create</small></button>
-          <Link href="/connect" className="blin9-mobile-nav-link"><span>⌘</span><small>Connect</small></Link>
-          <Link href="/hub" className="blin9-mobile-nav-link"><span>▦</span><small>Hub</small></Link>
-          <Link href="/market" className="blin9-mobile-nav-link"><span>◇</span><small>Market</small></Link>
+        <div className="mx-auto grid max-w-3xl grid-cols-5 gap-1">
+          <Link href="/feed" className="blin9-mobile-nav-link active"><span>▣</span><small>Feed</small></Link>
+          <Link href="/connect" className="blin9-mobile-nav-link"><span>⌕</span><small>Discover</small></Link>
+          <Link href="/creator-studio" className="blin9-mobile-create"><span>+</span><small>Create</small></Link>
+          <Link href="/clips" className="blin9-mobile-nav-link"><span>▤</span><small>Clips</small></Link>
+          <Link href="/account" className="blin9-mobile-nav-link"><span>◉</span><small>Profile</small></Link>
         </div>
       </nav>
       <div className="blin9-feed-mobile-nav-spacer lg:hidden" aria-hidden="true" />

@@ -1,9 +1,17 @@
+
 name: BLINK CI
 
 on:
   pull_request:
   push:
-    branches: [main, feature/r2-media-upload, fix/r2-private-media-access, rebrand/blin9, feature/finalize-blin9-modules]
+    branches:
+      - main
+      - feature/r2-media-upload
+      - fix/r2-private-media-access
+      - rebrand/blin9
+      - feature/finalize-blin9-modules
+      - 'feature/blin9-*'
+      - 'fix/blin9-*'
 
 concurrency:
   group: blink-ci-${{ github.ref }}
@@ -14,12 +22,14 @@ jobs:
     name: Typecheck, lint, and production build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+
     env:
       DATABASE_URL: postgres://blink:blink@127.0.0.1:5432/blink
       AUTH_SECRET: ci-only-placeholder-secret-for-build
       AUTH_GITHUB_ID: ci-placeholder
       AUTH_GITHUB_SECRET: ci-placeholder
       NEXT_TELEMETRY_DISABLED: "1"
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4

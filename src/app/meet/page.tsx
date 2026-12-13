@@ -45,7 +45,7 @@ type MeetMessage = {
 export default function MeetPage() {
   const { language } = useGlobalLanguage();
   const [name, setName] = useState("");
-  const [title, setTitle] = useState("BLINK Meeting");
+  const [title, setTitle] = useState("BLIN9 Live");
   const [code, setCode] = useState("");
   const [room, setRoom] = useState<Room | null>(null);
   const roomRef = useRef<Room | null>(null);
@@ -282,7 +282,7 @@ export default function MeetPage() {
         : "You joined the meeting. Network relay readiness is shown in the meeting room. Share the meeting code with invited participants.");
     } catch (error) {
       stopLocalMedia();
-      setNotice(error instanceof Error ? error.message : "Unable to start BLINK Meet.");
+      setNotice(error instanceof Error ? error.message : "Unable to start BLIN9 Live.");
     } finally {
       setBusy(false);
     }
@@ -674,9 +674,9 @@ export default function MeetPage() {
   return (
     <main className="module-page">
       <header className="module-page-header">
-        <a href="/dashboard">← Workspace</a>
+        <a href="/feed">← BLIN9 Feed</a>
         <span>REAL-TIME VIDEO MEETINGS</span>
-        <h1>BLINK Meet<span>.</span></h1>
+        <h1>BLIN9 Live<span>.</span></h1>
         <p>Private browser-based meetings for up to 10 participants, including the host.</p>
       </header>
 

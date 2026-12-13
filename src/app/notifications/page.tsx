@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import Blin9Logo from "@/components/Blin9Logo";
 
 type Notice = {
   id: number;
@@ -54,12 +55,12 @@ export default function NotificationsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#070b14] px-4 py-6 text-white sm:px-7 lg:px-10">
+    <main className="blin9-notifications-page min-h-screen bg-[#070b14] px-4 py-6 text-white sm:px-7 lg:px-10">
       <div className="mx-auto max-w-5xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
-          <Link href="/" className="text-2xl font-black tracking-tight">BLINK<span className="text-blue-400">.</span></Link>
+          <Link href="/feed" aria-label="BLIN9 home" className="rounded-xl border border-blue-300/15 bg-[#101d30] px-4 py-3 shadow-lg shadow-blue-950/20"><Blin9Logo className="text-2xl" /></Link>
           <nav className="flex flex-wrap gap-2 text-sm text-slate-300">
-            <Link href="/dashboard" className="rounded-full px-3 py-2 hover:bg-white/5">Dashboard</Link>
+            
             <Link href="/feed" className="rounded-full px-3 py-2 hover:bg-white/5">Feed</Link>
             <Link href="/connect" className="rounded-full px-3 py-2 hover:bg-white/5">Connect</Link>
             <Link href="/account" className="rounded-full px-3 py-2 hover:bg-white/5">Account</Link>
@@ -68,7 +69,7 @@ export default function NotificationsPage() {
         <section className="rounded-3xl border border-white/10 bg-[#0d1726] p-5 sm:p-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-bold tracking-[0.22em] text-cyan-300">BLINK ACTIVITY</p>
+              <p className="text-xs font-bold tracking-[0.22em] text-cyan-300">BLIN9 ACTIVITY</p>
               <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Notifications</h1>
               <p className="mt-2 text-sm text-slate-400">{unread} unread notifications</p>
             </div>
@@ -79,7 +80,7 @@ export default function NotificationsPage() {
           </div>
           {error && <p role="alert" className="mt-5 rounded-xl border border-rose-400/20 bg-rose-400/10 p-3 text-sm text-rose-200">{error}</p>}
           {loading ? <div className="py-14 text-center text-sm text-slate-400">Loading notifications...</div> :
-            items.length === 0 ? <div className="py-16 text-center"><p className="text-lg font-semibold">You’re all caught up</p><p className="mt-2 text-sm text-slate-400">New activity from your BLINK workspace will appear here.</p></div> :
+            items.length === 0 ? <div className="py-16 text-center"><p className="text-lg font-semibold">You’re all caught up</p><p className="mt-2 text-sm text-slate-400">New activity from your BLIN9 social network will appear here.</p></div> :
             <div className="mt-7 divide-y divide-white/10">
               {items.map((item) => (
                 <article key={item.id} className={"flex flex-col gap-3 py-5 sm:flex-row sm:items-start sm:justify-between " + (item.read_at ? "opacity-75" : "")}>

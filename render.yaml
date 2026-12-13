@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: blin9-media-processor-preview
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./workers/media-processor/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: commit
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_REGION
+        value: auto
+      - key: R2_ENDPOINT
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: MEDIA_WORKER_POLL_MS
+        value: "5000"

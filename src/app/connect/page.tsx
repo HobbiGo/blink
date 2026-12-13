@@ -138,14 +138,10 @@ export default function ConnectPage() {
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
           <Link href="/" className="text-2xl font-black tracking-tight">BLIN9<span className="text-blue-400">.</span></Link>
           <nav className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
-            <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/dashboard">Home</Link>
             <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/feed">Feed</Link>
             <Link className="rounded-full bg-blue-500/15 px-3 py-2 text-blue-200" href="/connect">Connect</Link>
             <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/following">Following</Link>
             <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/account">Account</Link>
-            <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/companies">Companies</Link>
-            <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/circle">Circle</Link>
-            <Link className="rounded-full px-3 py-2 hover:bg-white/5" href="/hub">Hub</Link>
           </nav>
         </header>
 

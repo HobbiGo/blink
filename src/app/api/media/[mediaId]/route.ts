@@ -47,6 +47,9 @@ export async function GET(
     if (!/^[0-9a-f-]{36}$/i.test(mediaId)) {
       return NextResponse.json({ error: "Media not found." }, { status: 404 });
     }
+    const requestedVariant = _request.nextUrl.searchParams.get("variant");
+    const variantKey = requestedVariant && ["thumbnail", "playback-mp4", "auto-cut-mp4", "audio-mp3", "captions-vtt"].includes(requestedVariant) ? requestedVariant : null;
+    if (requestedVariant && !variantKey) return NextResponse.json({ error: "Media variant not found." }, { status: 404 });
 
     // R2 objects are private. Authorize access to the owning record before
     // issuing a short-lived URL; possession of a media UUID is not permission.
@@ -101,13 +104,27 @@ export async function GET(
       if (!feedBucket) {
         return NextResponse.json({ error: "R2 bucket is not configured." }, { status: 503 });
       }
+      let feedObjectKey = feedRecord.object_key;
+      let feedMimeType = feedRecord.mime_type;
+      if (variantKey) {
+        const variant = await db.query(
+          "SELECT object_key,mime_type FROM media_asset_variants WHERE media_id=$1 AND variant_key=$2 AND status='ready' LIMIT 1",
+          [mediaId, variantKey],
+        );
+        if (variant.rows[0]) {
+          feedObjectKey = variant.rows[0].object_key;
+          feedMimeType = variant.rows[0].mime_type;
+        } else {
+          return NextResponse.json({ error: "Media variant is still processing or unavailable." }, { status: 404 });
+        }
+      }
 
       const feedSignedUrl = await getSignedUrl(
         getR2Client(),
         new GetObjectCommand({
           Bucket: feedBucket,
-          Key: feedRecord.object_key,
-          ResponseContentType: feedRecord.mime_type,
+          Key: feedObjectKey,
+          ResponseContentType: feedMimeType,
           ResponseCacheControl: "private, no-store",
         }),
         { expiresIn: 300 }
@@ -254,13 +271,27 @@ export async function GET(
     if (!bucket) {
       return NextResponse.json({ error: "R2 bucket is not configured." }, { status: 503 });
     }
+    let objectKey = media.object_key;
+    let contentType = media.mime_type;
+    if (variantKey) {
+      const variant = await db.query(
+        "SELECT object_key,mime_type FROM media_asset_variants WHERE media_id=$1 AND variant_key=$2 AND status='ready' LIMIT 1",
+        [mediaId, variantKey],
+      );
+      if (variant.rows[0]) {
+        objectKey = variant.rows[0].object_key;
+        contentType = variant.rows[0].mime_type;
+      } else if (variantKey === "thumbnail") {
+        return NextResponse.json({ error: "Media variant is still processing." }, { status: 404 });
+      }
+    }
 
     const signedUrl = await getSignedUrl(
       getR2Client(),
       new GetObjectCommand({
         Bucket: bucket,
-        Key: media.object_key,
-        ResponseContentType: media.mime_type,
+        Key: objectKey,
+        ResponseContentType: contentType,
         ResponseCacheControl: "private, no-store",
       }),
       { expiresIn: 300 }

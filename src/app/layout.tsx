@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { GlobalLanguageProvider, GlobalLanguageSwitcher } from "@/components/GlobalLanguageProvider";
-import GlobalQuickAccess from "@/components/GlobalQuickAccess";
 
 export const metadata: Metadata = {
-  title: "BLIN9 — Global Social & Business Ecosystem",
-  description: "Connect people, communities, professionals, and businesses through one global social and business ecosystem.",
+  title: "BLIN9 — Social Media",
+  description: "Share stories, photos, and videos. Discover creators and connect with people.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -15,7 +14,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <GlobalLanguageProvider>
           <GlobalLanguageSwitcher />
           {children}
-          <GlobalQuickAccess />
         </GlobalLanguageProvider>
       </body>
     </html>

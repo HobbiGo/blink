@@ -2276,8 +2276,8 @@ section {
 .blin9-language-control {
   position: fixed;
   z-index: 1000;
-  top: 76px;
-  right: 16px;
+  top: 14px;
+  right: 14px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -2303,7 +2303,7 @@ section {
 }
 .blin9-language-control select option { background: #101b2c; color: #f5f8ff; }
 @media (max-width: 640px) {
-  .blin9-language-control { top: 66px; right: 10px; min-height: 34px; padding: 0 7px; }
+  .blin9-language-control { top: 10px; right: 10px; min-height: 34px; padding: 0 7px; }
   .blin9-language-control select { max-width: 125px; font-size: 11px; }
 }
 
@@ -2915,3 +2915,319 @@ body:has(.blin9-feed-page) .blin9-quick-access { display:none !important; }
 .blin9-following-page article button{border-color:rgba(132,174,228,.2);background:rgba(255,255,255,.035)}
 @media(max-width:640px){.blin9-connect-page{padding:14px 10px calc(28px + env(safe-area-inset-bottom))}.blin9-connect-page header{gap:9px}.blin9-connect-page header nav{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px;scrollbar-width:none}.blin9-connect-page header nav a{flex:0 0 auto}.blin9-connect-hero{padding:23px 18px;border-radius:21px}.blin9-connect-hero h1{font-size:31px}.blin9-connect-panel{padding:13px;border-radius:19px}.blin9-connect-panel>div:first-child>div:first-child{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.blin9-connect-panel>div:first-child>div:first-child button{flex:0 0 auto;padding-inline:12px}.blin9-connect-card,.blin9-following-card{padding:15px;border-radius:16px}.blin9-connect-card>div:last-child{gap:8px}.blin9-connect-card>div:last-child button{min-height:35px}.blin9-following-page{padding:15px 12px calc(28px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.blin9-connect-card,.blin9-following-card{transition:none}}
+
+
+/* BLIN9 social-only entry and welcome flow */
+.blin9-wordmark{display:inline-flex;align-items:center;color:#f7f9ff;font-weight:900;letter-spacing:-.075em;line-height:1;white-space:nowrap}
+.blin9-wordmark-nine{position:relative;display:inline-block;color:#f7f9ff}
+.blin9-wordmark-nine::after{content:"";position:absolute;width:.27em;height:.19em;left:.34em;top:.255em;border-radius:50%;background:#ed3345;box-shadow:0 0 9px rgba(237,51,69,.25)}
+.auth-brand .blin9-wordmark{font-size:28px}
+.blin9-welcome-screen{position:relative;display:grid;min-height:100dvh;overflow:hidden;place-items:center;background:radial-gradient(ellipse at 50% 44%,rgba(39,133,255,.17),transparent 38%),#101827;color:#fff}
+.blin9-welcome-glow{position:absolute;width:min(78vw,620px);aspect-ratio:1;border:1px solid rgba(39,133,255,.18);border-radius:50%;box-shadow:0 0 100px rgba(39,133,255,.1),inset 0 0 80px rgba(39,133,255,.07)}
+.blin9-welcome-content{position:relative;z-index:1;display:flex;align-items:center;flex-direction:column;padding:32px;text-align:center}
+.blin9-welcome-logo{font-size:clamp(58px,14vw,92px);text-shadow:0 8px 38px rgba(0,0,0,.35)}
+.blin9-welcome-tagline{margin-top:16px;color:#b9c7dc;font-size:10px;font-weight:800;letter-spacing:.28em}
+.blin9-welcome-rule{width:46px;height:2px;margin:32px 0 20px;border-radius:9px;background:#2785ff;box-shadow:0 0 18px rgba(39,133,255,.8)}
+.blin9-welcome-message{color:#e3eaf5;font-size:15px;font-weight:600;letter-spacing:.02em}
+.blin9-welcome-loading{display:flex;align-items:center;gap:9px;margin-top:42px;color:#8fa2bd;font-size:11px}
+.blin9-welcome-loading span{width:7px;height:7px;border-radius:50%;background:#36d39a;box-shadow:0 0 12px rgba(54,211,154,.7);animation:blin9-pulse 1s ease-in-out infinite}
+@keyframes blin9-pulse{50%{opacity:.35;transform:scale(.75)}}
+@media(prefers-reduced-motion:reduce){.blin9-welcome-loading span{animation:none}}
+
+
+/* BLIN9 — consistent mobile-first polish across all modules */
+html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+body { min-width:320px; overflow-x:hidden; }
+*,*::before,*::after { box-sizing:border-box; }
+img,video,canvas,svg { max-width:100%; }
+button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
+button,a { touch-action:manipulation; }
+input,select,textarea { max-width:100%; }
+
+@media (max-width: 760px) {
+  /* Shared module pages: compact headers, readable cards, no sideways overflow. */
+  .module-page { width:100%; min-width:0; padding:16px 12px calc(76px + env(safe-area-inset-bottom)); overflow-x:clip; }
+  .module-page-header { margin-bottom:16px; padding:18px 15px 20px; border-radius:17px; }
+  .module-page-header > span { margin-top:17px; font-size:10px; letter-spacing:.14em; }
+  .module-page-header h1 { font-size:clamp(27px,8vw,38px); line-height:1.08; letter-spacing:-1.1px; overflow-wrap:anywhere; }
+  .module-page-header p { font-size:12px; line-height:1.65; }
+  .module-panel { min-width:0; margin:11px 0; padding:14px; border-radius:15px; }
+  .module-panel h2,.module-toolbar h2 { font-size:16px; }
+  .module-toolbar { align-items:flex-start; flex-wrap:wrap; gap:10px; }
+  .module-toolbar > * { min-width:0; max-width:100%; }
+  .module-toolbar input { width:100%; min-width:0; }
+  .module-list-item { min-width:0; padding:13px; overflow-wrap:anywhere; }
+  .module-chip { min-height:36px; margin:2px; padding:8px 11px; }
+  .module-inline-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+  .module-page form { min-width:0; }
+  .module-page input,.module-page select,.module-page textarea { width:100%; min-width:0; font-size:16px; }
+  .module-page button { min-height:42px; }
+  .module-page [class*="grid-cols-"] { min-width:0; }
+  .module-page [class*="overflow-x-auto"] { max-width:100%; overscroll-behavior-x:contain; }
+  .module-page table { min-width:560px; }
+  .module-page [role="status"],.module-page [role="alert"] { overflow-wrap:anywhere; }
+
+  /* Dashboard workspace and topbar. */
+  .workspace-page,.workspace-layout,.workspace-main { min-width:0; width:100%; }
+  .workspace-layout { display:block; }
+  .workspace-sidebar { display:none; }
+  .workspace-topbar { min-height:58px; flex-wrap:wrap; gap:9px; padding:9px 12px; }
+  .workspace-topbar > div:first-child { min-width:0; }
+  .workspace-topbar-actions { min-width:0; gap:7px; flex-wrap:wrap; }
+  .workspace-content,.workspace-main-content { min-width:0; padding:14px 12px calc(82px + env(safe-area-inset-bottom)); }
+  .workspace-mobile-nav { position:fixed; z-index:1000; right:0; bottom:0; left:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; padding:7px 5px calc(7px + env(safe-area-inset-bottom)); border-top:1px solid rgba(130,174,232,.17); background:rgba(5,11,20,.96); backdrop-filter:blur(18px); }
+  .workspace-mobile-nav a { min-width:0; min-height:48px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:4px 2px; font-size:9px; text-align:center; }
+  .workspace-mobile-nav a span { font-size:17px; }
+  .workspace-section,.workspace-content section { min-width:0; }
+  .workspace-destination-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .workspace-destination { min-width:0; overflow-wrap:anywhere; }
+  .workspace-topbar-actions .workspace-top-profile { min-width:0; }
+
+  /* Standalone account, identity, settings and notification screens. */
+  .blin9-account-page,.blin9-settings-page,.blin9-notifications-page { min-width:0; width:100%; overflow-x:clip; }
+  main.min-h-screen.bg-\[\#07111f\].px-5.py-12 { padding:22px 13px calc(80px + env(safe-area-inset-bottom)); }
+  main.min-h-screen.bg-\[\#07111f\].px-4.py-8 { padding:18px 12px calc(80px + env(safe-area-inset-bottom)); }
+  main.min-h-screen.bg-\[\#070b14\].px-4.py-6 { padding:16px 12px calc(80px + env(safe-area-inset-bottom)); }
+  main.min-h-screen.bg-\[\#070b14\].px-4.py-7 { padding:16px 12px calc(80px + env(safe-area-inset-bottom)); }
+  main.min-h-screen.bg-\[\#07111f\].text-white .sticky.top-0 > div { padding-inline:12px; }
+  main.min-h-screen.bg-\[\#07111f\].text-white .sticky.top-0 { position:sticky; top:0; }
+  main.min-h-screen.bg-\[\#07111f\].text-white h1 { font-size:clamp(25px,7vw,34px); overflow-wrap:anywhere; }
+  main.min-h-screen.bg-\[\#07111f\].text-white input,
+  main.min-h-screen.bg-\[\#07111f\].text-white select,
+  main.min-h-screen.bg-\[\#07111f\].text-white textarea { min-width:0; width:100%; font-size:16px; }
+  main.min-h-screen.bg-\[\#07111f\].text-white button { min-height:42px; }
+  main.min-h-screen.bg-\[\#07111f\].px-4.py-8 img { max-width:min(100%,190px); height:auto; }
+
+  /* Chat and communication shortcuts must not cover primary actions. */
+  .blin9-quick-access { right:9px; top:auto; bottom:calc(76px + env(safe-area-inset-bottom)); gap:5px; padding:4px; }
+  .blin9-quick-chat,.blin9-quick-meet { min-height:38px; padding-inline:9px; font-size:10px; }
+}
+@media (max-width: 390px) {
+  .module-page { padding-inline:9px; }
+  .module-page-header h1 { font-size:27px; }
+  .module-panel { padding:12px; }
+  .workspace-destination-grid { grid-template-columns:minmax(0,1fr); }
+  .workspace-mobile-nav a { font-size:8px; }
+  .blin9-quick-chat span,.blin9-quick-meet span { display:none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior:auto; }
+  .workspace-mobile-nav *, .module-page * { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+}
+
+
+/* BLIN9 visual consistency pass — social surfaces */
+:root {
+  --blin9-navy: #101827;
+  --blin9-blue: #2785ff;
+  --blin9-silver: #c0c8d4;
+}
+.blin9-notifications-page > div > header,
+.blin9-settings-page > div > div:first-child {
+  border-color: rgba(160,185,220,.14);
+}
+.blin9-notifications-page section,
+.blin9-settings-page section {
+  border-color: rgba(160,185,220,.16);
+  background: linear-gradient(145deg, rgba(16,29,48,.98), rgba(9,18,32,.98));
+  box-shadow: 0 18px 55px rgba(0,0,0,.16);
+}
+.blin9-notifications-page article {
+  gap: 14px;
+  border-color: rgba(160,185,220,.1);
+}
+.blin9-notifications-page article h2 {
+  color: #f4f7fc;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.blin9-notifications-page article p {
+  overflow-wrap: anywhere;
+}
+.blin9-notifications-page button,
+.blin9-settings-page select {
+  min-height: 44px;
+  border-radius: 12px;
+}
+.blin9-notifications-page a:focus-visible,
+.blin9-notifications-page button:focus-visible,
+.blin9-settings-page a:focus-visible,
+.blin9-settings-page select:focus-visible {
+  outline: 2px solid #5aa2ff;
+  outline-offset: 3px;
+}
+.blin9-settings-page select {
+  border-color: rgba(39,133,255,.35);
+  background-color: #091525;
+}
+.blin9-feed-mobile-nav {
+  border-top: 1px solid rgba(140,177,225,.18);
+  background: rgba(7,13,24,.96);
+  padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+  box-shadow: 0 -12px 35px rgba(0,0,0,.22);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.blin9-mobile-nav-link,
+.blin9-mobile-create {
+  min-width: 0;
+  min-height: 49px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3px;
+  border-radius: 13px;
+  color: #91a2ba;
+}
+.blin9-mobile-nav-link span,
+.blin9-mobile-create span { font-size: 19px; line-height: 1; }
+.blin9-mobile-nav-link small,
+.blin9-mobile-create small { font-size: 10px; font-weight: 700; }
+.blin9-mobile-nav-link.active {
+  color: #8fc0ff;
+  background: rgba(39,133,255,.12);
+}
+.blin9-mobile-create {
+  border: 1px solid rgba(90,162,255,.42);
+  background: linear-gradient(145deg,#287df0,#1756b7);
+  color: white;
+  box-shadow: 0 6px 20px rgba(39,133,255,.22);
+}
+@media(max-width:640px) {
+  .blin9-notifications-page > div > header { margin-bottom: 18px; padding-bottom: 14px; }
+  .blin9-notifications-page > div > header nav { width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .blin9-notifications-page > div > header nav a { flex: 0 0 auto; }
+  .blin9-notifications-page section { padding: 17px 14px; border-radius: 19px; }
+  .blin9-notifications-page section > div:first-child { align-items: flex-start; }
+  .blin9-notifications-page h1 { font-size: 29px; }
+  .blin9-notifications-page article { padding-block: 17px; }
+  .blin9-notifications-page article > button { align-self: stretch; }
+  .blin9-settings-page > div { padding-bottom: 18px; }
+  .blin9-settings-page section { padding: 17px 14px; }
+}
+
+
+/* Canonical BLIN9 wordmark: white lettering with the red play triangle inside 9. */
+.blin9-wordmark-nine { position: relative; }
+.blin9-wordmark-play {
+  position: absolute;
+  z-index: 1;
+  top: .31em;
+  left: .32em;
+  width: .34em;
+  height: .34em;
+  background: #ed3345;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  filter: drop-shadow(0 0 5px rgba(237,51,69,.28));
+}
+.auth-brand .blin9-wordmark,
+.blin9-welcome-logo { letter-spacing: -.075em; }
+@media (max-width: 640px) {
+  .auth-page { min-height: 100dvh; padding: 22px 14px calc(22px + env(safe-area-inset-bottom)); }
+  .auth-shell { width: 100%; max-width: 440px; }
+  .auth-card { border-radius: 22px; }
+  .blin9-welcome-content { padding: 24px 18px; }
+}
+
+
+/* Feed owns its compact inline language control; avoid a floating overlap above the post-login header. */
+body:has(.blin9-feed-page) .blin9-language-control[data-placement="global"] { display: none !important; }
+.blin9-feed-header .blin9-language-control[data-placement="inline"] > button { min-height: 34px !important; padding: 0 8px !important; gap: 5px !important; border-radius: 999px !important; background: rgba(10, 22, 40, .72) !important; box-shadow: none !important; font-size: 11px !important; }
+.blin9-feed-header .blin9-language-control[data-placement="inline"] > button > span:first-child { font-size: 15px !important; }
+@media (max-width: 480px) {
+  .blin9-feed-header .blin9-language-control[data-placement="inline"] > button { min-height: 32px !important; padding: 0 6px !important; gap: 4px !important; }
+  .blin9-feed-header .blin9-language-control[data-placement="inline"] > button > span:first-child { font-size: 14px !important; }
+}
+
+
+/* BLIN9 Feed: mobile-first engagement controls and edge-to-edge media. */
+.blin9-feed-logout {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(151,181,222,.2);
+  border-radius: 999px;
+  background: rgba(255,255,255,.045);
+  color: #c7d7ec;
+  font-size: 11px;
+  font-weight: 750;
+  transition: border-color .18s ease, background .18s ease, color .18s ease;
+}
+.blin9-feed-logout:hover { border-color:rgba(95,163,255,.55);background:rgba(39,133,255,.12);color:#fff; }
+.blin9-feed-actions { display:grid; gap:9px; }
+.blin9-feed-actions-primary { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px; }
+.blin9-feed-action-button {
+  display:flex;min-width:0;min-height:44px;align-items:center;justify-content:center;gap:7px;
+  padding:8px 10px;border:1px solid rgba(145,177,220,.12);border-radius:12px;
+  background:rgba(255,255,255,.025);color:#b9c8dc;font-size:12px;font-weight:750;
+}
+.blin9-feed-action-button > span:first-child { color:#8ebcff;font-size:17px;line-height:1; }
+.blin9-feed-action-button small { color:#71849e;font-size:10px;font-variant-numeric:tabular-nums; }
+.blin9-feed-action-button.is-liked { border-color:rgba(85,151,255,.28);background:rgba(39,133,255,.09);color:#a9ceff; }
+.blin9-feed-actions-secondary { display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px; }
+.blin9-feed-actions-secondary button { min-height:34px;padding:5px 9px;border-radius:9px;color:#8092aa;font-size:10px;font-weight:650; }
+.blin9-feed-actions-secondary button:hover { background:rgba(255,255,255,.05);color:#c9dcf7; }
+.blin9-feed-media-item { min-width:0;background:#02050a; }
+.blin9-feed-image { display:block;width:100%;height:auto;max-height:760px;object-fit:contain;background:#02050a; }
+.blin9-feed-video { display:block;width:100%;height:auto;max-height:760px;object-fit:contain;background:#02050a; }
+@media(max-width:640px) {
+  .blin9-feed-header-actions { gap:5px; }
+  .blin9-feed-logout { min-height:32px;padding:0 8px;font-size:10px; }
+  .blin9-feed-actions { gap:7px;padding:10px 10px 12px; }
+  .blin9-feed-actions-primary { gap:5px; }
+  .blin9-feed-action-button { min-height:46px;flex-direction:column;gap:2px;padding:5px 2px;border-radius:11px;font-size:10px; }
+  .blin9-feed-action-button > span:first-child { font-size:16px; }
+  .blin9-feed-action-button small { font-size:9px; }
+  .blin9-feed-actions-secondary { justify-content:center;border-top:1px solid rgba(145,177,220,.08);padding-top:6px; }
+  .blin9-feed-media { display:flex!important;flex-direction:column;gap:0!important;margin:12px -14px 0;width:calc(100% + 28px); }
+  .blin9-feed-media-item { width:100%;border-right:0!important;border-left:0!important;border-radius:0!important; }
+  .blin9-feed-image,.blin9-feed-video { width:100%;height:min(78svh,760px);min-height:300px;max-height:none!important;object-fit:contain;background:#02050a; }
+}
+@media(max-width:380px) {
+  .blin9-feed-logout { min-height:30px;padding-inline:6px;font-size:9px; }
+  .blin9-feed-action-button { font-size:9px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .blin9-feed-logout { transition:none; }
+}
+
+/* Ensure the mobile Feed action targets override older generic button rules. */
+@media(max-width:640px) {
+  .blin9-feed-page article[id^="post-"] .blin9-feed-action-button { min-height:46px; }
+  .blin9-feed-page article[id^="post-"] .blin9-feed-media { display:flex!important; }
+}
+
+@media(max-width:640px) {
+  /* Keep the first-screen header clear on narrow phones. */
+  .blin9-feed-meet-link { display:none!important; }
+}
+
+
+/* BLIN9 — canonical logo mark: a small red circular accent contained inside the 9. */
+.blin9-wordmark-nine::after { content: none !important; }
+.blin9-wordmark-nine { position: relative; isolation: isolate; }
+.blin9-wordmark-play {
+  position: absolute;
+  z-index: 1;
+  top: .31em;
+  left: .40em;
+  width: .17em;
+  height: .17em;
+  border-radius: 50%;
+  background: #ed3345;
+  clip-path: none;
+  filter: none;
+  pointer-events: none;
+}
+.auth-brand .blin9-wordmark,
+.blin9-welcome-logo { letter-spacing: -.06em; }
+
+
+/* BLIN9 Live: keep a single chat surface, rendered as an overlay on the video. */
+.blin9-live-room-stage .lk-chat,
+.blin9-live-room-stage .lk-chat-toggle,
+.blin9-live-room-stage [data-lk-chat] { display:none !important; }
+.blin9-live-room-stage { isolation:isolate; }
+@media(max-width:640px) {
+  .blin9-live-room-stage .lk-video-conference { min-height:380px; }
+}

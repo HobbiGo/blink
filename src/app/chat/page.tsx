@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 
 type Conversation = {
@@ -10,6 +11,7 @@ type Conversation = {
   circle_id?: string | null;
   hub_id?: string | null;
   title: string;
+  preview_avatar_url?: string | null;
   last_message: string;
   last_message_at: string | null;
   unread_count: number;
@@ -23,6 +25,7 @@ type ChatMember = {
   user_id: number;
   role: string;
   display_name: string;
+  avatar_url?: string | null;
   username: string | null;
   last_read_at: string | null;
 };
@@ -37,6 +40,7 @@ type ChatMessage = {
   id: string;
   sender_id: number;
   sender_name: string;
+  sender_avatar_url?: string | null;
   content: string;
   created_at: string;
   edited_at: string | null;
@@ -330,10 +334,10 @@ export default function ChatPage() {
   return (
     <main className="module-page blin9-chat-page">
       <header className="module-page-header blin9-chat-header">
-        <a href="/dashboard">← Workspace</a>
-        <span>BUSINESS MESSAGING</span>
+        <a href="/feed">← BLIN9 Feed</a>
+        <span>PERSONAL MESSAGING</span>
         <h1>BLIN9 {t("chat")}<span>.</span></h1>
-        <p>Private direct messages, group conversations, and company-wide communication.</p>
+        <p>Private direct messages and group conversations with your BLIN9 connections.</p>
       </header>
 
       <div className="blin9-chat-layout grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
@@ -350,16 +354,6 @@ export default function ChatPage() {
               <textarea aria-label="Group member usernames" placeholder="Member usernames, separated by commas" value={groupUsernames} onChange={(event) => setGroupUsernames(event.target.value)} rows={2} />
               <button className="w-full" disabled={busy}>Create group</button>
             </form>
-            <button type="button" className="module-chip mt-3 w-full" disabled={busy} onClick={() => void createCompanyConversation()}>
-              Open company conversation
-            </button>
-            <div className="my-4 border-t border-white/10" />
-            <form onSubmit={(event) => void createBusinessConversation(event)} className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">External Business Chat</p>
-              <input aria-label="External Company BLIN9 ID" placeholder="External Company ID · BLIN9-C-…" value={externalCompanyId} onChange={(event) => setExternalCompanyId(event.target.value.toUpperCase())} minLength={20} maxLength={20} required />
-              <button className="w-full" disabled={busy || !externalCompanyId.trim()}>Open company-to-company chat</button>
-              <p className="text-xs text-slate-500">Requires an active Owner/Admin role in your company. Only active company Owners/Admins are included.</p>
-            </form>
           </section>
 
           <section className="module-panel">
@@ -368,7 +362,7 @@ export default function ChatPage() {
               <span className="module-chip">{conversations.length}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {(["all","personal","group","business","circle","hub"] as const).map((filter) => (
+              {(["all","personal","group"] as const).map((filter) => (
                 <button key={filter} type="button" onClick={() => setInboxFilter(filter)} aria-pressed={inboxFilter === filter} className="module-chip">
                   {filter === "all" ? "All" : filter === "personal" ? "Personal" : filter[0].toUpperCase() + filter.slice(1)}
                 </button>
@@ -378,16 +372,24 @@ export default function ChatPage() {
               <p>No conversations yet. Start with a BLIN9 username.</p>
             ) : (
               <div className="space-y-2">
-                {conversations.filter((conversation) => inboxFilter === "all" || (inboxFilter === "personal" && conversation.conversation_type === "direct") || (inboxFilter === "group" && conversation.conversation_type === "group" && !conversation.circle_id && !conversation.hub_id) || (inboxFilter === "business" && (conversation.conversation_type === "business" || conversation.conversation_type === "company")) || (inboxFilter === "circle" && Boolean(conversation.circle_id)) || (inboxFilter === "hub" && Boolean(conversation.hub_id))).map((conversation) => (
+                {conversations.filter((conversation) => !conversation.circle_id && !conversation.hub_id && conversation.conversation_type !== "business" && conversation.conversation_type !== "company" && (inboxFilter === "all" || (inboxFilter === "personal" && conversation.conversation_type === "direct") || (inboxFilter === "group" && conversation.conversation_type === "group"))).map((conversation) => (
                   <button
                     type="button"
                     key={conversation.id}
                     onClick={() => setSelectedId(conversation.id)}
                     className={`w-full rounded-xl border p-3 text-left transition ${selectedId === conversation.id ? "border-blue-400/40 bg-blue-500/10" : "border-white/5 bg-white/[0.025] hover:border-white/15"}`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <strong className="truncate text-sm text-white">{conversation.title}</strong>
-                      <span className="text-[10px] text-slate-500">{conversation.circle_id ? "circle" : conversation.hub_id ? "hub" : conversation.conversation_type}</span>
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-blue-400/25 bg-blue-500/10 text-xs font-bold text-blue-200">
+                        {conversation.preview_avatar_url ? <Image src={conversation.preview_avatar_url} alt="" width={40} height={40} unoptimized className="h-full w-full object-cover" /> : conversation.title.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <strong className="truncate text-sm text-white">{conversation.title}</strong>
+                          <span className="text-[10px] text-slate-500">{conversation.conversation_type}</span>
+                        </div>
+    
+                      </div>
                     </div>
                     <p className="mt-1 truncate text-xs text-slate-400">{conversation.last_message || "No messages yet"}</p>
                     <div className="mt-2 flex items-center justify-between">
@@ -406,7 +408,7 @@ export default function ChatPage() {
             <div className="flex flex-1 flex-col items-center justify-center py-20 text-center">
               <span className="mb-4 text-4xl text-blue-300">✉</span>
               <h2>Choose a conversation</h2>
-              <p className="mt-2 max-w-sm text-sm leading-6 text-slate-400">Your direct, group, and company conversations will appear here.</p>
+              <p className="mt-2 max-w-sm text-sm leading-6 text-slate-400">Your direct messages and groups will appear here.</p>
             </div>
           ) : (
             <>
@@ -414,17 +416,7 @@ export default function ChatPage() {
                 <div>
                   <span className="module-chip">{selected.conversation_type}</span>
                   <h2 className="mt-2">{selected.title}</h2>
-                  <p className="text-xs text-slate-500">{members.length} members{selected.purchase_order_id ? " · Linked to Market purchase order" : ""}</p>
-                  {selected.purchase_order_id && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <a className="module-chip" href={"/market?view=orders&orderId=" + encodeURIComponent(selected.purchase_order_id)}>Market order</a>
-                      <a className="module-chip" href="/logistics">Logistics</a>
-                      <a className="module-chip" href="/finance">Finance</a>
-                    </div>
-                  )}
-                  {selected.circle_id && <div className="mt-2"><a className="module-chip" href="/circle">Open Circle</a></div>}
-                  {selected.hub_id && <div className="mt-2"><a className="module-chip" href="/hub">Open Hub</a></div>}
-                </div>
+                  <p className="text-xs text-slate-500">{members.length} members</p>                </div>
                 {selected.conversation_type === "direct" && (
                   <button type="button" className="module-chip" disabled={busy || selected.blocked && !selected.viewer_blocked} onClick={() => void toggleBlockOtherMember()}>
                     {selected.viewer_blocked ? "Unblock" : selected.blocked_by_other ? "Blocked by other account" : "Block"}
@@ -435,8 +427,11 @@ export default function ChatPage() {
               <div className="flex-1 space-y-3 overflow-y-auto py-5">
                 {messages.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No messages yet. Say hello.</p> : messages.map((message) => (
                   <article key={message.id} className={`max-w-[90%] rounded-2xl p-3 sm:max-w-[78%] ${message.sender_id === viewerId ? "ml-auto bg-blue-600/20 text-blue-50" : "mr-auto bg-[#112238] text-slate-200"}`}>
-                    <div className="mb-1 flex items-center justify-between gap-4">
-                      <strong className="text-xs">{message.sender_id === viewerId ? "You" : message.sender_name}</strong>
+                    <div className="mb-2 flex items-center gap-2">
+                      <div className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full border border-blue-400/20 bg-blue-500/10 text-[9px] font-bold text-blue-200">
+                        {message.sender_avatar_url ? <Image src={message.sender_avatar_url} alt="" width={28} height={28} unoptimized className="h-full w-full object-cover" /> : (message.sender_name || "BL").slice(0, 2).toUpperCase()}
+                      </div>
+                      <strong className="min-w-0 flex-1 truncate text-xs">{message.sender_id === viewerId ? "You" : message.sender_name}</strong>
                       <time className="text-[10px] text-slate-500">{timeLabel(message.created_at)}</time>
                     </div>
                     {editingMessageId === message.id ? (
@@ -514,7 +509,7 @@ export default function ChatPage() {
       )}
       {notice && <p role="status" className="mt-4 text-sm text-emerald-300">{notice}</p>}
       <section className="module-panel mt-5">
-        <p className="text-xs leading-6 text-slate-500">Personal chats are available after a connection request is accepted. Group conversations are limited to your accepted connections. Circle, Hub, and company workspaces follow their own membership permissions.</p>
+        <p className="text-xs leading-6 text-slate-500">Personal chats are available after a connection request is accepted. Group conversations are limited to your accepted connections.</p>
       </section>
     </main>
   );

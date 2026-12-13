@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
+import Blin9Logo from "@/components/Blin9Logo";
 
 export default function RegisterPage() {
   const { t } = useGlobalLanguage();
@@ -51,11 +52,11 @@ export default function RegisterPage() {
         email: cleanEmail,
         password,
         redirect: false,
-        callbackUrl: "/feed",
+        callbackUrl: "/welcome",
       });
 
       if (signInResult?.ok && !signInResult.error) {
-        window.location.assign("/feed");
+        window.location.assign("/welcome");
         return;
       }
 
@@ -73,14 +74,13 @@ export default function RegisterPage() {
       <div className="auth-orb auth-orb-two" />
       <div className="auth-shell">
         <Link href="/" className="auth-brand" aria-label="BLIN9 home">
-          <span className="auth-brand-mark">◇</span>
-          <span>BLIN9<span className="auth-brand-dot">.</span></span>
+          <Blin9Logo />
         </Link>
 
         <section className="auth-card auth-card-register">
-          <div className="auth-kicker"><span /> START YOUR JOURNEY</div>
+          <div className="auth-kicker"><span /> CREATE YOUR PERSONAL ACCOUNT</div>
           <h1>{t("createYourAccount")}</h1>
-          <p className="auth-intro">{t("createYourAccount") === "Create your account." ? "Join a connected ecosystem for business, people, ideas, and opportunities." : "Bergabunglah dengan ekosistem bisnis, manusia, ide, dan peluang."}</p>
+          <p className="auth-intro">{t("createYourAccount") === "Create your account." ? "Create your personal space to share photos, videos, and stories." : "Buat ruang pribadi untuk berbagi foto, video, dan cerita."}</p>
 
           <form onSubmit={handleRegister} className="auth-form">
             <label htmlFor="register-name">{t("fullName")}</label>
