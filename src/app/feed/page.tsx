@@ -81,6 +81,7 @@ type FeedPost = {
   title: string | null;
   content: string;
   post_type: string;
+  media_layout?: "auto" | "single" | "split";
   status: string;
   published_at: string | null;
   created_at: string;
@@ -298,6 +299,7 @@ export default function FeedPage() {
   const [content, setContent] = useState("");
   const contentRef = useRef<HTMLTextAreaElement>(null);
   const [videoFormat, setVideoFormat] = useState<"short" | "long">("short");
+  const [mediaLayout, setMediaLayout] = useState<"auto" | "single" | "split">("auto");
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [includeCompanySpace, setIncludeCompanySpace] = useState(false);
@@ -733,6 +735,7 @@ export default function FeedPage() {
           visibility,
           includeCompanySpace: includeCompanySpace && visibility === "public",
           mediaIds: uploadedMediaIds,
+          mediaLayout,
         }),
       });
 
@@ -1137,6 +1140,10 @@ export default function FeedPage() {
                   Up to 5 files. Images 10 MB, videos 100 MB (Shorts up to 60 sec or long videos up to 20 min), soundtrack 20 MB.
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-semibold text-slate-400">Media layout:</span>
+                  {(["auto", "single", "split"] as const).map(mode => <button key={mode} type="button" aria-pressed={mediaLayout === mode} onClick={() => setMediaLayout(mode)} className={`rounded-lg border px-3 py-2 text-[10px] font-bold ${mediaLayout === mode ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10 text-slate-400"}`}>{mode === "auto" ? "Auto" : mode === "single" ? "1 sisi" : "2 sisi"}</button>)}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="text-[10px] font-semibold text-slate-400">Video format:</span>
                   <button type="button" onClick={() => setVideoFormat("short")} aria-pressed={videoFormat === "short"} className={`rounded-lg border px-3 py-2 text-[10px] font-bold ${videoFormat === "short" ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10 text-slate-400"}`}>Shorts · max 60 sec</button>
                   <button type="button" onClick={() => setVideoFormat("long")} aria-pressed={videoFormat === "long"} className={`rounded-lg border px-3 py-2 text-[10px] font-bold ${videoFormat === "long" ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10 text-slate-400"}`}>Long video · max 20 min</button>
@@ -1409,7 +1416,7 @@ export default function FeedPage() {
 
                       {/* MEDIA ATTACHMENTS */}
                       {Array.isArray(post.media) && post.media.length > 0 && (
-                        <div className="blin9-feed-media mt-4 grid gap-3 sm:grid-cols-2">
+                        <div className={`blin9-feed-media mt-4 grid gap-3 ${post.media_layout === "single" ? "grid-cols-1" : post.media_layout === "split" ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-2"}`}>
                           {post.media.map((media) => (
                             <div key={media.id} className="blin9-feed-media-item overflow-hidden rounded-xl border border-white/10 bg-black/20">
                               {media.type === "video" ? (
