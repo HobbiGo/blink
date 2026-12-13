@@ -95,6 +95,7 @@ type FeedPost = {
 type LiveRoom = {
   id: string;
   title: string;
+  host_id?: number;
   host_name: string;
   host_avatar?: string | null;
   created_at?: string;
@@ -218,6 +219,8 @@ export default function FeedPage() {
 
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [liveRooms, setLiveRooms] = useState<LiveRoom[]>([]);
+  const [followingUserIds, setFollowingUserIds] = useState<number[]>([]);
+  const [liveView, setLiveView] = useState<"all" | "following">("all");
   const [sponsoredCampaigns, setSponsoredCampaigns] = useState<SponsoredCampaign[]>([]);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, FeedComment[]>>({});
   const [likesByPost, setLikesByPost] = useState<Record<string, FeedActor[]>>({});
@@ -306,6 +309,23 @@ export default function FeedPage() {
     const timer = window.setInterval(() => void loadLiveRooms(), 15000);
     return () => window.clearInterval(timer);
   }, [loadLiveRooms]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/follow", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return [];
+        const data = await response.json();
+        return Array.isArray(data.following) ? data.following : [];
+      })
+      .then((items: Array<{ target_type?: string; target_user_id?: number }>) => {
+        if (active) setFollowingUserIds(items
+          .filter((item) => item.target_type === "personal" && Number.isSafeInteger(Number(item.target_user_id)))
+          .map((item) => Number(item.target_user_id)));
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("create") === "1") {
@@ -847,9 +867,11 @@ export default function FeedPage() {
           </div>
 
           <div className="blin9-feed-header-actions flex items-center gap-2">
-            <button type="button" onClick={() => setComposerOpen(true)} className="hidden rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 sm:inline-flex">
+            <Link href="/creator-studio" className="hidden rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 sm:inline-flex">
               + Create
-            </button>
+            </Link>
+            <Link href="/chat" aria-label="Inbox" title="Inbox" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 text-slate-200 hover:border-blue-400/40">✉</Link>
+            <Link href="/notifications" aria-label="Notifications" title="Notifications" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 text-slate-200 hover:border-blue-400/40">♧</Link>
             <GlobalLanguageSwitcher placement="inline" />
             <button type="button" onClick={() => void signOut({ callbackUrl: "/login" })} className="blin9-feed-logout" aria-label="Logout" title="Logout">Logout</button>
             <Link href="/account" className="blin9-feed-avatar grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200" aria-label="My profile">
@@ -874,6 +896,9 @@ export default function FeedPage() {
                 <Link href="/connect" className="blin9-side-link"><span>⌕</span> Discover</Link>
                 <Link href="/following" className="blin9-side-link"><span>♡</span> Following</Link>
                 <Link href="/live" className="blin9-side-link"><span className="text-rose-400">●</span> Live</Link>
+                <Link href="/clips" className="blin9-side-link"><span>▤</span> Clips</Link>
+                <Link href="/chat" className="blin9-side-link"><span>✉</span> Inbox</Link>
+                <Link href="/connect" className="blin9-side-link"><span>♧</span> Friends</Link>
               </nav>
               <div className="my-3 border-t border-white/[0.07]" />
               <nav className="space-y-1" aria-label="Account navigation">
@@ -892,6 +917,13 @@ export default function FeedPage() {
               <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white md:text-3xl">For you</h1>
             </div>
             <button type="button" onClick={async () => { try { setError(""); await Promise.all([loadFeed(), loadLiveRooms()]); setMessage("Feed refreshed."); } catch (err) { setError(err instanceof Error ? err.message : "Unable to refresh Feed."); } }} aria-label="Refresh Feed" title="Refresh Feed" className="blin9-feed-refresh">↻</button>
+          </div>
+          <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#0c1422] p-2">
+            <span className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Explore</span>
+            <Link href="/feed" className="rounded-full bg-blue-500/15 px-3 py-2 text-xs font-semibold text-blue-200">For You</Link>
+            <Link href="/following" className="rounded-full px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/5">Following</Link>
+            <button type="button" onClick={() => setLiveView("following")} className={`rounded-full px-3 py-2 text-xs font-semibold ${liveView === "following" ? "bg-rose-500/15 text-rose-200" : "text-slate-300 hover:bg-white/5"}`}>Following Live</button>
+            <Link href="/clips" className="rounded-full px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/5">Clips</Link>
           </div>
 
           {/* STATUS MESSAGES */}
@@ -1144,14 +1176,21 @@ export default function FeedPage() {
           )}
 
           {/* LIVE NOW — active broadcasts appear automatically and disappear when ended */}
-          {liveRooms.length > 0 && (
+          {(liveView === "following" ? liveRooms.filter((room) => followingUserIds.includes(Number(room.host_id))) : liveRooms).length > 0 || liveView === "following" ? (
             <section aria-label="Live sekarang" className="mb-6 overflow-hidden rounded-2xl border border-rose-400/20 bg-gradient-to-br from-[#241522] via-[#111827] to-[#0c1422] p-4 sm:p-5">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div><p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-rose-300">BLIN9 LIVE</p><h2 className="mt-1 text-lg font-bold text-white">Sedang Live sekarang</h2></div>
-                <Link href="/live" className="text-xs font-semibold text-rose-200 hover:text-white">Lihat semua →</Link>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div><p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-rose-300">BLIN9 LIVE</p><h2 className="mt-1 text-lg font-bold text-white">{liveView === "following" ? "Following Live" : "Sedang Live sekarang"}</h2></div>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => setLiveView("all")} className={`rounded-full px-3 py-2 text-[11px] font-semibold ${liveView === "all" ? "bg-rose-500/20 text-rose-100" : "text-slate-400"}`}>Semua</button>
+                  <button type="button" onClick={() => setLiveView("following")} className={`rounded-full px-3 py-2 text-[11px] font-semibold ${liveView === "following" ? "bg-rose-500/20 text-rose-100" : "text-slate-400"}`}>Following</button>
+                  <Link href="/live" className="text-xs font-semibold text-rose-200 hover:text-white">Lihat semua →</Link>
+                </div>
               </div>
+              {(liveView === "following" ? liveRooms.filter((room) => followingUserIds.includes(Number(room.host_id))) : liveRooms).length === 0 ? (
+                <p className="rounded-xl border border-white/10 bg-black/20 p-4 text-sm text-slate-400">Belum ada akun yang kamu ikuti sedang Live.</p>
+              ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {liveRooms.map((room) => (
+                {(liveView === "following" ? liveRooms.filter((room) => followingUserIds.includes(Number(room.host_id))) : liveRooms).map((room) => (
                   <Link key={room.id} href={"/live?room=" + encodeURIComponent(room.id)} className="flex min-w-0 items-center gap-3 rounded-xl border border-rose-300/15 bg-black/25 p-3 transition hover:border-rose-300/40 hover:bg-black/35">
                     <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-rose-300/25 bg-rose-500/10">
                       {room.host_avatar ? <Image src={room.host_avatar} alt="" width={44} height={44} unoptimized className="h-full w-full object-cover" /> : <span className="text-sm font-bold text-rose-100">{getInitials(room.host_name || "BL")}</span>}
@@ -1161,8 +1200,9 @@ export default function FeedPage() {
                   </Link>
                 ))}
               </div>
+              )}
             </section>
-          )}
+          ) : null}
 
           {/* POSTS */}
 
@@ -1245,19 +1285,6 @@ export default function FeedPage() {
                         )}
                       </div>
 
-                      {/* POST CONTENT */}
-                      <div className="mt-5">
-                        {post.title && (
-                          <h4 className="mb-2 text-base font-bold text-white">
-                            {post.title}
-                          </h4>
-                        )}
-
-                        <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">
-                          {post.content}
-                        </p>
-                      </div>
-
                       {/* MEDIA ATTACHMENTS */}
                       {Array.isArray(post.media) && post.media.length > 0 && (
                         <div className="blin9-feed-media mt-4 grid gap-3 sm:grid-cols-2">
@@ -1271,6 +1298,14 @@ export default function FeedPage() {
                               )}
                             </div>
                           ))}
+                        </div>
+                      )}
+
+                      {/* CAPTION — directly below media, like a creator feed */}
+                      {(post.title || post.content) && (
+                        <div className="mt-4">
+                          {post.title && <h4 className="mb-2 text-base font-bold text-white">{post.title}</h4>}
+                          <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">{post.content}</p>
                         </div>
                       )}
 
@@ -1471,11 +1506,13 @@ export default function FeedPage() {
 
       {/* MOBILE NAVIGATION */}
       <nav className="blin9-feed-mobile-nav fixed bottom-0 left-0 right-0 z-40 lg:hidden" aria-label="Main navigation">
-        <div className="mx-auto grid max-w-2xl grid-cols-6 gap-1">
+        <div className="mx-auto grid max-w-3xl grid-cols-7 gap-1">
           <Link href="/feed" className="blin9-mobile-nav-link active"><span>▣</span><small>Feed</small></Link>
-          <Link href="/connect" className="blin9-mobile-nav-link"><span>⌕</span><small>Discover</small></Link>
-          <button type="button" onClick={() => { setError(""); setMessage(""); setComposerOpen(true); }} aria-label="Create a post" className="blin9-mobile-create"><span>+</span><small>Create</small></button>
-          <Link href="/live" className="blin9-mobile-nav-link"><span className="text-rose-400">●</span><small>Live</small></Link><Link href="/following" className="blin9-mobile-nav-link"><span>♡</span><small>Following</small></Link>
+          <Link href="/connect" className="blin9-mobile-nav-link"><span>♧</span><small>Friends</small></Link>
+          <Link href="/creator-studio" className="blin9-mobile-create"><span>+</span><small>Create</small></Link>
+          <Link href="/clips" className="blin9-mobile-nav-link"><span>▤</span><small>Clips</small></Link>
+          <Link href="/live" className="blin9-mobile-nav-link"><span className="text-rose-400">●</span><small>Live</small></Link>
+          <Link href="/chat" className="blin9-mobile-nav-link"><span>✉</span><small>Inbox</small></Link>
           <Link href="/account" className="blin9-mobile-nav-link"><span>◉</span><small>Profile</small></Link>
         </div>
       </nav>
