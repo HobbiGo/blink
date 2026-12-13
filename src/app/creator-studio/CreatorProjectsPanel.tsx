@@ -62,8 +62,17 @@ export default function CreatorProjectsPanel() {
     setCaption(typeof project.project_data?.caption === "string" ? project.project_data.caption : "");
     setFormat(project.project_type);
     versionRef.current = project.version;
+    setProjectMedia([]);
     setNotice("Draft dibuka.");
     setError("");
+    try {
+      const response = await fetch(`/api/creator/projects/${project.id}/media`, { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Media project gagal dimuat.");
+      setProjectMedia(data.media || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Media project gagal dimuat.");
+    }
   }
 
   async function createProject() {
@@ -163,6 +172,31 @@ export default function CreatorProjectsPanel() {
     } finally { setUploading(false); }
   }
 
+  async function publishProject() {
+    if (!active || busy || uploading) return;
+    if (!window.confirm("Terbitkan project ini ke BLIN9 Feed? Project akan ditandai sebagai published.")) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/creator/projects/${active.id}/publish`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visibility: "public" }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Project belum dapat diterbitkan.");
+      setNotice("Project berhasil diterbitkan ke Feed.");
+      setActive(null);
+      setProjectMedia([]);
+      await loadProjects();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Project belum dapat diterbitkan.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function archiveProject() {
     if (!active) return;
     setBusy(true);
@@ -244,7 +278,10 @@ export default function CreatorProjectsPanel() {
               <textarea value={caption} onChange={e => setCaption(e.target.value)} maxLength={5000} rows={3} placeholder="Siapkan caption untuk Feed, Shorts, atau video panjang…" className="w-full resize-y rounded-xl border border-white/10 bg-white/[.03] p-3 text-xs leading-6 outline-none focus:border-cyan-300/40" />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[10px] text-slate-500">Draft pribadi · {notice || "Autosave aktif"}</p>
-                <button type="button" onClick={() => void archiveProject()} disabled={busy} className="rounded-lg border border-rose-300/20 px-3 py-2 text-[10px] text-rose-200 disabled:opacity-50">Arsipkan project</button>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => void publishProject()} disabled={busy || uploading || active.status === "published"} className="rounded-lg bg-cyan-500 px-4 py-2 text-[10px] font-bold text-slate-950 disabled:opacity-50">{busy ? "Memproses…" : active.status === "published" ? "Sudah diterbitkan" : "Terbitkan ke Feed"}</button>
+                  <button type="button" onClick={() => void archiveProject()} disabled={busy} className="rounded-lg border border-rose-300/20 px-3 py-2 text-[10px] text-rose-200 disabled:opacity-50">Arsipkan project</button>
+                </div>
               </div>
             </>
           )}
