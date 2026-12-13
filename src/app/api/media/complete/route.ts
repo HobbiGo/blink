@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
   let transactionStarted = false;
   try {
     const intentResult = await client.query(
-      `SELECT id, object_key, original_filename, mime_type, expected_size_bytes, status, expires_at, media_id
+      `SELECT id, category, object_key, original_filename, mime_type, expected_size_bytes, status, expires_at, media_id
        FROM media_upload_intents WHERE id=$1 AND user_id=$2 LIMIT 1`,
       [mediaId, userId],
     );
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
     if (intent.status !== "issued" || new Date(intent.expires_at).getTime() <= Date.now()) {
       return NextResponse.json({ error: "Upload intent expired or already used. Start a new upload." }, { status: 409 });
     }
-    if (intent.object_key !== objectKey || intent.original_filename !== fileName ||
+    if (intent.category !== category || intent.object_key !== objectKey || intent.original_filename !== fileName ||
         intent.mime_type !== mimeType || Number(intent.expected_size_bytes) !== sizeBytes) {
       return NextResponse.json({ error: "Upload details do not match the issued upload intent." }, { status: 422 });
     }
