@@ -1,4 +1,21 @@
 -- BLIN9 Creator Live Studio engagement schema (Preview migration)
+-- The live-room base table is created here as well so fresh Preview databases
+-- can reproduce the schema required by /api/live. Existing rows are preserved.
+CREATE TABLE IF NOT EXISTS public.blin9_live_rooms (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  host_id integer NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+  title varchar NOT NULL,
+  room_name varchar NOT NULL UNIQUE,
+  status varchar NOT NULL DEFAULT 'live'
+    CHECK (status IN ('starting', 'live', 'ended')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  ended_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS blin9_live_rooms_status_created_idx
+  ON public.blin9_live_rooms(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS blin9_live_rooms_host_idx
+  ON public.blin9_live_rooms(host_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS blin9_live_chat_messages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   room_id uuid NOT NULL REFERENCES blin9_live_rooms(id) ON DELETE CASCADE,
