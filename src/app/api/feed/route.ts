@@ -68,6 +68,7 @@ export async function GET(request: NextRequest) {
         p.content,
         p.visibility,
         p.post_type,
+        p.media_layout,
         p.status,
         p.published_at,
         p.created_at,
@@ -318,6 +319,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid post visibility." }, { status: 400 });
     }
     const visibility: FeedVisibility = body.visibility === "private" ? "private" : "public";
+    const mediaLayout = body.mediaLayout === "single" || body.mediaLayout === "split" ? body.mediaLayout : "auto";
     const includeCompanySpace = body.includeCompanySpace === true;
     const requestedDestinations: unknown[] =
       Array.isArray(body.destinations)
@@ -524,6 +526,7 @@ export async function POST(request: NextRequest) {
         content,
         visibility,
         post_type,
+        media_layout,
         status,
         moderation_status,
         published_at
@@ -537,6 +540,7 @@ export async function POST(request: NextRequest) {
         $5,
         $6,
         $7,
+        $8,
         'published',
         'approved',
         NOW()
@@ -552,6 +556,7 @@ export async function POST(request: NextRequest) {
         content,
         visibility,
         postType,
+        mediaLayout,
       ]
     );
 
