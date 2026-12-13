@@ -241,15 +241,15 @@ async function processJob(job) {
       const detected = await runCapture("ffmpeg", [
         "-hide_banner", "-i", sourcePath, "-vn", "-af", "silencedetect=noise=-35dB:d=0.45", "-f", "null", "-",
       ]);
-      const silenceStarts = [...detected.stderr.matchAll(/silence_start:\\s*([0-9.]+)/g)].map(match => Number(match[1]));
-      const silenceEnds = [...detected.stderr.matchAll(/silence_end:\\s*([0-9.]+)/g)].map(match => Number(match[1]));
+      const silenceStarts = [...detected.stderr.matchAll(/silence_start:\s*([0-9.]+)/g)].map(match => Number(match[1]));
+      const silenceEnds = [...detected.stderr.matchAll(/silence_end:\s*([0-9.]+)/g)].map(match => Number(match[1]));
       const duration = (metadata.durationMs || 0) / 1000;
       if (!duration) throw new Error("Video duration could not be measured for Auto Cut.");
       const segments = [];
       let cursor = 0;
       for (let index = 0; index < silenceStarts.length; index += 1) {
         const silenceStart = Math.max(cursor, silenceStarts[index]);
-        const silenceEnd = Math.min(duration, silenceEnds[index] ?? silenceStart);
+        const silenceEnd = Math.min(duration, silenceEnds[index] ?? duration);
         const keepEnd = Math.max(cursor, silenceStart - 0.08);
         if (keepEnd - cursor >= 0.35) segments.push({ start: cursor, end: keepEnd });
         cursor = Math.max(cursor, Math.min(duration, silenceEnd + 0.08));
@@ -260,7 +260,7 @@ async function processJob(job) {
       const filters = [];
       for (let index = 0; index < segments.length; index += 1) {
         const segment = segments[index];
-        filters.push(`[0:v]trim=start=${segment.start.toFixed(3)}:end=${segment.end.toFixed(3)},setpts=PTS-STARTPTS,scale=1280:1280:force_original_aspect_ratio=decrease,pad=1280:1280:(ow-iw)/2:(oh-ih)/2,fps=30,format=yuv420p[v${index}]`);
+        filters.push(`[0:v]trim=start=${segment.start.toFixed(3)}:end=${segment.end.toFixed(3)},setpts=PTS-STARTPTS,scale=1280:1280:force_original_aspect_ratio=decrease,fps=30,format=yuv420p[v${index}]`);
         filters.push(`[0:a]atrim=start=${segment.start.toFixed(3)}:end=${segment.end.toFixed(3)},asetpts=PTS-STARTPTS,aresample=44100[a${index}]`);
       }
       const concatInputs = segments.map((_, index) => `[v${index}][a${index}]`).join("");
