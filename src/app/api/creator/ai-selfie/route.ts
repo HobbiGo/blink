@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,6 +8,7 @@ export const maxDuration = 60;
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_BYTES = 10 * 1024 * 1024;
+const DAILY_LIMIT = 3;
 
 export async function POST(request: NextRequest) {
   const session = await auth();
@@ -36,6 +38,19 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const quota = await db.query(
+      `INSERT INTO blin9_ai_image_usage_daily(user_id,usage_date,request_count)
+       VALUES($1,CURRENT_DATE,1)
+       ON CONFLICT(user_id,usage_date)
+       DO UPDATE SET request_count=blin9_ai_image_usage_daily.request_count+1,updated_at=now()
+       WHERE blin9_ai_image_usage_daily.request_count < $2
+       RETURNING request_count`,
+      [userId, DAILY_LIMIT],
+    );
+    if (!quota.rows[0]) {
+      return NextResponse.json({ error: "Batas AI Selfie hari ini sudah tercapai. Coba lagi besok.", dailyLimit: DAILY_LIMIT }, { status: 429 });
+    }
+
     const providerForm = new FormData();
     providerForm.append("model", process.env.OPENAI_IMAGE_MODEL || "gpt-image-1");
     providerForm.append("image", image, image.name);
