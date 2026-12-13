@@ -299,7 +299,7 @@ function LiveMediaStage({ isHost, chat, chatDraft, setChatDraft, onSendChat }: {
       {isHost && (
         <div className="relative z-30 border-t border-white/10 bg-[#0a111e] px-3 py-3">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <div><p className="text-xs font-bold text-white">✦ Live Visual Studio</p><p className="mt-0.5 text-[10px] text-slate-400">Atur tampilan kamera saat siaran</p></div>
+            <div><p className="text-xs font-bold text-white">✦ Live Visual Studio</p><p className="mt-0.5 text-[10px] text-slate-400">Atur preview tampilan kamera (efek lokal)</p></div>
             <span className="rounded-full bg-rose-500/15 px-2.5 py-1 text-[10px] font-black text-rose-200">● ON AIR</span>
           </div>
           <div className="mb-3">
@@ -307,6 +307,7 @@ function LiveMediaStage({ isHost, chat, chatDraft, setChatDraft, onSendChat }: {
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {([{id:"original",label:"Original",icon:"◉"},{id:"warm",label:"Warm",icon:"☀"},{id:"cinema",label:"Cinema",icon:"▣"},{id:"dreamy",label:"Dreamy",icon:"☁"},{id:"cartoon",label:"Cartoon style",icon:"✧"}] as const).map(item => <button key={item.id} type="button" aria-pressed={visualMode===item.id} onClick={()=>setVisualMode(item.id)} className={`min-h-12 rounded-xl border px-2 py-2 text-[10px] font-bold transition ${visualMode===item.id ? "border-cyan-300/60 bg-cyan-300/10 text-cyan-100" : "border-white/10 bg-white/[.025] text-slate-300"}`}><span className="mb-1 block text-base">{item.icon}</span>{item.label}</button>)}
             </div>
+            <p className="mt-2 text-[10px] leading-4 text-amber-200">Efek ini saat ini tampil pada preview kamera creator di perangkat ini. Agar semua penonton menerima efek yang sama, diperlukan pemrosesan video sebelum stream dikirim.</p>
             {visualMode === "cartoon" && <p className="mt-2 text-[10px] leading-4 text-amber-200">Cartoon style saat ini adalah gaya warna kontras, belum mengubah wajah menjadi ilustrasi AI.</p>}
           </div>
           <div className="mb-3">
@@ -323,6 +324,7 @@ function LiveMediaStage({ isHost, chat, chatDraft, setChatDraft, onSendChat }: {
             {isCameraEnabled ? "Kamera aktif" : "Kamera mati"}
           </button>
           {controlError && <span role="status" className="w-full text-center text-[10px] text-rose-200">{controlError}</span>}
+          </div>
         </div>
       )}
     </div>
