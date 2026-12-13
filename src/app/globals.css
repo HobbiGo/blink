@@ -3196,3 +3196,8 @@ body:has(.blin9-feed-page) .blin9-language-control[data-placement="global"] { di
   .blin9-feed-page article[id^="post-"] .blin9-feed-action-button { min-height:46px; }
   .blin9-feed-page article[id^="post-"] .blin9-feed-media { display:flex!important; }
 }
+
+@media(max-width:640px) {
+  /* Keep the first-screen header clear on narrow phones. */
+  .blin9-feed-meet-link { display:none!important; }
+}
