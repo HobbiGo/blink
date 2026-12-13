@@ -37,6 +37,10 @@ export async function GET(request: NextRequest) {
     const followingOnly = request.nextUrl.searchParams.get("following") === "1";
     const rawAuthorId = request.nextUrl.searchParams.get("authorId");
     const authorId = rawAuthorId && /^\\d+$/.test(rawAuthorId) ? Number(rawAuthorId) : null;
+    const requestedLimit = Number(request.nextUrl.searchParams.get("limit") || (authorId ? 20 : 30));
+    const limit = Number.isInteger(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 50) : 30;
+    const requestedOffset = Number(request.nextUrl.searchParams.get("offset") || 0);
+    const offset = Number.isInteger(requestedOffset) ? Math.max(requestedOffset, 0) : 0;
 
     const result = await db.query(
       `
@@ -165,16 +169,19 @@ export async function GET(request: NextRequest) {
         p.published_at DESC NULLS LAST,
         p.created_at DESC
 
-      LIMIT 30
+      LIMIT $5
+      OFFSET $6
       `,
-      [userId, query, followingOnly, authorId]
+      [userId, query, followingOnly, authorId, limit + 1, offset]
     );
 
-
-
+    const hasMore = result.rows.length > limit;
+    const posts = hasMore ? result.rows.slice(0, limit) : result.rows;
     return NextResponse.json({
       success: true,
-      posts: result.rows,
+      posts,
+      hasMore,
+      nextOffset: offset + posts.length,
       sponsoredCampaigns: [],
     });
   } catch (error) {
