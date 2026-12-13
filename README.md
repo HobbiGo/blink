@@ -1,36 +1,37 @@
-
 # BLIN9
-### Global Business Ecosystem
 
 **Connect Beyond Boundaries.**
 
-BLIN9 is an integrated global business ecosystem designed to connect businesses, professionals, buyers, suppliers, and communities through one unified digital platform.
+BLIN9 is a social platform for people to share stories, photos, videos, and live moments through personal accounts.
 
-## Core Ecosystem
+## Product areas
 
-- **BLIN9 Feed** — Global business updates and publications.
-- **BLIN9 Market** — Buyer and supplier marketplace, product samples, and RFQs.
-- **BLIN9 Connect** — Business and professional connections.
-- **BLIN9 Circle** — Communities and networking.
-- **BLIN9 Hub** — Knowledge, collaboration, and business resources.
-- **BLIN9 Chat** — Global business messaging.
-- **BLIN9 Meet** — Real-time video meetings for up to 10 participants.
-- **BLIN9 Ads** — Business advertising and promotion.
-- **BLIN9 Logistics** — Logistics and shipment integrations.
-- **BLIN9 Finance** — Billing, payments, transaction records, and financial operations.
+- **Feed** — Publish and discover text, photo, and video posts.
+- **Creator Studio** — Create and edit posts, organize media, and save drafts.
+- **Live Studio** — Host and watch live video with audience interaction.
+- **Clips** — Discover short-form video.
+- **Discover** — Find creators and public content.
+- **Profile** — Personal identity, profile details, and published posts.
+- **Chat** — Private conversations.
 
-## Core Technologies
+BLIN9 is focused on personal social accounts. Company-account publishing, Circle, and Hub are not part of the current product direction. Legacy backend modules and database structures are retained until their dependencies and data-retention requirements have been audited; they must not be removed as part of a visual-only cleanup.
 
-- Global Translation Engine
-- Unified Identity and Authentication
-- Notifications and Search
-- Security and Content Moderation
-- API Integrations
+## Technology
 
-## Vision
+- Next.js and React
+- Neon PostgreSQL
+- Cloudflare R2 for private media storage
+- LiveKit for real-time video
+- Server-side authentication and authorization
 
-To build a connected global business environment where people and organizations can discover opportunities, communicate, collaborate, and grow.
+## Development and release safety
 
-## Project Status
+- Use Preview deployments and the Neon Preview database for validation.
+- Do not apply Preview migrations to Production.
+- Do not merge a branch with a large or divergent history without reviewing its exact commit and file scope.
+- A passing CI build does not replace authenticated browser, upload, publishing, and live-stream tests.
+- Preserve existing user accounts, published posts, and media objects.
 
-Early development.
+## Project status
+
+The social-only direction and creator workflows are under Preview validation. Treat each feature as incomplete until its authenticated end-to-end test passes.
