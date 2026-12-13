@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import PublicProfileFeed from "./public-profile-feed";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -180,6 +181,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
             </div>
           </div>
         </section>
+        <PublicProfileFeed userId={profile.user_id} username={profile.username} isOwner={viewerId === profile.user_id} />
         <footer className="py-8 text-center text-xs text-slate-500">BLIN9 — Connect Beyond Boundaries.</footer>
       </div>
     </main>
