@@ -894,7 +894,7 @@ export default function FeedPage() {
               <nav className="space-y-1" aria-label="Main navigation">
                 <Link href="/feed" className="blin9-side-link active"><span>▣</span> Feed</Link>
                 <Link href="/connect" className="blin9-side-link"><span>⌕</span> Discover</Link>
-                <Link href="/following" className="blin9-side-link"><span>♡</span> Following</Link>
+                <Link href="/following-feed" className="blin9-side-link"><span>♡</span> Following</Link>
                 <Link href="/live" className="blin9-side-link"><span className="text-rose-400">●</span> Live</Link>
                 <Link href="/clips" className="blin9-side-link"><span>▤</span> Clips</Link>
                 <Link href="/chat" className="blin9-side-link"><span>✉</span> Inbox</Link>
