@@ -3,7 +3,7 @@ import { useCallback,useEffect,useState } from "react";
 import Link from "next/link";
 type Item={target_type:"personal";public_id:string;display_name:string;username:string|null;avatar_url:string|null;headline:string|null;city:string|null;country:string|null};
 export default function FollowingPage(){
- const [items,setItems]=useState<Item[]>([]); const [loading,setLoading]=useState(true); const [busy,setBusy]=useState(""); const [error,setError]=useState(""); const [notice,setNotice]=useState(""); const [filter,setFilter]=useState("all");
+ const [items,setItems]=useState<Item[]>([]); const [loading,setLoading]=useState(true); const [busy,setBusy]=useState(""); const [error,setError]=useState(""); const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/follow",{credentials:"same-origin",cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load Follow list.");setItems(Array.isArray(d.following)?d.following.filter((item:Item)=>item.target_type==="personal"):[]);}catch(e){setError(e instanceof Error?e.message:"Unable to load Follow list.");}finally{setLoading(false);}},[]);
  useEffect(()=>{void load();},[load]);
  async function unfollow(item:Item){setBusy(item.public_id);setError("");setNotice("");try{const r=await fetch("/api/follow",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({targetType:item.target_type,publicId:item.public_id})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to unfollow.");setNotice("Follow removed.");await load();}catch(e){setError(e instanceof Error?e.message:"Unable to unfollow.");}finally{setBusy("");}}
