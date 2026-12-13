@@ -10,7 +10,7 @@ type Project = {
   title: string;
   project_type: ProjectType;
   status: string;
-  project_data: Record<string, unknown>;
+  project_data?: Record<string, unknown>;
   version: number;
   autosaved_at: string | null;
   updated_at: string;
@@ -70,23 +70,31 @@ export default function CreatorProjectsPanel() {
   }, []);
 
   async function openProject(project: Project) {
-    setActive(project);
-    setTitle(project.title || "");
-    setScript(typeof project.project_data?.script === "string" ? project.project_data.script : "");
-    setCaption(typeof project.project_data?.caption === "string" ? project.project_data.caption : "");
-    setFormat(project.project_type);
-    versionRef.current = project.version;
+    setActive(null);
     setProjectMedia([]);
-    setNotice("Draft dibuka.");
+    setNotice("Memuat project…");
     setError("");
     try {
-      const response = await fetch(`/api/creator/projects/${project.id}/media`, { credentials: "same-origin", cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Media project gagal dimuat.");
-      setProjectMedia(data.media || []);
+      const [projectResponse, mediaResponse] = await Promise.all([
+        fetch(`/api/creator/projects/${project.id}`, { credentials: "same-origin", cache: "no-store" }),
+        fetch(`/api/creator/projects/${project.id}/media`, { credentials: "same-origin", cache: "no-store" }),
+      ]);
+      const [projectData, mediaData] = await Promise.all([projectResponse.json(), mediaResponse.json()]);
+      if (!projectResponse.ok) throw new Error(projectData.error || "Draft gagal dimuat.");
+      if (!mediaResponse.ok) throw new Error(mediaData.error || "Media project gagal dimuat.");
+      const fullProject = projectData.project as Project;
+      setActive(fullProject);
+      setTitle(fullProject.title || "");
+      setScript(typeof fullProject.project_data?.script === "string" ? fullProject.project_data.script : "");
+      setCaption(typeof fullProject.project_data?.caption === "string" ? fullProject.project_data.caption : "");
+      setFormat(fullProject.project_type);
+      versionRef.current = fullProject.version;
+      setProjectMedia(mediaData.media || []);
       await loadAudioLibrary();
+      setNotice("Draft dibuka.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Media project gagal dimuat.");
+      setError(e instanceof Error ? e.message : "Project gagal dimuat.");
+      setNotice("Project belum dapat dibuka.");
     }
   }
 
