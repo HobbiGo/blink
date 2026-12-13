@@ -1,0 +1,10 @@
+{
+  "name": "blin9-media-processor",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.900.0",
+    "pg": "^8.16.3"
+  }
+}
