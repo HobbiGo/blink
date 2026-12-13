@@ -21,7 +21,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ pr
 
   try {
     const owned = await db.query(
-      `SELECT ma.id
+      `SELECT ma.id, ma.has_audio
        FROM creator_projects cp
        JOIN creator_project_media cpm ON cpm.project_id=cp.id
        JOIN media_assets ma ON ma.id=cpm.media_id
@@ -32,6 +32,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ pr
       [projectId, userId, mediaId],
     );
     if (!owned.rows[0]) return NextResponse.json({ error: "Video tidak ditemukan pada project ini." }, { status: 404 });
+    if (owned.rows[0].has_audio === false) return NextResponse.json({ error: "Auto Cut memerlukan video yang memiliki track audio." }, { status: 422 });
 
     const ready = await db.query(
       "SELECT id FROM media_asset_variants WHERE media_id=$1 AND variant_key='auto-cut-mp4' AND status='ready' LIMIT 1",
