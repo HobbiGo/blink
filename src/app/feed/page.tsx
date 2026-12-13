@@ -269,7 +269,7 @@ export default function FeedPage() {
     useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);\n  const [hasMore, setHasMore] = useState(false);\n  const [loadingMore, setLoadingMore] = useState(false);\n  const feedCursorRef = useRef<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [switchingAccount, setSwitchingAccount] =
     useState(false);
@@ -289,9 +289,11 @@ export default function FeedPage() {
   const authorName =
     profile?.full_name || "BLIN9 Member";
 
-  const loadFeed = useCallback(async (query?: string) => {
+  const loadFeed = useCallback(async (query?: string, append = false) => {
     const term = (query ?? searchQuery).trim();
-    const response = await fetch("/api/feed?q=" + encodeURIComponent(term), {
+    const params = new URLSearchParams({ q: term, limit: "20" });
+    if (append && feedCursorRef.current) params.set("cursor", feedCursorRef.current);
+    const response = await fetch("/api/feed?" + params.toString(), {
       method: "GET",
       credentials: "same-origin",
       cache: "no-store",
@@ -305,14 +307,34 @@ export default function FeedPage() {
     }
 
     if (!response.ok || !data.success) {
-      throw new Error(
-        data.error || "Unable to load BLIN9 Feed."
-      );
+      throw new Error(data.error || "Unable to load BLIN9 Feed.");
     }
 
-    setPosts(Array.isArray(data.posts) ? data.posts : []);
-    setSponsoredCampaigns(Array.isArray(data.sponsoredCampaigns) ? data.sponsoredCampaigns : []);
+    const incoming = Array.isArray(data.posts) ? data.posts : [];
+    if (append) {
+      setPosts(current => {
+        const known = new Set(current.map(post => String(post.id)));
+        return [...current, ...incoming.filter(post => !known.has(String(post.id)))];
+      });
+    } else {
+      setPosts(incoming);
+    }
+    feedCursorRef.current = data.nextCursor || null;
+    setHasMore(Boolean(data.hasMore));
+    if (!append) setSponsoredCampaigns(Array.isArray(data.sponsoredCampaigns) ? data.sponsoredCampaigns : []);
   }, [router, searchQuery]);
+
+  const loadMoreFeed = useCallback(async () => {
+    if (!hasMore || loadingMore || !feedCursorRef.current) return;
+    setLoadingMore(true);
+    try {
+      await loadFeed(undefined, true);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to load more posts.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [hasMore, loadingMore, loadFeed]);
 
   const loadLiveRooms = useCallback(async () => {
     try {
@@ -1473,6 +1495,13 @@ export default function FeedPage() {
             </div>
           )}
 
+          {hasMore && (
+            <div className="flex justify-center py-3">
+              <button type="button" onClick={() => void loadMoreFeed()} disabled={loadingMore} className="rounded-xl border border-white/10 bg-white/[.04] px-6 py-3 text-xs font-bold text-slate-200 disabled:opacity-50">
+                {loadingMore ? "Memuat konten…" : "Muat konten berikutnya"}
+              </button>
+            </div>
+          )}
           <p className="py-8 text-center text-[10px] tracking-wide text-slate-600">
             BLIN9 · CONNECT BEYOND BOUNDARIES
           </p>
