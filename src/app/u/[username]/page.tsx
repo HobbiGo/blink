@@ -115,6 +115,16 @@ export default async function PublicProfilePage({ params }: PageProps) {
     return <StatusPage title="Unable to load profile" message="Something went wrong while loading this profile. Please try again later." />;
   }
 
+  const socialStatsResult = await db.query(
+    `SELECT
+       (SELECT COUNT(*)::int FROM feed_follows WHERE target_type='personal' AND target_user_id=$1) AS followers,
+       (SELECT COUNT(*)::int FROM feed_follows WHERE target_type='personal' AND follower_user_id=$1) AS following,
+       (SELECT COUNT(*)::int FROM feed_posts WHERE author_id=$1 AND publisher_type='personal' AND status='published' AND moderation_status='approved' AND visibility='public') AS posts,
+       (SELECT COUNT(*)::int FROM feed_likes l JOIN feed_posts p ON p.id=l.post_id WHERE p.author_id=$1 AND p.publisher_type='personal' AND p.status='published' AND p.visibility='public') AS likes`,
+    [profile.user_id],
+  ).catch(() => ({ rows: [{ followers: 0, following: 0, posts: 0, likes: 0 }] }));
+  const socialStats = socialStatsResult.rows[0] || { followers: 0, following: 0, posts: 0, likes: 0 };
+
   const displayName = profile.full_name?.trim() || profile.username;
   const location = [profile.city, profile.country].filter(Boolean).join(", ");
   let websiteUrl: string | null = null;
@@ -158,6 +168,11 @@ export default async function PublicProfilePage({ params }: PageProps) {
               <span className="w-fit rounded-full border border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-xs font-semibold text-emerald-300">{visibilityLabel}</span>
             </div>
 
+            <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {([["Posts", socialStats.posts], ["Followers", socialStats.followers], ["Following", socialStats.following], ["Likes received", socialStats.likes]] as const).map(([label, value]) => (
+                <div key={label} className="rounded-xl border border-white/10 bg-[#112238] px-3 py-3"><p className="text-lg font-bold text-white">{Number(value).toLocaleString()}</p><p className="mt-1 text-[10px] text-slate-400">{label}</p></div>
+              ))}
+            </div>
             {profile.headline && <p className="mb-5 max-w-2xl text-lg leading-relaxed text-slate-200">{profile.headline}</p>}
             {profile.bio && (
               <div className="mb-8">
