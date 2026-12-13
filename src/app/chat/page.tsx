@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 
 type Conversation = {
@@ -10,6 +11,7 @@ type Conversation = {
   circle_id?: string | null;
   hub_id?: string | null;
   title: string;
+  preview_avatar_url?: string | null;
   last_message: string;
   last_message_at: string | null;
   unread_count: number;
@@ -23,6 +25,7 @@ type ChatMember = {
   user_id: number;
   role: string;
   display_name: string;
+  avatar_url?: string | null;
   username: string | null;
   last_read_at: string | null;
 };
@@ -37,6 +40,7 @@ type ChatMessage = {
   id: string;
   sender_id: number;
   sender_name: string;
+  sender_avatar_url?: string | null;
   content: string;
   created_at: string;
   edited_at: string | null;
@@ -375,9 +379,17 @@ export default function ChatPage() {
                     onClick={() => setSelectedId(conversation.id)}
                     className={`w-full rounded-xl border p-3 text-left transition ${selectedId === conversation.id ? "border-blue-400/40 bg-blue-500/10" : "border-white/5 bg-white/[0.025] hover:border-white/15"}`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <strong className="truncate text-sm text-white">{conversation.title}</strong>
-                      <span className="text-[10px] text-slate-500">{conversation.conversation_type}</span>
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-blue-400/25 bg-blue-500/10 text-xs font-bold text-blue-200">
+                        {conversation.preview_avatar_url ? <Image src={conversation.preview_avatar_url} alt="" width={40} height={40} unoptimized className="h-full w-full object-cover" /> : conversation.title.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <strong className="truncate text-sm text-white">{conversation.title}</strong>
+                          <span className="text-[10px] text-slate-500">{conversation.conversation_type}</span>
+                        </div>
+    
+                      </div>
                     </div>
                     <p className="mt-1 truncate text-xs text-slate-400">{conversation.last_message || "No messages yet"}</p>
                     <div className="mt-2 flex items-center justify-between">
@@ -415,8 +427,11 @@ export default function ChatPage() {
               <div className="flex-1 space-y-3 overflow-y-auto py-5">
                 {messages.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No messages yet. Say hello.</p> : messages.map((message) => (
                   <article key={message.id} className={`max-w-[90%] rounded-2xl p-3 sm:max-w-[78%] ${message.sender_id === viewerId ? "ml-auto bg-blue-600/20 text-blue-50" : "mr-auto bg-[#112238] text-slate-200"}`}>
-                    <div className="mb-1 flex items-center justify-between gap-4">
-                      <strong className="text-xs">{message.sender_id === viewerId ? "You" : message.sender_name}</strong>
+                    <div className="mb-2 flex items-center gap-2">
+                      <div className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full border border-blue-400/20 bg-blue-500/10 text-[9px] font-bold text-blue-200">
+                        {message.sender_avatar_url ? <Image src={message.sender_avatar_url} alt="" width={28} height={28} unoptimized className="h-full w-full object-cover" /> : (message.sender_name || "BL").slice(0, 2).toUpperCase()}
+                      </div>
+                      <strong className="min-w-0 flex-1 truncate text-xs">{message.sender_id === viewerId ? "You" : message.sender_name}</strong>
                       <time className="text-[10px] text-slate-500">{timeLabel(message.created_at)}</time>
                     </div>
                     {editingMessageId === message.id ? (
