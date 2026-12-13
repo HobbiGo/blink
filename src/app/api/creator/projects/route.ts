@@ -29,7 +29,7 @@ export async function GET() {
 
   try {
     const result = await db.query(
-      `SELECT id, title, project_type, status, project_data, cover_media_id, version,
+      `SELECT id, title, project_type, status, cover_media_id, version,
               autosaved_at, created_at, updated_at
        FROM creator_projects
        WHERE owner_id = $1 AND status <> 'archived'
