@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -11,6 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 type AccountType = "personal" | "company";
+type FeedTab = "for-you" | "following" | "clips" | "live";
 
 type Company = {
   id: string;
@@ -65,22 +65,27 @@ type ProfileResponse = {
   error?: string;
 };
 
+// Modul ekosistem TANPA Market, Circle, dan Hub
+const ECOSYSTEM_MODULES = [
+  { name: "Connect", href: "/modules/connect", icon: "⌘" },
+  { name: "Chat", href: "/modules/chat", icon: "◌" },
+  { name: "Meet", href: "/modules/meet", icon: "◉" },
+  { name: "Ads", href: "/modules/ads", icon: "✧" },
+  { name: "Logistics", href: "/modules/logistics", icon: "⇢" },
+  { name: "Finance", href: "/modules/finance", icon: "▤" },
+];
+
 const inputClass =
   "w-full rounded-xl border border-white/10 bg-[#091525] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500";
 
 function formatDate(value: string | null) {
   if (!value) return "Recently";
-
   const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Recently";
 
-  if (Number.isNaN(date.getTime())) {
-    return "Recently";
-  }
-
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "short",
-    year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
   }).format(date);
@@ -105,21 +110,20 @@ export default function FeedPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
 
-  const [accountType, setAccountType] =
-    useState<AccountType>("personal");
+  const [activeTab, setActiveTab] = useState<FeedTab>("for-you");
+  const [expandedPostIds, setExpandedPostIds] = useState<Record<string, boolean>>({});
+  const [isComposerOpen, setIsComposerOpen] = useState(false);
 
-  const [activeCompanyId, setActiveCompanyId] =
-    useState("");
+  const [accountType, setAccountType] = useState<AccountType>("personal");
+  const [activeCompanyId, setActiveCompanyId] = useState("");
 
   const [content, setContent] = useState("");
   const [includePublic, setIncludePublic] = useState(true);
-  const [guidelinesAccepted, setGuidelinesAccepted] =
-    useState(false);
+  const [guidelinesAccepted, setGuidelinesAccepted] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [publishing, setPublishing] = useState(false);
-  const [switchingAccount, setSwitchingAccount] =
-    useState(false);
+  const [switchingAccount, setSwitchingAccount] = useState(false);
 
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -133,31 +137,32 @@ export default function FeedPage() {
       ? activeCompany?.company_name || "Company Account"
       : profile?.full_name || "Personal Account";
 
-  const authorName =
-    profile?.full_name || "BLINK Member";
+  const authorName = profile?.full_name || "BLINK Member";
 
-  const loadFeed = useCallback(async () => {
-    const response = await fetch("/api/feed", {
-      method: "GET",
-      credentials: "same-origin",
-      cache: "no-store",
-    });
+  const loadFeed = useCallback(
+    async (tab: FeedTab = activeTab) => {
+      const query = tab !== "for-you" ? `?tab=${encodeURIComponent(tab)}` : "";
+      const response = await fetch(`/api/feed${query}`, {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
 
-    const data: FeedResponse = await response.json();
+      const data: FeedResponse = await response.json();
 
-    if (response.status === 401) {
-      router.replace("/login");
-      return;
-    }
+      if (response.status === 401) {
+        router.replace("/login");
+        return;
+      }
 
-    if (!response.ok || !data.success) {
-      throw new Error(
-        data.error || "Unable to load BLINK Feed."
-      );
-    }
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || "Unable to load BLINK Feed.");
+      }
 
-    setPosts(Array.isArray(data.posts) ? data.posts : []);
-  }, [router]);
+      setPosts(Array.isArray(data.posts) ? data.posts : []);
+    },
+    [activeTab, router]
+  );
 
   useEffect(() => {
     let active = true;
@@ -167,17 +172,16 @@ export default function FeedPage() {
         setLoading(true);
         setError("");
 
-        const [companiesResponse, profileResponse] =
-          await Promise.all([
-            fetch("/api/companies", {
-              credentials: "same-origin",
-              cache: "no-store",
-            }),
-            fetch("/api/profile", {
-              credentials: "same-origin",
-              cache: "no-store",
-            }),
-          ]);
+        const [companiesResponse, profileResponse] = await Promise.all([
+          fetch("/api/companies", {
+            credentials: "same-origin",
+            cache: "no-store",
+          }),
+          fetch("/api/profile", {
+            credentials: "same-origin",
+            cache: "no-store",
+          }),
+        ]);
 
         if (
           companiesResponse.status === 401 ||
@@ -187,31 +191,22 @@ export default function FeedPage() {
           return;
         }
 
-        const companiesData: CompaniesResponse =
-          await companiesResponse.json();
-
-        const profileData: ProfileResponse =
-          await profileResponse.json();
+        const companiesData: CompaniesResponse = await companiesResponse.json();
+        const profileData: ProfileResponse = await profileResponse.json();
 
         if (!companiesResponse.ok) {
           throw new Error(
-            companiesData.error ||
-              "Unable to load company accounts."
+            companiesData.error || "Unable to load company accounts."
           );
         }
 
         if (!profileResponse.ok) {
-          throw new Error(
-            profileData.error ||
-              "Unable to load your profile."
-          );
+          throw new Error(profileData.error || "Unable to load your profile.");
         }
 
         if (!active) return;
 
-        const companyList = Array.isArray(
-          companiesData.companies
-        )
+        const companyList = Array.isArray(companiesData.companies)
           ? companiesData.companies
           : [];
 
@@ -240,28 +235,19 @@ export default function FeedPage() {
           return;
         }
 
-        const feedData: FeedResponse =
-          await feedResponse.json();
+        const feedData: FeedResponse = await feedResponse.json();
 
         if (!feedResponse.ok || !feedData.success) {
-          throw new Error(
-            feedData.error || "Unable to load Feed."
-          );
+          throw new Error(feedData.error || "Unable to load Feed.");
         }
 
         if (active) {
-          setPosts(
-            Array.isArray(feedData.posts)
-              ? feedData.posts
-              : []
-          );
+          setPosts(Array.isArray(feedData.posts) ? feedData.posts : []);
         }
       } catch (err) {
         if (active) {
           setError(
-            err instanceof Error
-              ? err.message
-              : "Something went wrong."
+            err instanceof Error ? err.message : "Something went wrong."
           );
         }
       } finally {
@@ -275,6 +261,27 @@ export default function FeedPage() {
       active = false;
     };
   }, [router]);
+
+  async function handleTabChange(nextTab: FeedTab) {
+    if (nextTab === "live") {
+      router.push("/live");
+      return;
+    }
+    if (nextTab === "clips") {
+      router.push("/clips");
+      return;
+    }
+
+    setActiveTab(nextTab);
+    try {
+      setError("");
+      await loadFeed(nextTab);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to switch feed tab."
+      );
+    }
+  }
 
   async function switchAccount(value: string) {
     let nextType: AccountType;
@@ -291,9 +298,7 @@ export default function FeedPage() {
 
     if (
       nextType === "company" &&
-      !companies.some(
-        (company) => company.id === nextCompanyId
-      )
+      !companies.some((company) => company.id === nextCompanyId)
     ) {
       setError("Company account not found.");
       return;
@@ -307,77 +312,57 @@ export default function FeedPage() {
       const response = await fetch("/api/account/switch", {
         method: "POST",
         credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: nextType,
-          ...(nextCompanyId
-            ? { companyId: nextCompanyId }
-            : {}),
+          ...(nextCompanyId ? { companyId: nextCompanyId } : {}),
         }),
       });
 
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(
-          data.error || "Unable to switch account."
-        );
+        throw new Error(data.error || "Unable to switch account.");
       }
 
       setAccountType(nextType);
       setActiveCompanyId(nextCompanyId || "");
-      setMessage("Account switched successfully.");
-
+      setMessage("Account switched.");
       setContent("");
       setGuidelinesAccepted(false);
 
       await loadFeed();
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to switch account."
+        err instanceof Error ? err.message : "Unable to switch account."
       );
     } finally {
       setSwitchingAccount(false);
     }
   }
 
-  async function publishPost(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function publishPost(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const cleanContent = content.trim();
-
     if (!cleanContent) {
       setError("Please write something before publishing.");
       return;
     }
 
     if (!guidelinesAccepted) {
-      setError(
-        "Please read and accept the Community Guidelines."
-      );
+      setError("Please read and accept the Community Guidelines.");
       return;
     }
 
-    if (
-      accountType === "company" &&
-      !activeCompanyId
-    ) {
+    if (accountType === "company" && !activeCompanyId) {
       setError("Please select an active company.");
       return;
     }
 
     const destinations =
       accountType === "company"
-        ? [
-            "company",
-            ...(includePublic ? ["public"] : []),
-          ]
+        ? ["company", ...(includePublic ? ["public"] : [])]
         : ["public"];
 
     try {
@@ -388,9 +373,7 @@ export default function FeedPage() {
       const response = await fetch("/api/feed", {
         method: "POST",
         credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           content: cleanContent,
           publisherType: accountType,
@@ -401,21 +384,18 @@ export default function FeedPage() {
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(
-          data.error || "Unable to publish your post."
-        );
+        throw new Error(data.error || "Unable to publish your post.");
       }
 
       setContent("");
       setGuidelinesAccepted(false);
-      setMessage("Your post has been published.");
+      setIsComposerOpen(false);
+      setMessage("Post published.");
 
       await loadFeed();
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to publish your post."
+        err instanceof Error ? err.message : "Unable to publish your post."
       );
     } finally {
       setPublishing(false);
@@ -423,9 +403,7 @@ export default function FeedPage() {
   }
 
   async function sharePost(post: FeedPost) {
-    const url =
-      `${window.location.origin}/feed#post-${post.id}`;
-
+    const url = `${window.location.origin}/feed#post-${post.id}`;
     try {
       await navigator.clipboard.writeText(url);
       setMessage("Post link copied.");
@@ -434,13 +412,18 @@ export default function FeedPage() {
     }
   }
 
+  function toggleExpand(postId: string | number) {
+    const key = String(postId);
+    setExpandedPostIds((prev) => ({ ...prev, [key]: !prev[key] }));
+  }
+
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#070b14] text-white">
+      <main className="flex min-h-screen items-center justify-center bg-[#040812] text-white">
         <div className="text-center">
-          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
-          <p className="text-sm text-slate-400">
-            Loading BLINK Feed...
+          <div className="mx-auto mb-3 h-9 w-9 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
+          <p className="text-xs tracking-wide text-slate-400">
+            Loading BLINK...
           </p>
         </div>
       </main>
@@ -448,353 +431,389 @@ export default function FeedPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#070b14] text-[#f5f8ff]">
-      {/* HEADER */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070b14]/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 md:px-7">
-          <Link
-            href="/"
-            className="flex shrink-0 items-center gap-2 text-xl font-black tracking-tight"
-          >
-            <span className="grid h-9 w-9 place-items-center rounded-xl border border-blue-400/40 bg-blue-500/10 text-xl text-blue-300">
-              ◇
-            </span>
-            BLINK<span className="text-blue-400">.</span>
-          </Link>
+    <main className="min-h-screen bg-[#040812] text-[#f5f8ff]">
+      {/* =========================================================
+          1. MOBILE TIKTOK-STYLE VERTICAL FEED (< lg)
+      ========================================================= */}
+      <div className="relative h-[100dvh] w-full overflow-hidden bg-[#040812] lg:hidden">
+        {/* TOP FLOATING HEADER (Logo + Tabs + Quick Icons) */}
+        <header className="pointer-events-none fixed inset-x-0 top-0 z-30 bg-gradient-to-b from-[#040812]/90 via-[#040812]/55 to-transparent px-4 pb-4 pt-[max(12px,env(safe-area-inset-top))]">
+          <div className="pointer-events-auto flex items-center justify-between gap-2">
+            <Link
+              href="/"
+              className="text-base font-black tracking-tight text-white"
+            >
+              BLINK<span className="text-blue-400">.</span>
+            </Link>
 
-          <div className="hidden flex-1 justify-center md:flex">
-            <div className="relative w-full max-w-md">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">
-                ⌕
-              </span>
-              <input
-                disabled
-                placeholder="Search BLINK (coming soon)"
-                className="w-full rounded-full border border-white/10 bg-white/[0.035] py-2.5 pl-10 pr-4 text-sm text-slate-400 outline-none"
-              />
+            {/* TikTok-style Top Center Tabs */}
+            <div className="flex items-center gap-3 text-xs font-bold">
+              {(
+                [
+                  { id: "following", label: "Following" },
+                  { id: "for-you", label: "For You" },
+                  { id: "clips", label: "Clips" },
+                  { id: "live", label: "Live" },
+                ] as { id: FeedTab; label: string }[]
+              ).map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => handleTabChange(tab.id)}
+                    className={`relative py-1 transition ${
+                      isActive
+                        ? "text-white"
+                        : "text-white/55 hover:text-white/85"
+                    }`}
+                  >
+                    {tab.label}
+                    {isActive && (
+                      <span className="absolute inset-x-1 -bottom-0.5 h-0.5 rounded-full bg-blue-400" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="Refresh feed"
+                onClick={async () => {
+                  try {
+                    setError("");
+                    await loadFeed();
+                    setMessage("Feed refreshed.");
+                  } catch (err) {
+                    setError(
+                      err instanceof Error
+                        ? err.message
+                        : "Unable to refresh Feed."
+                    );
+                  }
+                }}
+                className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-xs text-white backdrop-blur"
+              >
+                ↻
+              </button>
+              <Link
+                href="/account"
+                aria-label="My account"
+                className="grid h-8 w-8 place-items-center rounded-full border border-blue-400/40 bg-blue-500/20 text-xs font-bold text-blue-200"
+              >
+                {getInitials(authorName)}
+              </Link>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* Toast Alert / Status */}
+          {(error || message) && (
+            <div className="pointer-events-auto mt-2 flex items-center justify-between rounded-xl border border-white/15 bg-[#0b1528]/95 px-3 py-2 text-xs backdrop-blur">
+              <span className={error ? "text-red-300" : "text-emerald-300"}>
+                {error || message}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setError("");
+                  setMessage("");
+                }}
+                className="ml-2 font-bold text-white/70"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+        </header>
+
+        {/* FULL-SCREEN VERTICAL SNAP FEED */}
+        {posts.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+            <div className="grid h-14 w-14 place-items-center rounded-2xl border border-blue-400/30 bg-blue-500/10 text-2xl text-blue-300">
+              ◈
+            </div>
+            <h2 className="mt-4 text-lg font-bold">Your Feed starts here</h2>
+            <p className="mt-1.5 max-w-xs text-xs leading-5 text-slate-400">
+              Belum ada postingan. Tekan tombol + di bawah untuk membuat post
+              pertama Anda.
+            </p>
+            <button
+              type="button"
+              onClick={() => setIsComposerOpen(true)}
+              className="mt-5 rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white"
+            >
+              + Create Post
+            </button>
+          </div>
+        ) : (
+          <div className="h-full w-full snap-y snap-mandatory overflow-y-scroll">
+            {posts.map((post) => {
+              const postPublisher =
+                post.publisher_type === "company"
+                  ? post.publisher_company_name || "Company Account"
+                  : post.author_name || "BLINK Member";
+              const initials = getInitials(postPublisher);
+              const isExpanded = Boolean(expandedPostIds[String(post.id)]);
+              const isLongText = post.content.length > 140;
+
+              return (
+                <article
+                  id={`post-${post.id}`}
+                  key={post.id}
+                  className="relative flex h-[100dvh] w-full snap-start flex-col justify-between bg-gradient-to-b from-[#071124] via-[#091730] to-[#030711] px-4 pb-24 pt-20"
+                >
+                  {/* CENTER STAGE: Kartu Visual/Teks Fokus Utama */}
+                  <div className="my-auto flex max-h-[60dvh] flex-col justify-center overflow-y-auto rounded-3xl border border-white/10 bg-[#0b162c]/85 p-5 shadow-2xl backdrop-blur-sm">
+                    {post.title && (
+                      <h3 className="mb-2.5 text-lg font-extrabold leading-snug text-white">
+                        {post.title}
+                      </h3>
+                    )}
+
+                    <p
+                      className={`whitespace-pre-wrap break-words text-[15px] leading-relaxed text-slate-100 ${
+                        !isExpanded && isLongText ? "line-clamp-6" : ""
+                      }`}
+                    >
+                      {post.content}
+                    </p>
+
+                    {isLongText && (
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(post.id)}
+                        className="mt-2 self-start text-xs font-bold text-blue-400"
+                      >
+                        {isExpanded ? "Ringkas" : "...selengkapnya"}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* BOTTOM OVERLAY: Info Kreator (Kiri) & Tombol Aksi (Kanan) */}
+                  <div className="mt-3 flex items-end justify-between gap-3">
+                    {/* Left: Creator Meta */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-white truncate text-sm">
+                          @{postPublisher}
+                        </span>
+                        {post.publisher_type === "company" && (
+                          <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[9px] font-bold text-cyan-300">
+                            COMPANY
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="mt-0.5 text-[11px] text-slate-400">
+                        {formatDate(post.published_at || post.created_at)}
+                      </p>
+
+                      {Array.isArray(post.destinations) &&
+                        post.destinations.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {post.destinations.map((dest, idx) => (
+                              <span
+                                key={`${dest.type}-${idx}`}
+                                className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] text-slate-300"
+                              >
+                                {dest.type === "public"
+                                  ? "Public"
+                                  : dest.company_name || "Company"}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                    </div>
+
+                    {/* Right: TikTok-style Vertical Action Rail */}
+                    <div className="flex shrink-0 flex-col items-center gap-4">
+                      <div className="relative">
+                        <div className="grid h-11 w-11 place-items-center rounded-full border-2 border-blue-400 bg-[#0d1c36] text-xs font-extrabold text-white">
+                          {initials}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => sharePost(post)}
+                        className="flex flex-col items-center gap-1 text-white/90 active:scale-95"
+                      >
+                        <span className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-base backdrop-blur">
+                          ↗
+                        </span>
+                        <span className="text-[10px] font-semibold">Share</span>
+                      </button>
+
+                      <Link
+                        href="/creator-studio"
+                        className="flex flex-col items-center gap-1 text-white/90"
+                      >
+                        <span className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-base backdrop-blur">
+                          🎬
+                        </span>
+                        <span className="text-[10px] font-semibold">Studio</span>
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {/* MOBILE BOTTOM BAR (5 Menu Utama Sesuai Blueprint) */}
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#040812]/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl">
+          <div className="mx-auto grid max-w-md grid-cols-5 items-center">
+            <button
+              type="button"
+              onClick={() => handleTabChange("for-you")}
+              className="flex flex-col items-center gap-1 py-1 text-[10px] font-bold text-blue-400"
+            >
+              <span className="text-base">◈</span>
+              Feed
+            </button>
+
             <Link
               href="/dashboard"
-              className="rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-blue-400/40 hover:text-white sm:text-sm"
+              className="flex flex-col items-center gap-1 py-1 text-[10px] text-slate-400"
             >
-              Dashboard
+              <span className="text-base">⌕</span>
+              Discover
+            </Link>
+
+            <button
+              type="button"
+              aria-label="Create post"
+              onClick={() => setIsComposerOpen(true)}
+              className="mx-auto flex h-10 w-12 items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-xl font-black text-white shadow-lg shadow-blue-600/30 active:scale-95"
+            >
+              +
+            </button>
+
+            <Link
+              href="/clips"
+              className="flex flex-col items-center gap-1 py-1 text-[10px] text-slate-400"
+            >
+              <span className="text-base">▶</span>
+              Clips
             </Link>
 
             <Link
               href="/account"
-              className="grid h-9 w-9 place-items-center rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200"
-              aria-label="My account"
+              className="flex flex-col items-center gap-1 py-1 text-[10px] text-slate-400"
             >
-              {getInitials(authorName)}
+              <span className="text-base">◎</span>
+              Profile
             </Link>
           </div>
-        </div>
-      </header>
+        </nav>
 
-      <nav aria-label="BLINK ecosystem modules" className="border-b border-white/10 bg-[#0a1220] px-4 py-3 lg:hidden">
-        <div className="mx-auto flex max-w-[1500px] gap-2 overflow-x-auto pb-1">
-          {[
-            { name: "Feed", href: "/feed" },
-            { name: "Market", href: "/modules/market" },
-            { name: "Connect", href: "/modules/connect" },
-            { name: "Circle", href: "/modules/circle" },
-            { name: "Hub", href: "/modules/hub" },
-            { name: "Chat", href: "/modules/chat" },
-            { name: "Meet", href: "/modules/meet" },
-            { name: "Ads", href: "/modules/ads" },
-            { name: "Logistics", href: "/modules/logistics" },
-            { name: "Finance", href: "/modules/finance" },
-          ].map((item) => (
-            <Link key={item.href} href={item.href} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-semibold ${item.href === "/feed" ? "border-blue-400/30 bg-blue-500/10 text-blue-200" : "border-white/10 text-slate-400"}`}>
-              {item.name}
-            </Link>
-          ))}
-        </div>
-      </nav>
-
-      <div className="mx-auto grid max-w-[1500px] gap-6 px-4 py-6 md:px-7 lg:grid-cols-[230px_minmax(0,1fr)_260px]">
-        {/* LEFT SIDEBAR */}
-        <aside className="hidden lg:block">
-          <div className="sticky top-24 space-y-5">
-            <section className="rounded-2xl border border-white/10 bg-[#0c1422] p-4">
-              <p className="mb-4 text-[10px] font-extrabold tracking-[0.22em] text-slate-500">
-                MAIN MENU
-              </p>
-
-              <nav className="space-y-2">
-                <Link
-                  href="/feed"
-                  className="flex items-center gap-3 rounded-xl border border-blue-400/20 bg-blue-500/10 px-3 py-3 text-sm font-semibold text-blue-200"
+        {/* MOBILE COMPOSER BOTTOM-SHEET MODAL */}
+        {isComposerOpen && (
+          <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/75 backdrop-blur-sm">
+            <div className="max-h-[90dvh] overflow-y-auto rounded-t-3xl border-t border-white/15 bg-[#0b1322] p-5 pb-[max(20px,env(safe-area-inset-bottom))]">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-extrabold text-white">
+                    Create Post
+                  </h2>
+                  <p className="text-[11px] text-slate-400">
+                    Publishing as {publisherName}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsComposerOpen(false)}
+                  className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-sm text-slate-300"
                 >
-                  <span>◈</span>
-                  BLINK Feed
-                </Link>
-
-                <Link
-                  href="/dashboard"
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
-                >
-                  <span>▦</span>
-                  Dashboard
-                </Link>
-
-                <Link
-                  href="/companies"
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
-                >
-                  <span>◇</span>
-                  Companies
-                </Link>
-
-                <Link
-                  href="/account"
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
-                >
-                  <span>◎</span>
-                  My Profile
-                </Link>
-              </nav>
-
-              <div className="mb-3 mt-6 px-3 text-[10px] font-extrabold tracking-[0.22em] text-slate-500">
-                ECOSYSTEM MODULES
+                  ✕
+                </button>
               </div>
-              <nav className="grid grid-cols-2 gap-2">
-                {[
-                  { name: "Market", href: "/modules/market", icon: "◇" },
-                  { name: "Connect", href: "/modules/connect", icon: "⌘" },
-                  { name: "Circle", href: "/modules/circle", icon: "◎" },
-                  { name: "Hub", href: "/modules/hub", icon: "▦" },
-                  { name: "Chat", href: "/modules/chat", icon: "◌" },
-                  { name: "Meet", href: "/modules/meet", icon: "◉" },
-                  { name: "Ads", href: "/modules/ads", icon: "✧" },
-                  { name: "Logistics", href: "/modules/logistics", icon: "⇢" },
-                  { name: "Finance", href: "/modules/finance", icon: "▤" },
-                ].map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="flex items-center gap-2 rounded-lg border border-white/5 px-2.5 py-2 text-xs font-medium text-slate-400 transition hover:border-blue-400/30 hover:bg-blue-500/10 hover:text-blue-200"
+
+              {/* Shortcut ke Creator Studio untuk Media/Video */}
+              <div className="mb-4 flex items-center justify-between rounded-xl border border-blue-400/20 bg-blue-500/10 px-3.5 py-2.5 text-xs">
+                <span className="text-blue-200">
+                  Ingin upload Foto / Video / Live?
+                </span>
+                <Link
+                  href="/creator-studio"
+                  className="font-bold text-blue-400 underline"
+                >
+                  Buka Studio →
+                </Link>
+              </div>
+
+              <form onSubmit={publishPost} className="space-y-3">
+                <div>
+                  <label
+                    htmlFor="mobile-publisher-account"
+                    className="mb-1.5 block text-xs font-semibold text-slate-400"
                   >
-                    <span>{item.icon}</span>
-                    {item.name}
-                  </Link>
-                ))}
-              </nav>
-            </section>
-
-            <section className="rounded-2xl border border-blue-400/15 bg-gradient-to-br from-blue-500/10 to-transparent p-4">
-              <p className="text-sm font-bold text-blue-200">
-                BLINK Ecosystem
-              </p>
-              <p className="mt-2 text-xs leading-6 text-slate-400">
-                Discover business updates, connect with
-                people, and explore opportunities.
-              </p>
-            </section>
-          </div>
-        </aside>
-
-        {/* MAIN FEED */}
-        <section className="min-w-0">
-          <div className="mb-6">
-            <p className="text-[10px] font-extrabold tracking-[0.25em] text-blue-400">
-              GLOBAL BUSINESS NETWORK
-            </p>
-
-            <h1 className="mt-2 text-3xl font-black tracking-tight md:text-4xl">
-              BLINK <span className="text-blue-400">Feed.</span>
-            </h1>
-
-            <p className="mt-2 text-sm leading-6 text-slate-400">
-              Discover updates, insights, and opportunities
-              from the BLINK ecosystem.
-            </p>
-          </div>
-
-          {/* STATUS MESSAGES */}
-          {error && (
-            <div
-              role="alert"
-              className="mb-4 rounded-xl border border-red-400/20 bg-red-500/10 p-4 text-sm text-red-300"
-            >
-              {error}
-              <button
-                type="button"
-                onClick={() => setError("")}
-                className="ml-3 font-bold text-red-200"
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
-
-          {message && (
-            <div
-              role="status"
-              className="mb-4 rounded-xl border border-green-400/20 bg-green-500/10 p-4 text-sm text-green-300"
-            >
-              {message}
-              <button
-                type="button"
-                onClick={() => setMessage("")}
-                className="ml-3 font-bold text-green-200"
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
-
-          {/* CREATE POST */}
-          <section className="mb-6 rounded-2xl border border-white/10 bg-[#0c1422] p-4 shadow-xl shadow-black/10 sm:p-5">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-blue-400/30 bg-blue-500/15 font-bold text-blue-200">
-                {getInitials(publisherName)}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold">
-                  {publisherName}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Create a post on BLINK
-                </p>
-              </div>
-            </div>
-
-            {/* ACCOUNT SELECTOR */}
-            <div className="mb-4">
-              <label
-                htmlFor="publisher-account"
-                className="mb-2 block text-xs font-semibold text-slate-400"
-              >
-                Publishing as
-              </label>
-
-              <select
-                id="publisher-account"
-                value={
-                  accountType === "personal"
-                    ? "personal"
-                    : `company:${activeCompanyId}`
-                }
-                disabled={switchingAccount || publishing}
-                onChange={(event) =>
-                  switchAccount(event.target.value)
-                }
-                className={inputClass}
-              >
-                <option value="personal">
-                  Personal Account
-                </option>
-
-                {companies.map((company) => (
-                  <option
-                    key={company.id}
-                    value={`company:${company.id}`}
+                    Account
+                  </label>
+                  <select
+                    id="mobile-publisher-account"
+                    value={
+                      accountType === "personal"
+                        ? "personal"
+                        : `company:${activeCompanyId}`
+                    }
+                    disabled={switchingAccount || publishing}
+                    onChange={(e) => switchAccount(e.target.value)}
+                    className={inputClass}
                   >
-                    {company.company_name}
-                  </option>
-                ))}
-              </select>
+                    <option value="personal">Personal Account</option>
+                    {companies.map((company) => (
+                      <option key={company.id} value={`company:${company.id}`}>
+                        {company.company_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <p className="mt-2 text-[11px] text-slate-500">
-                {switchingAccount
-                  ? "Switching account..."
-                  : "Your selected account determines the publishing identity."}
-              </p>
-            </div>
-
-            <form onSubmit={publishPost}>
-              <textarea
-                value={content}
-                onChange={(event) => {
-                  setContent(event.target.value);
-                  setError("");
-                }}
-                maxLength={5000}
-                rows={5}
-                placeholder="Share an update, insight, or business opportunity..."
-                className={`${inputClass} min-h-32 resize-y leading-7`}
-              />
-
-              <div className="mt-2 text-right text-[11px] text-slate-500">
-                {content.length}/5000
-              </div>
-
-              {/* DESTINATIONS */}
-              <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.025] p-4">
-                <p className="mb-3 text-xs font-bold text-slate-300">
-                  Publishing destinations
-                </p>
-
-                {accountType === "personal" ? (
-                  <div className="flex items-center gap-2 text-xs text-blue-200">
-                    <span className="text-blue-400">●</span>
-                    Public Feed
+                <div>
+                  <textarea
+                    value={content}
+                    onChange={(e) => {
+                      setContent(e.target.value);
+                      setError("");
+                    }}
+                    maxLength={5000}
+                    rows={4}
+                    placeholder="Tulis update, insight, atau peluang bisnis..."
+                    className={`${inputClass} resize-none`}
+                  />
+                  <div className="mt-1 text-right text-[10px] text-slate-500">
+                    {content.length}/5000
                   </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-xs text-blue-200">
-                      <span className="text-blue-400">●</span>
-                      Company Space
-                      <span className="ml-auto text-[10px] text-slate-500">
-                        Required
-                      </span>
-                    </div>
+                </div>
 
-                    <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
-                      <input
-                        type="checkbox"
-                        checked={includePublic}
-                        onChange={(event) =>
-                          setIncludePublic(event.target.checked)
-                        }
-                        className="h-4 w-4 accent-blue-500"
-                      />
-                      Also publish to Public Feed
-                    </label>
-                  </div>
+                {accountType === "company" && (
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={includePublic}
+                      onChange={(e) => setIncludePublic(e.target.checked)}
+                      className="h-4 w-4 accent-blue-500"
+                    />
+                    Also publish to Public Feed
+                  </label>
                 )}
-              </div>
 
-              {/* COMMUNITY GUIDELINES */}
-              <div className="mt-4 rounded-xl border border-amber-400/20 bg-amber-500/[0.06] p-4">
-                <p className="text-xs font-bold text-amber-200">
-                  Community Guidelines
-                </p>
-
-                <p className="mt-2 text-xs leading-6 text-slate-400">
-                  Do not publish violence, illegal criminal
-                  activity, scams, hate or SARA content,
-                  harassment, or other harmful or prohibited
-                  content. Respect other members and share
-                  responsibly.
-                </p>
-
-                <label className="mt-3 flex cursor-pointer items-start gap-3 text-xs leading-5 text-slate-300">
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-amber-400/20 bg-amber-500/[0.06] p-3 text-[11px] leading-4 text-slate-300">
                   <input
                     type="checkbox"
                     checked={guidelinesAccepted}
-                    onChange={(event) =>
-                      setGuidelinesAccepted(event.target.checked)
-                    }
-                    className="mt-1 h-4 w-4 shrink-0 accent-blue-500"
+                    onChange={(e) => setGuidelinesAccepted(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-blue-500"
                   />
-
                   <span>
-                    I have read and agree to follow the
-                    BLINK Community Guidelines.
+                    Saya menyetujui BLINK Community Guidelines (bebas scam,
+                    SARA, kekerasan, & konten ilegal).
                   </span>
                 </label>
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[11px] text-slate-500">
-                  Text post · Published immediately
-                </p>
 
                 <button
                   type="submit"
@@ -804,160 +823,329 @@ export default function FeedPage() {
                     !content.trim() ||
                     !guidelinesAccepted
                   }
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-blue-300/30 bg-gradient-to-r from-blue-600 to-blue-500 px-6 text-sm font-bold text-white shadow-lg shadow-blue-900/20 transition hover:-translate-y-0.5 hover:from-blue-500 hover:to-blue-400 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white transition hover:bg-blue-500 disabled:opacity-40"
                 >
-                  {publishing
-                    ? "Publishing..."
-                    : "Publish Post"}
-                  <span>↗</span>
+                  {publishing ? "Publishing..." : "Publish Now ↗"}
                 </button>
-              </div>
-            </form>
-          </section>
-
-          {/* FEED HEADER */}
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold">
-                Latest Posts
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Published updates from your network
-              </p>
+              </form>
             </div>
-
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  setError("");
-                  await loadFeed();
-                  setMessage("Feed refreshed.");
-                } catch (err) {
-                  setError(
-                    err instanceof Error
-                      ? err.message
-                      : "Unable to refresh Feed."
-                  );
-                }
-              }}
-              className="rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-blue-400/40 hover:text-white"
-            >
-              ↻ Refresh
-            </button>
           </div>
+        )}
+      </div>
 
-          {/* POST LIST */}
-          {posts.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/15 bg-[#0c1422]/70 px-5 py-14 text-center">
-              <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-blue-400/20 bg-blue-500/10 text-2xl text-blue-300">
-                ◈
+      {/* =========================================================
+          2. DESKTOP LAYOUT (>= lg) - DIPERTAHANKAN & TANPA MARKET/CIRCLE/HUB
+      ========================================================= */}
+      <div className="hidden lg:block">
+        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070b14]/95 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-7 py-3">
+            <Link
+              href="/"
+              className="flex shrink-0 items-center gap-2 text-xl font-black tracking-tight"
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-xl border border-blue-400/40 bg-blue-500/10 text-xl text-blue-300">
+                ◇
+              </span>
+              BLINK<span className="text-blue-400">.</span>
+            </Link>
+
+            <div className="flex items-center gap-2">
+              <Link
+                href="/creator-studio"
+                className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-3.5 py-2 text-xs font-semibold text-blue-200 transition hover:bg-blue-500/20"
+              >
+                + Creator Studio
+              </Link>
+              <Link
+                href="/live"
+                className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20"
+              >
+                ● Go Live
+              </Link>
+              <Link
+                href="/dashboard"
+                className="rounded-xl border border-white/10 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:border-blue-400/40 hover:text-white"
+              >
+                Dashboard
+              </Link>
+              <Link
+                href="/account"
+                className="grid h-9 w-9 place-items-center rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200"
+                aria-label="My account"
+              >
+                {getInitials(authorName)}
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        <div className="mx-auto grid max-w-[1500px] gap-6 px-7 py-6 lg:grid-cols-[230px_minmax(0,1fr)_260px]">
+          {/* LEFT SIDEBAR */}
+          <aside>
+            <div className="sticky top-24 space-y-5">
+              <section className="rounded-2xl border border-white/10 bg-[#0c1422] p-4">
+                <p className="mb-4 text-[10px] font-extrabold tracking-[0.22em] text-slate-500">
+                  MAIN MENU
+                </p>
+
+                <nav className="space-y-2">
+                  <Link
+                    href="/feed"
+                    className="flex items-center gap-3 rounded-xl border border-blue-400/20 bg-blue-500/10 px-3 py-3 text-sm font-semibold text-blue-200"
+                  >
+                    <span>◈</span>
+                    BLINK Feed
+                  </Link>
+                  <Link
+                    href="/clips"
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
+                  >
+                    <span>▶</span>
+                    Clips
+                  </Link>
+                  <Link
+                    href="/live"
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
+                  >
+                    <span>●</span>
+                    Live Studio
+                  </Link>
+                  <Link
+                    href="/dashboard"
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
+                  >
+                    <span>▦</span>
+                    Dashboard
+                  </Link>
+                  <Link
+                    href="/companies"
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
+                  >
+                    <span>◇</span>
+                    Companies
+                  </Link>
+                  <Link
+                    href="/account"
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
+                  >
+                    <span>◎</span>
+                    My Profile
+                  </Link>
+                </nav>
+
+                <div className="mb-3 mt-6 px-3 text-[10px] font-extrabold tracking-[0.22em] text-slate-500">
+                  ECOSYSTEM MODULES
+                </div>
+                <nav className="grid grid-cols-2 gap-2">
+                  {ECOSYSTEM_MODULES.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="flex items-center gap-2 rounded-lg border border-white/5 px-2.5 py-2 text-xs font-medium text-slate-400 transition hover:border-blue-400/30 hover:bg-blue-500/10 hover:text-blue-200"
+                    >
+                      <span>{item.icon}</span>
+                      {item.name}
+                    </Link>
+                  ))}
+                </nav>
+              </section>
+            </div>
+          </aside>
+
+          {/* CENTER DESKTOP FEED */}
+          <section className="min-w-0">
+            <div className="mb-6">
+              <p className="text-[10px] font-extrabold tracking-[0.25em] text-blue-400">
+                GLOBAL BUSINESS NETWORK
+              </p>
+              <h1 className="mt-2 text-4xl font-black tracking-tight">
+                BLINK <span className="text-blue-400">Feed.</span>
+              </h1>
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="mb-4 rounded-xl border border-red-400/20 bg-red-500/10 p-4 text-sm text-red-300"
+              >
+                {error}
+              </div>
+            )}
+
+            {message && (
+              <div
+                role="status"
+                className="mb-4 rounded-xl border border-green-400/20 bg-green-500/10 p-4 text-sm text-green-300"
+              >
+                {message}
+              </div>
+            )}
+
+            {/* CREATE POST DESKTOP */}
+            <section className="mb-6 rounded-2xl border border-white/10 bg-[#0c1422] p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="grid h-11 w-11 place-items-center rounded-full border border-blue-400/30 bg-blue-500/15 font-bold text-blue-200">
+                    {getInitials(publisherName)}
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold">{publisherName}</p>
+                    <p className="text-xs text-slate-500">
+                      Create a post on BLINK
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href="/creator-studio"
+                  className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/20"
+                >
+                  Media / Video Upload →
+                </Link>
               </div>
 
-              <h3 className="mt-5 text-lg font-bold">
-                Your Feed starts here
-              </h3>
+              <div className="mb-4">
+                <select
+                  aria-label="Publishing as"
+                  value={
+                    accountType === "personal"
+                      ? "personal"
+                      : `company:${activeCompanyId}`
+                  }
+                  disabled={switchingAccount || publishing}
+                  onChange={(e) => switchAccount(e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="personal">Personal Account</option>
+                  {companies.map((company) => (
+                    <option key={company.id} value={`company:${company.id}`}>
+                      {company.company_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-400">
-                There are no published posts available
-                yet. Share the first update with the BLINK
-                community.
-              </p>
+              <form onSubmit={publishPost}>
+                <textarea
+                  value={content}
+                  onChange={(e) => {
+                    setContent(e.target.value);
+                    setError("");
+                  }}
+                  maxLength={5000}
+                  rows={4}
+                  placeholder="Share an update, insight, or business opportunity..."
+                  className={`${inputClass} min-h-28 resize-y leading-7`}
+                />
+
+                {accountType === "company" && (
+                  <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={includePublic}
+                      onChange={(e) => setIncludePublic(e.target.checked)}
+                      className="h-4 w-4 accent-blue-500"
+                    />
+                    Also publish to Public Feed
+                  </label>
+                )}
+
+                <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-xs text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={guidelinesAccepted}
+                    onChange={(e) => setGuidelinesAccepted(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-blue-500"
+                  />
+                  <span>
+                    I have read and agree to follow the BLINK Community
+                    Guidelines.
+                  </span>
+                </label>
+
+                <div className="mt-4 flex items-center justify-between">
+                  <span className="text-xs text-slate-500">
+                    {content.length}/5000
+                  </span>
+                  <button
+                    type="submit"
+                    disabled={
+                      publishing ||
+                      switchingAccount ||
+                      !content.trim() ||
+                      !guidelinesAccepted
+                    }
+                    className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-blue-500 disabled:opacity-40"
+                  >
+                    {publishing ? "Publishing..." : "Publish Post ↗"}
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            {/* FEED LIST DESKTOP */}
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-bold">Latest Posts</h2>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    setError("");
+                    await loadFeed();
+                    setMessage("Feed refreshed.");
+                  } catch (err) {
+                    setError(
+                      err instanceof Error
+                        ? err.message
+                        : "Unable to refresh Feed."
+                    );
+                  }
+                }}
+                className="rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-blue-400/40"
+              >
+                ↻ Refresh
+              </button>
             </div>
-          ) : (
+
             <div className="space-y-4">
               {posts.map((post) => {
                 const postPublisher =
                   post.publisher_type === "company"
-                    ? post.publisher_company_name ||
-                      "Company Account"
+                    ? post.publisher_company_name || "Company Account"
                     : post.author_name || "BLINK Member";
-
-                const initials = getInitials(postPublisher);
-
                 return (
                   <article
-                    id={`post-${post.id}`}
                     key={post.id}
-                    className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422] transition hover:border-blue-400/20"
+                    className="rounded-2xl border border-white/10 bg-[#0c1422] p-5"
                   >
-                    <div className="p-4 sm:p-5">
-                      {/* POST AUTHOR */}
-                      <div className="flex items-start gap-3">
-                        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200">
-                          {initials}
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="truncate text-sm font-bold text-white">
-                              {postPublisher}
-                            </h3>
-
-                            {post.publisher_type === "company" && (
-                              <span className="rounded-md border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[9px] font-bold tracking-wide text-cyan-300">
-                                COMPANY
-                              </span>
-                            )}
-                          </div>
-
-                          <p className="mt-1 text-[11px] text-slate-500">
-                            {post.publisher_type === "company" &&
-                            post.author_name
-                              ? `Posted by ${post.author_name} · `
-                              : ""}
-                            {formatDate(
-                              post.published_at || post.created_at
-                            )}
-                          </p>
-                        </div>
-
-                        <span className="text-lg text-slate-500">
-                          ···
-                        </span>
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-10 w-10 place-items-center rounded-full border border-blue-400/30 bg-blue-500/10 text-xs font-bold text-blue-200">
+                        {getInitials(postPublisher)}
                       </div>
-
-                      {/* POST CONTENT */}
-                      <div className="mt-5">
-                        {post.title && (
-                          <h4 className="mb-2 text-base font-bold text-white">
-                            {post.title}
-                          </h4>
-                        )}
-
-                        <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">
-                          {post.content}
+                      <div>
+                        <h3 className="text-sm font-bold text-white">
+                          {postPublisher}
+                        </h3>
+                        <p className="text-[11px] text-slate-500">
+                          {formatDate(post.published_at || post.created_at)}
                         </p>
                       </div>
-
-                      {/* DESTINATIONS */}
-                      {Array.isArray(post.destinations) &&
-                        post.destinations.length > 0 && (
-                          <div className="mt-5 flex flex-wrap gap-2">
-                            {post.destinations.map(
-                              (destination, index) => (
-                                <span
-                                  key={`${destination.type}-${index}`}
-                                  className="rounded-lg border border-white/10 bg-white/[0.035] px-2.5 py-1.5 text-[10px] text-slate-400"
-                                >
-                                  {destination.type === "public"
-                                    ? "◈ Public Feed"
-                                    : destination.type === "company"
-                                      ? `◇ ${destination.company_name || "Company Space"}`
-                                      : destination.type}
-                                </span>
-                              )
-                            )}
-                          </div>
-                        )}
                     </div>
 
-                    {/* POST ACTIONS */}
-                    <div className="flex items-center justify-end border-t border-white/[0.07] px-4 py-3 sm:px-5">
+                    {post.title && (
+                      <h4 className="mt-4 text-base font-bold text-white">
+                        {post.title}
+                      </h4>
+                    )}
+                    <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">
+                      {post.content}
+                    </p>
+
+                    <div className="mt-4 flex justify-end border-t border-white/[0.07] pt-3">
                       <button
                         type="button"
                         onClick={() => sharePost(post)}
-                        className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-white/5 hover:text-blue-300"
+                        className="text-xs font-semibold text-slate-400 hover:text-blue-300"
                       >
                         ↗ Share
                       </button>
@@ -966,137 +1154,32 @@ export default function FeedPage() {
                 );
               })}
             </div>
-          )}
+          </section>
 
-          <p className="py-8 text-center text-[10px] tracking-wide text-slate-600">
-            BLINK · CONNECT BEYOND BOUNDARIES
-          </p>
-        </section>
-
-        {/* RIGHT SIDEBAR */}
-        <aside className="hidden xl:block">
-          <div className="sticky top-24 space-y-5">
-            <section className="rounded-2xl border border-white/10 bg-[#0c1422] p-5">
-              <p className="text-[10px] font-extrabold tracking-[0.2em] text-slate-500">
-                ACTIVE ACCOUNT
-              </p>
-
-              <div className="mt-4 flex items-center gap-3">
-                <div className="grid h-11 w-11 place-items-center rounded-full border border-blue-400/30 bg-blue-500/10 text-sm font-bold text-blue-200">
-                  {getInitials(publisherName)}
-                </div>
-
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold">
-                    {publisherName}
-                  </p>
-                  <p className="mt-1 text-[10px] capitalize text-blue-300">
-                    {accountType} account
-                  </p>
-                </div>
-              </div>
-
-              <Link
-                href="/account"
-                className="mt-4 block rounded-xl border border-white/10 py-2.5 text-center text-xs font-semibold text-slate-300 transition hover:border-blue-400/40 hover:text-white"
-              >
-                Manage Account
-              </Link>
-            </section>
-
-            <section className="rounded-2xl border border-white/10 bg-[#0c1422] p-5">
-              <p className="text-sm font-bold">
-                About BLINK Feed
-              </p>
-
-              <p className="mt-2 text-xs leading-6 text-slate-400">
-                A global space for business updates,
-                professional insights, and opportunities.
-              </p>
-
-              <div className="mt-4 border-t border-white/10 pt-4">
-                <p className="text-xs text-slate-500">
-                  Available publishing formats
+          {/* RIGHT SIDEBAR */}
+          <aside className="hidden xl:block">
+            <div className="sticky top-24 space-y-5">
+              <section className="rounded-2xl border border-white/10 bg-[#0c1422] p-5">
+                <p className="text-[10px] font-extrabold tracking-[0.2em] text-slate-500">
+                  ACTIVE ACCOUNT
                 </p>
-
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <span className="rounded-lg bg-blue-500/10 px-2.5 py-1.5 text-[10px] text-blue-300">
-                    Text
-                  </span>
-                  <span className="rounded-lg bg-white/5 px-2.5 py-1.5 text-[10px] text-slate-400">
-                    Images · Coming next
-                  </span>
-                  <span className="rounded-lg bg-white/5 px-2.5 py-1.5 text-[10px] text-slate-400">
-                    Video · Coming next
-                  </span>
-                </div>
-              </div>
-            </section>
-
-            <section className="px-2 text-[10px] leading-5 text-slate-600">
-              Respect other members. Share responsibly.
-              Follow the BLINK Community Guidelines.
-            </section>
-          </div>
-        </aside>
-      </div>
-
-      {/* MOBILE NAVIGATION */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#070b14]/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl lg:hidden">
-        <div className="mx-auto grid max-w-xl grid-cols-5 gap-1">
-          <Link
-            href="/feed"
-            className="flex flex-col items-center gap-1 rounded-xl bg-blue-500/10 py-2 text-[10px] font-bold text-blue-300"
-          >
-            <span className="text-lg">◈</span>
-            Feed
-          </Link>
-
-          <Link
-            href="/dashboard"
-            className="flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] text-slate-400"
-          >
-            <span className="text-lg">◎</span>
-            Circle
-          </Link>
-
-          <button
-            type="button"
-            onClick={() =>
-              document
-                .querySelector("textarea")
-                ?.scrollIntoView({
-                  behavior: "smooth",
-                  block: "center",
-                })
-            }
-            className="flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] text-slate-400"
-          >
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-blue-600 text-lg text-white">
-              +
-            </span>
-            Create
-          </button>
-
-          <Link
-            href="/dashboard"
-            className="flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] text-slate-400"
-          >
-            <span className="text-lg">◌</span>
-            Chat
-          </Link>
-
-          <Link
-            href="/account"
-            className="flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] text-slate-400"
-          >
-            <span className="text-lg">◎</span>
-            Profile
-          </Link>
+                <p className="mt-3 truncate text-sm font-bold">
+                  {publisherName}
+                </p>
+                <p className="mt-1 text-xs capitalize text-blue-300">
+                  {accountType} account
+                </p>
+                <Link
+                  href="/account"
+                  className="mt-4 block rounded-xl border border-white/10 py-2.5 text-center text-xs font-semibold text-slate-300 hover:border-blue-400/40"
+                >
+                  Manage Account
+                </Link>
+              </section>
+            </div>
+          </aside>
         </div>
-      </nav>
-
-      <div className="h-20 lg:hidden" />
+      </div>
     </main>
   );
 }
