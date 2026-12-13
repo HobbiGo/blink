@@ -167,7 +167,7 @@ function getInitials(value: string) {
 }
 
 
-function FeedVideo({ src }: { src: string }) {
+function FeedVideo({ src, poster }: { src: string; poster?: string | null }) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -1342,7 +1342,7 @@ export default function FeedPage() {
                           {post.media.map((media) => (
                             <div key={media.id} className="blin9-feed-media-item overflow-hidden rounded-xl border border-white/10 bg-black/20">
                               {media.type === "video" ? (
-                                <FeedVideo src={media.url} />
+                                <FeedVideo src={media.playbackUrl || media.url} poster={media.thumbnailUrl} />
                               ) : media.type === "audio" ? (
                                 <div className="border-t border-cyan-300/15 bg-cyan-300/[0.045] p-4"><div className="mb-2 flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-full bg-cyan-300/15 text-cyan-200">♫</span><div><p className="text-xs font-bold text-cyan-100">Creator music / soundtrack</p><p className="text-[10px] text-slate-400">Audio terlampir pada postingan</p></div></div><audio src={media.url} controls preload="metadata" className="h-9 w-full" /></div>
                               ) : (
