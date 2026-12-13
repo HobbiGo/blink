@@ -150,16 +150,16 @@ async function createTranscript(sourcePath, media, directory, metadata) {
   const cues = segments.map((segment, index) => {
     const start = Number(segment.start);
     const end = Number(segment.end);
-    const text = String(segment.text || "").replace(/-->/g, "→").replace(/[\\r\\n]+/g, " ").trim();
+    const text = String(segment.text || "").replace(/-->/g, "→").replace(/[\r\n]+/g, " ").trim();
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || !text) return "";
-    return `${index + 1}\\n${vttTime(start)} --> ${vttTime(end)}\\n${text}`;
+    return `${index + 1}\n${vttTime(start)} --> ${vttTime(end)}\n${text}`;
   }).filter(Boolean);
   if (cues.length === 0 && typeof result.text === "string" && result.text.trim()) {
-    cues.push(`1\\n${vttTime(0)} --> ${vttTime((metadata.durationMs || 5000) / 1000)}\\n${result.text.trim().replace(/[\\r\\n]+/g, " ")}`);
+    cues.push(`1\n${vttTime(0)} --> ${vttTime((metadata.durationMs || 5000) / 1000)}\n${result.text.trim().replace(/[\r\n]+/g, " ")}`);
   }
   if (cues.length === 0) throw new Error("Speech-to-text returned no caption segments.");
   const vttPath = join(directory, "captions.vtt");
-  await writeFile(vttPath, `WEBVTT\\n\\n${cues.join("\\n\\n")}\\n`, "utf8");
+  await writeFile(vttPath, `WEBVTT\n\n${cues.join("\n\n")}\n`, "utf8");
   await putVariant(media, vttPath, "captions-vtt", "text/vtt; charset=utf-8", metadata);
 }
 
