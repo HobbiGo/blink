@@ -1,0 +1,77 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+
+type Media = { id: string; url: string; type: string; mimeType?: string };
+type Post = { id: string; title: string | null; content: string; created_at: string; published_at: string | null; media: Media[]; like_count: number; comment_count: number; share_count: number; viewer_liked: boolean; viewer_follows: boolean };
+type Props = { userId: number; username: string; isOwner: boolean };
+
+export default function PublicProfileFeed({ userId, username, isOwner }: Props) {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [following, setFollowing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/feed?authorId=" + userId, { credentials: "same-origin", cache: "no-store" })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || "Post creator tidak dapat dimuat.");
+        return Array.isArray(data.posts) ? data.posts as Post[] : [];
+      })
+      .then(items => {
+        if (!active) return;
+        setPosts(items);
+        setFollowing(Boolean(items.find(post => post.viewer_follows)?.viewer_follows));
+      })
+      .catch(err => { if (active) setError(err instanceof Error ? err.message : "Post creator tidak dapat dimuat."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [userId]);
+
+  async function toggleFollow() {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/feed/engagement", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: following ? "unfollow" : "follow", targetType: "personal", targetUserId: userId }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Follow belum berhasil.");
+      setFollowing(Boolean(data.following));
+      setMessage(data.following ? "Kamu sekarang mengikuti creator ini." : "Kamu berhenti mengikuti creator ini.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Tidak dapat memperbarui Follow."); }
+    finally { setBusy(false); }
+  }
+
+  async function startMessage() {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "createDirect", username }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.conversationId) throw new Error(data.error || "Pesan pribadi hanya tersedia setelah permintaan pertemanan diterima.");
+      window.location.href = "/chat?conversationId=" + encodeURIComponent(data.conversationId);
+    } catch (err) { setError(err instanceof Error ? err.message : "Tidak dapat membuka pesan."); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="mt-7">
+    <div className="mb-4 flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-cyan-300">Creator archive</p><h2 className="mt-1 text-xl font-bold">Postingan creator</h2><p className="mt-1 text-xs text-slate-500">Riwayat postingan publik, termasuk yang sudah lama.</p></div>{!isOwner && <div className="flex shrink-0 gap-2"><button disabled={busy} onClick={() => void toggleFollow()} className="rounded-full bg-blue-600 px-4 py-2.5 text-xs font-bold disabled:opacity-50">{busy ? "…" : following ? "Following ✓" : "+ Follow"}</button><button disabled={busy} onClick={() => void startMessage()} className="rounded-full border border-white/15 px-4 py-2.5 text-xs font-bold disabled:opacity-50">Message</button></div>}</div>
+    {message && <p role="status" className="mb-3 rounded-xl bg-emerald-400/10 p-3 text-xs text-emerald-200">{message}</p>}
+    {error && <p role="alert" className="mb-3 rounded-xl bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
+    {loading ? <p className="py-10 text-center text-sm text-slate-400">Memuat arsip…</p> : posts.length === 0 ? <div className="rounded-2xl border border-dashed border-white/15 p-9 text-center text-sm text-slate-400">Belum ada postingan publik.</div> : <div className="space-y-5">{posts.map(post => <article key={post.id} id={"post-" + post.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d1b2d]">
+      {post.media?.map(media => <div key={media.id} className="bg-black">{media.type === "video" ? <video src={media.url} controls playsInline preload="metadata" className="max-h-[650px] w-full object-contain"/> : <img src={media.url} alt="Creator post" loading="lazy" className="max-h-[650px] w-full object-contain"/>}</div>)}
+      {(post.title || post.content) && <div className="px-4 py-3"><p className="whitespace-pre-wrap text-sm leading-6 text-slate-200">{post.title ? <strong>{post.title}{"\n"}</strong> : null}{post.content}</p></div>}
+      <div className="flex items-center justify-between gap-2 border-t border-white/10 px-4 py-3 text-xs text-slate-400"><span>{new Date(post.published_at || post.created_at).toLocaleDateString()}</span><span>♥ {post.like_count} · Chat {post.comment_count} · Share {post.share_count}</span></div>
+    </article>)}</div>}
+  </section>;
+}
