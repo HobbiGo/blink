@@ -170,7 +170,6 @@ export default function LivePage() {
                 <RoomAudioRenderer />
               </LiveKitRoom>
               </div>
-              </div>
               <div className="grid grid-cols-2 gap-2 border-t border-white/10 bg-[#0a1321] p-3 sm:grid-cols-4">
                 <Stat label="Viewer" value={snapshot.viewerCount} />
                 <Stat label="Like" value={snapshot.stats.likes} />
@@ -279,10 +278,10 @@ function LiveMediaStage({ isHost }: { isHost: boolean }) {
       </div>
       {isHost && (
         <div className="relative z-30 flex shrink-0 flex-wrap items-center justify-center gap-2 border-t border-white/10 bg-[#0a111e] px-3 py-3">
-          <button type="button" onClick={() => void toggleMicrophone()} aria-pressed={isMicrophoneEnabled} className={`rounded-full px-4 py-2 text-xs font-bold ${isMicrophoneEnabled ? "bg-white/10 text-white" : "bg-rose-500/20 text-rose-200"}`}>
+          <button type="button" onClick={() => void toggleMicrophone()} aria-pressed={isMicrophoneEnabled} className={`min-h-11 min-w-28 touch-manipulation cursor-pointer rounded-full px-4 py-2 text-xs font-bold ${isMicrophoneEnabled ? "bg-white/10 text-white" : "bg-rose-500/20 text-rose-200"}`}>
             {isMicrophoneEnabled ? "Mic aktif" : "Mic mati"}
           </button>
-          <button type="button" onClick={() => void toggleCamera()} aria-pressed={isCameraEnabled} className={`rounded-full px-4 py-2 text-xs font-bold ${isCameraEnabled ? "bg-white/10 text-white" : "bg-rose-500/20 text-rose-200"}`}>
+          <button type="button" onClick={() => void toggleCamera()} aria-pressed={isCameraEnabled} className={`min-h-11 min-w-28 touch-manipulation cursor-pointer rounded-full px-4 py-2 text-xs font-bold ${isCameraEnabled ? "bg-white/10 text-white" : "bg-rose-500/20 text-rose-200"}`}>
             {isCameraEnabled ? "Kamera aktif" : "Kamera mati"}
           </button>
           {controlError && <span role="status" className="w-full text-center text-[10px] text-rose-200">{controlError}</span>}
