@@ -870,6 +870,7 @@ export default function FeedPage() {
             <Link href="/creator-studio" className="hidden rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 sm:inline-flex">
               + Create
             </Link>
+            <Link href="/connect" aria-label="Find friends" title="Find friends" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 text-slate-200 hover:border-blue-400/40">♙+</Link>
             <Link href="/chat" aria-label="Inbox" title="Inbox" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 text-slate-200 hover:border-blue-400/40">✉</Link>
             <Link href="/notifications" aria-label="Notifications" title="Notifications" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 text-slate-200 hover:border-blue-400/40">♧</Link>
             <GlobalLanguageSwitcher placement="inline" />
