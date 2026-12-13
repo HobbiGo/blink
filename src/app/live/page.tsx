@@ -1,8 +1,9 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LiveKitRoom, RoomAudioRenderer, VideoTrack, useLocalParticipant, useTracks } from "@livekit/components-react";
-import { Track, VideoPresets } from "livekit-client";
+import { Track, VideoPresets, type VideoCaptureOptions } from "livekit-client";
+import { createLiveVisualProcessor, type LiveVisualProcessor } from "@/lib/live-visual-processor";
 import "@livekit/components-styles";
 import Link from "next/link";
 
@@ -27,6 +28,23 @@ export default function LivePage() {
   const [flash, setFlash] = useState("");
   const [followBusy, setFollowBusy] = useState(false);
   const autoJoinAttempted = useRef(false);
+
+  // A new processor is created per room because LiveKit destroys it on disconnect.
+  const liveVisualProcessor = useMemo(
+    () => createLiveVisualProcessor(),
+    [session?.room.id],
+  );
+  const liveRoomOptions = useMemo(() => ({
+    adaptiveStream: true,
+    dynacast: true,
+    videoCaptureDefaults: {
+      resolution: VideoPresets.h1080.resolution,
+      ...(liveVisualProcessor
+        ? { processor: liveVisualProcessor as NonNullable<VideoCaptureOptions["processor"]> }
+        : {}),
+    },
+    publishDefaults: { videoEncoding: VideoPresets.h1080.encoding, simulcast: true },
+  }), [liveVisualProcessor]);
 
   const loadRooms = useCallback(async () => {
     try {
@@ -154,11 +172,7 @@ export default function LivePage() {
               <div className="blin9-live-room-stage relative">
               <LiveKitRoom
                 video={isHost} audio={isHost} token={session.token} serverUrl={session.serverUrl} connect
-                options={{
-                  adaptiveStream: true, dynacast: true,
-                  videoCaptureDefaults: { resolution: VideoPresets.h1080.resolution },
-                  publishDefaults: { videoEncoding: VideoPresets.h1080.encoding, simulcast: true },
-                }}
+                options={liveRoomOptions}
                 onConnected={() => { if (isHost) void activateHostBroadcast(session.room.id); }}
                 onDisconnected={() => {
                   if (isHost) void fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "end", id: session.room.id }) });
@@ -166,7 +180,7 @@ export default function LivePage() {
                 }}
                 data-lk-theme="default" style={{ height: "min(72vh, 820px)", minHeight: "380px" }}
               >
-                <LiveMediaStage isHost={isHost} chat={snapshot.chat} chatDraft={chatDraft} setChatDraft={setChatDraft} onSendChat={sendChat} />
+                <LiveMediaStage isHost={isHost} visualProcessor={liveVisualProcessor} chat={snapshot.chat} chatDraft={chatDraft} setChatDraft={setChatDraft} onSendChat={sendChat} />
                 <RoomAudioRenderer />
               </LiveKitRoom>
               </div>
@@ -227,26 +241,16 @@ export default function LivePage() {
   );
 }
 
-function LiveMediaStage({ isHost, chat, chatDraft, setChatDraft, onSendChat }: { isHost: boolean; chat: ChatMessage[]; chatDraft: string; setChatDraft: (value: string) => void; onSendChat: (event: FormEvent) => Promise<void> }) {
+function LiveMediaStage({ isHost, visualProcessor, chat, chatDraft, setChatDraft, onSendChat }: { isHost: boolean; visualProcessor: LiveVisualProcessor | null; chat: ChatMessage[]; chatDraft: string; setChatDraft: (value: string) => void; onSendChat: (event: FormEvent) => Promise<void> }) {
   const { localParticipant, isCameraEnabled, isMicrophoneEnabled } = useLocalParticipant();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare], { onlySubscribed: false });
   const [controlError, setControlError] = useState("");
   const [visualMode, setVisualMode] = useState<"original" | "warm" | "cinema" | "dreamy" | "cartoon">("original");
   const [visualDecor, setVisualDecor] = useState<"none" | "flowers" | "hearts" | "sparkles">("none");
 
-  const visualFilters: Record<typeof visualMode, string> = {
-    original: "none",
-    warm: "sepia(.16) saturate(1.22) brightness(1.05)",
-    cinema: "contrast(1.16) saturate(.82) brightness(.94)",
-    dreamy: "brightness(1.12) saturate(1.12) blur(.25px)",
-    cartoon: "saturate(1.55) contrast(1.3) brightness(1.04)",
-  };
-  const decorSymbols: Record<typeof visualDecor, string[]> = {
-    none: [],
-    flowers: ["🌸", "🌼", "🌷", "✿"],
-    hearts: ["💗", "♡", "💕", "♥"],
-    sparkles: ["✦", "✨", "⭐", "✧"],
-  };
+  useEffect(() => {
+    visualProcessor?.transformer.update({ mode: visualMode, decor: visualDecor });
+  }, [visualProcessor, visualMode, visualDecor]);
 
   async function toggleCamera() {
     setControlError("");
@@ -265,12 +269,9 @@ function LiveMediaStage({ isHost, chat, chatDraft, setChatDraft, onSendChat }: {
       <div className={`grid min-h-0 flex-1 gap-1 p-1 ${tracks.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
         {tracks.map((track) => (
           <div key={`${track.participant.identity}-${track.source}`} className="relative min-h-0 overflow-hidden rounded-lg bg-[#0b1220]">
-            <div className="h-full w-full" style={{ filter: track.source === Track.Source.Camera ? visualFilters[visualMode] : "none" }}>
+            <div className="h-full w-full">
               <VideoTrack trackRef={track} className="h-full w-full object-contain" />
             </div>
-            {track.source === Track.Source.Camera && visualDecor !== "none" && <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-              {decorSymbols[visualDecor].map((symbol, index) => <span key={index} className="absolute select-none text-2xl drop-shadow-lg sm:text-4xl" style={{ left: index % 2 === 0 ? "7%" : "82%", top: index < 2 ? "9%" : "76%", opacity: .9 }}>{symbol}</span>)}
-            </div>}
             {track.source === Track.Source.Camera && <span className="absolute left-3 top-3 rounded-full border border-red-300/30 bg-red-600/90 px-2.5 py-1 text-[10px] font-black tracking-wider text-white shadow-lg">● LIVE</span>}
             <span className="absolute bottom-2 left-2 rounded-md bg-black/65 px-2 py-1 text-[10px] font-semibold text-white">
               {track.participant.name || track.participant.identity}{track.source === Track.Source.ScreenShare ? " · Presentasi" : ""}
@@ -307,7 +308,7 @@ function LiveMediaStage({ isHost, chat, chatDraft, setChatDraft, onSendChat }: {
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {([{id:"original",label:"Original",icon:"◉"},{id:"warm",label:"Warm",icon:"☀"},{id:"cinema",label:"Cinema",icon:"▣"},{id:"dreamy",label:"Dreamy",icon:"☁"},{id:"cartoon",label:"Cartoon style",icon:"✧"}] as const).map(item => <button key={item.id} type="button" aria-pressed={visualMode===item.id} onClick={()=>setVisualMode(item.id)} className={`min-h-12 rounded-xl border px-2 py-2 text-[10px] font-bold transition ${visualMode===item.id ? "border-cyan-300/60 bg-cyan-300/10 text-cyan-100" : "border-white/10 bg-white/[.025] text-slate-300"}`}><span className="mb-1 block text-base">{item.icon}</span>{item.label}</button>)}
             </div>
-            <p className="mt-2 text-[10px] leading-4 text-amber-200">Efek ini saat ini tampil pada preview kamera creator di perangkat ini. Agar semua penonton menerima efek yang sama, diperlukan pemrosesan video sebelum stream dikirim.</p>
+            <p className="mt-2 text-[10px] leading-4 text-emerald-200">{visualProcessor ? "Efek diproses pada track kamera sebelum dikirim ke LiveKit; penonton menerima efek yang sama." : "Browser ini belum mendukung pemrosesan efek video. Siaran tetap dapat berjalan tanpa efek."}</p>
             {visualMode === "cartoon" && <p className="mt-2 text-[10px] leading-4 text-amber-200">Cartoon style saat ini adalah gaya warna kontras, belum mengubah wajah menjadi ilustrasi AI.</p>}
           </div>
           <div className="mb-3">
