@@ -119,6 +119,8 @@ type FeedResponse = {
   success?: boolean;
   posts?: FeedPost[];
   sponsoredCampaigns?: SponsoredCampaign[];
+  hasMore?: boolean;
+  nextCursor?: string | null;
   error?: string;
 };
 
