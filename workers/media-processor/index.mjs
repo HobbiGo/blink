@@ -1,7 +1,7 @@
 import { S3Client, GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { Pool } from "pg";
 import { createWriteStream, createReadStream } from "node:fs";
-import { mkdtemp, stat, rm } from "node:fs/promises";
+import { mkdtemp, stat, rm, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -109,6 +109,60 @@ async function putVariant(media, localPath, variantKey, mimeType, metadata) {
   );
 }
 
+
+function vttTime(seconds) {
+  const totalMs = Math.max(0, Math.round(Number(seconds || 0) * 1000));
+  const hours = Math.floor(totalMs / 3600000);
+  const minutes = Math.floor((totalMs % 3600000) / 60000);
+  const secs = Math.floor((totalMs % 60000) / 1000);
+  const millis = totalMs % 1000;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(millis).padStart(3, "0")}`;
+}
+
+async function createTranscript(sourcePath, media, directory, metadata) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("OPENAI_API_KEY is required for automatic captions.");
+  const audioPath = join(directory, "transcription-audio.mp3");
+  await run("ffmpeg", [
+    "-y", "-threads", "1", "-i", sourcePath, "-vn", "-ac", "1", "-ar", "16000",
+    "-b:a", "48k", audioPath,
+  ]);
+  const audioStat = await stat(audioPath);
+  if (audioStat.size > 25 * 1024 * 1024) throw new Error("Extracted audio exceeds the 25 MB speech-to-text limit.");
+  const audioBytes = await readFile(audioPath);
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array(audioBytes)], { type: "audio/mpeg" }), "blin9-audio.mp3");
+  form.append("model", process.env.OPENAI_TRANSCRIPTION_MODEL || "whisper-1");
+  form.append("response_format", "verbose_json");
+  form.append("timestamp_granularities[]", "segment");
+  const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}` },
+    body: form,
+    signal: AbortSignal.timeout(180000),
+  });
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 1200);
+    throw new Error(`Speech-to-text provider returned ${response.status}: ${detail}`);
+  }
+  const result = await response.json();
+  const segments = Array.isArray(result.segments) ? result.segments : [];
+  const cues = segments.map((segment, index) => {
+    const start = Number(segment.start);
+    const end = Number(segment.end);
+    const text = String(segment.text || "").replace(/-->/g, "→").replace(/[\\r\\n]+/g, " ").trim();
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || !text) return "";
+    return `${index + 1}\\n${vttTime(start)} --> ${vttTime(end)}\\n${text}`;
+  }).filter(Boolean);
+  if (cues.length === 0 && typeof result.text === "string" && result.text.trim()) {
+    cues.push(`1\\n${vttTime(0)} --> ${vttTime((metadata.durationMs || 5000) / 1000)}\\n${result.text.trim().replace(/[\\r\\n]+/g, " ")}`);
+  }
+  if (cues.length === 0) throw new Error("Speech-to-text returned no caption segments.");
+  const vttPath = join(directory, "captions.vtt");
+  await writeFile(vttPath, `WEBVTT\\n\\n${cues.join("\\n\\n")}\\n`, "utf8");
+  await putVariant(media, vttPath, "captions-vtt", "text/vtt; charset=utf-8", metadata);
+}
+
 async function processJob(job) {
   const media = await getMedia(job.media_id);
   const directory = await mkdtemp(join(tmpdir(), "blin9-media-"));
@@ -130,11 +184,25 @@ async function processJob(job) {
       if (media.media_type !== "video") throw new Error("Transcode jobs are only valid for video media.");
       const outputPath = join(directory, "playback.mp4");
       await run("ffmpeg", [
-        "-y", "-i", sourcePath, "-map", "0:v:0", "-map", "0:a?",
+        "-y", "-threads", "1", "-i", sourcePath, "-map", "0:v:0", "-map", "0:a?",
         "-vf", "scale=1280:1280:force_original_aspect_ratio=decrease", "-c:v", "libx264", "-threads", "1", "-pix_fmt", "yuv420p", "-preset", "ultrafast",
         "-crf", "25", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", outputPath,
       ]);
       await putVariant(media, outputPath, "playback-mp4", "video/mp4", metadata);
+      return;
+    }
+
+    if (job.job_type === "audio-normalize") {
+      if (media.media_type !== "audio") throw new Error("Audio normalization jobs are only valid for audio media.");
+      const outputPath = join(directory, "audio-playback.mp3");
+      await run("ffmpeg", ["-y", "-threads", "1", "-i", sourcePath, "-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "128k", outputPath]);
+      await putVariant(media, outputPath, "audio-mp3", "audio/mpeg", metadata);
+      return;
+    }
+
+    if (job.job_type === "transcribe") {
+      if (media.media_type !== "audio" && media.media_type !== "video") throw new Error("Transcription jobs require audio or video media.");
+      await createTranscript(sourcePath, media, directory, metadata);
       return;
     }
 
