@@ -5,6 +5,9 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+
+# Keep Node's heap bounded on the 512 MB Render Free instance.
+ENV NODE_OPTIONS=--max-old-space-size=192
 COPY workers/media-processor/package.json ./package.json
 RUN npm install --omit=dev
 COPY workers/media-processor/index.mjs ./index.mjs
