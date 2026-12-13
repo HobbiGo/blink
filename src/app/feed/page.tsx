@@ -744,6 +744,10 @@ export default function FeedPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to publish comment.");
       setCommentDrafts((current) => ({ ...current, [postId]: "" }));
+      // Dismiss the Android/iOS software keyboard after Enter or Send.
+      if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
       await Promise.all([loadComments(postId), loadFeed()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to publish comment.");
@@ -1399,17 +1403,27 @@ export default function FeedPage() {
                             ))}
                           </div>
                         )}
-                        <form onSubmit={(event) => { event.preventDefault(); void submitComment(String(post.id)); }} className="flex flex-col gap-2 sm:flex-row">
+                        <form onSubmit={(event) => { event.preventDefault(); void submitComment(String(post.id)); }} className="flex items-center gap-2 sm:flex-row">
                           <input
                             value={commentDrafts[String(post.id)] || ""}
                             onChange={(event) => setCommentDrafts((current) => ({ ...current, [String(post.id)]: event.target.value }))}
-                            placeholder="Write a comment…"
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" && !event.shiftKey) {
+                                event.preventDefault();
+                                void submitComment(String(post.id));
+                                event.currentTarget.blur();
+                              }
+                            }}
+                            enterKeyHint="send"
+                            inputMode="text"
+                            placeholder="Tulis komentar…"
                             maxLength={2000}
-                            className={inputClass}
-                            aria-label="Write a comment"
+                            className={inputClass + " min-w-0 flex-1"}
+                            aria-label="Tulis komentar"
                           />
                           <button type="submit" disabled={!(commentDrafts[String(post.id)] || "").trim()}
-                            className="rounded-xl bg-blue-600 px-4 py-3 text-xs font-bold text-white disabled:opacity-40">Comment</button>
+                            aria-label="Kirim komentar"
+                            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-blue-600 text-lg font-bold text-white disabled:opacity-40">➤</button>
                         </form>
                       </div>
                     )}
