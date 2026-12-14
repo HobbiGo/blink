@@ -350,17 +350,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (
-      publisherType !== "personal" &&
-      publisherType !== "company"
-    ) {
+    // BLIN9 supports Personal Accounts only. Legacy company records remain readable,
+    // but new company publishing is disabled.
+    if (publisherType !== "personal") {
       return NextResponse.json(
-        { error: "Invalid publisher type." },
-        { status: 400 }
+        { error: "BLIN9 supports Personal Accounts only." },
+        { status: 403 }
       );
     }
 
-    const validDestinations = ["public", "company"];
+    const validDestinations = ["public"];
 
     if (
       requestedDestinations.some(
