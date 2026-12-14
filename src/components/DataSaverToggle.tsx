@@ -1,0 +1,3 @@
+"use client";
+import {useEffect,useState} from "react";
+export default function DataSaverToggle(){const [on,setOn]=useState(false);useEffect(()=>setOn(localStorage.getItem("blin9-data-saver")==="1"),[]);return <label className="flex items-center justify-between border-t border-white/10 px-3 py-3 text-xs"><span><b>Hemat kuota</b><small className="block text-[10px] text-slate-500">Nonaktifkan autoplay preview dan hemat data</small></span><input type="checkbox" checked={on} onChange={e=>{const v=e.target.checked;setOn(v);localStorage.setItem("blin9-data-saver",v?"1":"0");window.dispatchEvent(new CustomEvent("blin9:data-saver",{detail:{enabled:v}}))}}/></label>}
