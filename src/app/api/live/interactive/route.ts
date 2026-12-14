@@ -31,9 +31,9 @@ export async function GET(request: NextRequest) {
         FROM blin9_live_questions q JOIN users u ON u.id=q.user_id
         LEFT JOIN personal_profiles pp ON pp.user_id=q.user_id
         WHERE q.room_id=$1 ORDER BY q.created_at DESC LIMIT 20`, [roomId]),
-      db.query(`SELECT COALESCE(SUM(points),0)::int AS raised FROM blin9_live_events WHERE room_id=$1 AND event_type='gift'`,[roomId]),
+      db.query(`SELECT r.gift_goal_points, COALESCE(SUM(e.points),0)::int AS raised FROM blin9_live_rooms r LEFT JOIN blin9_live_events e ON e.room_id=r.id AND e.event_type='gift' WHERE r.id=$1 GROUP BY r.gift_goal_points`,[roomId]),
     ]);
-    return NextResponse.json({ poll: polls.rows[0] || null, questions: questions.rows, giftGoal: { raised: Number(goal.rows[0]?.raised || 0) } }, { headers: { "Cache-Control":"no-store" } });
+    return NextResponse.json({ poll: polls.rows[0] || null, questions: questions.rows, giftGoal: { target: Number(goal.rows[0]?.gift_goal_points || 1000), raised: Number(goal.rows[0]?.raised || 0) } }, { headers: { "Cache-Control":"no-store" } });
   } catch (error) {
     console.error("GET /api/live/interactive:", error);
     return NextResponse.json({ error: "Interaksi Live belum tersedia. Pastikan migrasi Preview sudah dijalankan." }, { status: 503 });
@@ -49,6 +49,13 @@ export async function POST(request: NextRequest) {
     const roomResult = await db.query("SELECT id,host_id FROM blin9_live_rooms WHERE id=$1 AND status='live' LIMIT 1",[body.roomId]);
     const room = roomResult.rows[0];
     if (!room) return NextResponse.json({ error: "Live sudah berakhir." }, { status: 404 });
+    if (body.action === "set-goal") {
+      if (Number(room.host_id) !== userId) return NextResponse.json({ error: "Hanya host yang dapat mengatur target gift." }, { status: 403 });
+      const target = Number(body.target);
+      if (!Number.isInteger(target) || target < 100 || target > 10000000) return NextResponse.json({ error: "Target harus 100 sampai 10.000.000 poin." }, { status: 400 });
+      await db.query("UPDATE blin9_live_rooms SET gift_goal_points=$1 WHERE id=$2", [target, body.roomId]);
+      return NextResponse.json({ success: true, target });
+    }
     if (body.action === "create-poll") {
       if (Number(room.host_id) !== userId) return NextResponse.json({ error: "Hanya host yang dapat membuat polling." }, { status: 403 });
       const question = typeof body.question === "string" ? body.question.trim().slice(0,240) : "";
