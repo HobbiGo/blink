@@ -21,8 +21,10 @@ export async function GET(request: NextRequest) {
     const [polls, questions, goal] = await Promise.all([
       db.query(`SELECT p.id, p.question, p.options, p.is_active, p.created_at,
           (SELECT COUNT(*)::int FROM blin9_live_poll_votes v WHERE v.poll_id=p.id) AS total_votes,
-          (SELECT COALESCE(json_agg(counts.vote_count ORDER BY counts.option_index), '[]'::json)
-             FROM (SELECT option_index, COUNT(*)::int AS vote_count FROM blin9_live_poll_votes WHERE poll_id=p.id GROUP BY option_index) counts) AS vote_counts,
+          (SELECT COALESCE(json_agg(COALESCE(counts.vote_count,0) ORDER BY opt.ordinality), '[]'::json)
+             FROM jsonb_array_elements(p.options) WITH ORDINALITY AS opt(value, ordinality)
+             LEFT JOIN (SELECT option_index, COUNT(*)::int AS vote_count FROM blin9_live_poll_votes WHERE poll_id=p.id GROUP BY option_index) counts
+               ON counts.option_index = opt.ordinality - 1) AS vote_counts,
           EXISTS(SELECT 1 FROM blin9_live_poll_votes v WHERE v.poll_id=p.id AND v.user_id=$2) AS viewer_voted,
           (SELECT option_index FROM blin9_live_poll_votes v WHERE v.poll_id=p.id AND v.user_id=$2 LIMIT 1) AS viewer_choice
         FROM blin9_live_polls p WHERE p.room_id=$1 AND p.is_active=true ORDER BY p.created_at DESC LIMIT 1`, [roomId,userId]),
@@ -69,7 +71,7 @@ export async function POST(request: NextRequest) {
       const option = Number(body.optionIndex);
       if (!uuid(body.pollId) || !Number.isInteger(option) || option < 0 || option > 5) return NextResponse.json({ error:"Pilihan tidak valid."},{status:400});
       const result = await db.query(`INSERT INTO blin9_live_poll_votes(poll_id,user_id,option_index)
-        SELECT id,$2,$3 FROM blin9_live_polls WHERE id=$1 AND room_id=$4 AND is_active=true
+        SELECT id,$2,$3 FROM blin9_live_polls WHERE id=$1 AND room_id=$4 AND is_active=true AND $3 < jsonb_array_length(options)
         ON CONFLICT(poll_id,user_id) DO NOTHING RETURNING poll_id`,[body.pollId,userId,option,body.roomId]);
       if (!result.rows[0]) return NextResponse.json({ error:"Kamu sudah memilih atau polling sudah ditutup."},{status:409});
       return NextResponse.json({success:true});
