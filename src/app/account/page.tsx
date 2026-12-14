@@ -6,6 +6,7 @@ import Link from "next/link";
 import Blin9Logo from "@/components/Blin9Logo";
 import Image from "next/image";
 import AccountActivity from "@/components/AccountActivity";
+import AccountActivity from "@/components/AccountActivity";
 
 type Profile = {
   user_id: number;
@@ -454,6 +455,7 @@ export default function PersonalAccountPage() {
       </header>
 
       <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7">
+        <AccountActivity />
         <section aria-label="Profile shortcuts" className="mb-5 grid gap-2.5 sm:grid-cols-3">
           <Link href="/feed?create=1" className="group rounded-2xl border border-white/10 bg-[#101a2e] p-4 transition hover:border-white/20 hover:bg-[#141e32]">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-500/20 text-2xl text-blue-200">＋</span>
