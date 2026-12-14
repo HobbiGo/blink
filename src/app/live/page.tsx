@@ -230,7 +230,7 @@ export default function LivePage() {
               </div></details>
             </section>
 
-            <aside className="flex min-h-0 max-h-[72vh] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422] xl:sticky xl:top-4 xl:self-start">
+            <aside className="flex min-h-0 max-h-[72vh] flex-col overflow-x-hidden overflow-y-auto rounded-2xl border border-white/10 bg-[#0c1422] xl:sticky xl:top-4 xl:self-start">
               <div className="border-b border-white/10 px-3 py-2.5"><div className="flex items-center justify-between gap-2"><div><h2 className="font-bold">Aktivitas Live</h2><p className="mt-1 text-[10px] text-slate-500">Ruang percakapan Live</p></div>{!isHost && <button onClick={() => void toggleHostFollow()} disabled={followBusy || !session.room.host_id} className="rounded-full border border-blue-300/30 bg-blue-500/10 px-3 py-2 text-xs font-bold text-blue-100 disabled:opacity-50">{followBusy ? "Memproses..." : snapshot.viewerFollows ? "✓ Following" : "+ Follow"}</button>}</div></div>
               <div className="border-b border-white/10 px-3 py-2 text-[11px] text-slate-400">Penonton: <b className="text-white">{snapshot.viewerCount}</b>{snapshot.viewers.length > 0 && <p className="mt-2 truncate text-[11px]">{snapshot.viewers.slice(0,5).join(" · ")}</p>}</div>
               <div className="border-t border-white/10 p-3">
@@ -239,9 +239,9 @@ export default function LivePage() {
                 <details className="mt-2 border-t border-white/10 pt-2"><summary className="cursor-pointer text-[10px] font-bold text-slate-400">Gift virtual · tanpa nilai uang <span className="float-right">Buka</span></summary>
                 <div className="mt-2 grid grid-cols-3 gap-1.5">{[{ code: "rose", label: "🌹 Rose", points: 10 }, { code: "star", label: "⭐ Star", points: 50 }, { code: "crown", label: "👑 Crown", points: 100 }].map((gift) => <button key={gift.code} onClick={() => void postActivity({ action: "gift", gift: gift.code }).catch((e) => setNotice(e.message))} className="rounded-xl border border-blue-300/15 bg-blue-500/5 px-1 py-2 text-[10px] font-semibold">{gift.label}<span className="mt-1 block text-slate-400">{gift.points} pts</span></button>)}</div>
                 {flash && <p role="status" className="mt-2 text-center text-[10px] text-emerald-300">{flash}</p>}
-                <p className="mt-2 text-[9px] leading-4 text-slate-600">Poin hanya skor interaksi virtual, bukan saldo, pembayaran, atau uang yang dapat dicairkan.</p>
+                <p className="mt-2 text-[9px] leading-4 text-slate-600">Poin hanya skor interaksi virtual, bukan saldo, pembayaran, atau uang yang dapat dicairkan.</p></details>
               </div>
-              <div className="border-t border-white/10 p-3"><h3 className="mb-2 text-xs font-bold">Gift terbaru</h3>{snapshot.gifts.length ? snapshot.gifts.slice(0, 5).map((gift) => <p key={gift.id} className="py-1 text-[10px] text-slate-400">{gift.sender_name} mengirim {gift.gift_label} · {gift.points} pts</p>) : <p className="text-[10px] text-slate-600">Belum ada gift.</p>}</div>
+              <div className="border-t border-white/10 px-3 py-2"><h3 className="mb-1 text-[11px] font-bold">Gift terbaru</h3>{snapshot.gifts.length ? snapshot.gifts.slice(0, 5).map((gift) => <p key={gift.id} className="py-0.5 text-[10px] text-slate-400">{gift.sender_name} mengirim {gift.gift_label} · {gift.points} pts</p>) : <p className="text-[10px] text-slate-600">Belum ada gift.</p>}</div>
             </aside>
           </div>
         </div>
@@ -271,13 +271,15 @@ function LiveMediaStage({ isHost, visualProcessor, chat, chatDraft, setChatDraft
   const [controlError, setControlError] = useState("");
   const [visualMode, setVisualMode] = useState<"original" | "warm" | "cinema" | "dreamy" | "cartoon">("original");
   const [visualDecor, setVisualDecor] = useState<"none" | "flowers" | "hearts" | "sparkles">("none");
-  const [layoutMode, setLayoutMode] = useState<"auto" | "split" | "single">("auto");
+  const [layoutMode, setLayoutMode] = useState<"auto" | "split" | "single" | "triple">("auto");
   const [focusedTrackKey, setFocusedTrackKey] = useState("");
   const trackKey = (track: typeof tracks[number]) => `${track.participant.identity}-${track.source}`;
   const firstTrackKey = tracks[0] ? `${tracks[0].participant.identity}-${tracks[0].source}` : "";
   const hasFocusedTrack = tracks.some(track => `${track.participant.identity}-${track.source}` === focusedTrackKey);
   const visibleTracks = layoutMode === "single"
     ? tracks.filter(track => trackKey(track) === focusedTrackKey).slice(0, 1)
+    : layoutMode === "split" ? tracks.slice(0, 2)
+    : layoutMode === "triple" ? tracks.slice(0, 3)
     : tracks;
 
   useEffect(() => {
