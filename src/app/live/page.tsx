@@ -7,6 +7,9 @@ import { createLiveVisualProcessor, type LiveVisualProcessor } from "@/lib/live-
 import "@livekit/components-styles";
 import Link from "next/link";
 import LiveGiftTray from "@/components/LiveGiftTray";
+import LiveInteractivePanel from "@/components/LiveInteractivePanel";
+import WatchNext from "@/components/WatchNext";
+import DataSaverToggle from "@/components/DataSaverToggle";
 
 type LiveRoom = { id: string; title: string; room_name?: string; host_name: string; host_avatar?: string | null; created_at?: string };
 type Session = { room: { id: string; title: string; host_name?: string; host_id?: number }; serverUrl: string; token: string };
@@ -248,6 +251,8 @@ export default function LivePage() {
                 {flash && <p role="status" className="mt-2 text-center text-[10px] text-emerald-300">{flash}</p>}
               </details>
               </div>
+              <LiveInteractivePanel roomId={session.room.id} isHost={isHost} />
+              <DataSaverToggle />
               <div className="border-t border-white/10 px-3 py-2"><h3 className="mb-1 text-[11px] font-bold">Gift terbaru</h3>{snapshot.gifts.length ? snapshot.gifts.slice(0, 5).map((gift) => <p key={gift.id} className="py-0.5 text-[10px] text-slate-400">{gift.sender_name} mengirim {gift.gift_label} · {gift.points} pts</p>) : <p className="text-[10px] text-slate-600">Belum ada gift.</p>}</div>
             </aside>
           </div>
@@ -260,6 +265,7 @@ export default function LivePage() {
     <main className="blin9-live-lobby min-h-screen bg-[#070b14] px-3 pb-12 pt-5 text-white sm:px-6 sm:pt-8">
       <div className="mx-auto max-w-[1500px]">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3"><div><Link href="/feed" className="text-xs font-semibold text-blue-300 hover:text-white">← Kembali ke Feed</Link><p className="mt-3 text-xs font-bold uppercase tracking-[0.24em] text-blue-300">BLIN9 • CREATOR LIVE STUDIO</p><h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">Live sekarang</h1><p className="mt-2 max-w-xl text-sm text-slate-400">Mulai siaran Full HD, berinteraksi, dan lihat insight penonton secara langsung.</p></div><button onClick={() => void loadRooms()} className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold">Refresh</button></header>
+        <WatchNext />
         <section className="mb-8 rounded-2xl border border-blue-300/20 bg-gradient-to-br from-[#112542] to-[#0c1422] p-4 sm:p-6">
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"><label className="block"><span className="mb-2 block text-sm font-semibold text-slate-200">Judul siaran</span><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder="Contoh: Ngobrol bareng komunitas" className="min-h-12 w-full rounded-xl border border-white/15 bg-black/25 px-4 text-sm outline-none focus:border-blue-400" /></label><button disabled={busy || !title.trim()} onClick={() => void perform("start")} className="min-h-12 rounded-xl bg-blue-600 px-6 text-sm font-bold shadow-lg shadow-blue-950/40 transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Menyiapkan..." : "＋ Mulai Live"}</button></div>
           <p className="mt-3 text-xs text-slate-400">Kamera, mikrofon, chat, dan screen share tersedia setelah siaran terhubung.</p>
