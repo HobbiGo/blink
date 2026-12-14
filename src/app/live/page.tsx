@@ -6,6 +6,7 @@ import { Track, VideoPresets, type VideoCaptureOptions } from "livekit-client";
 import { createLiveVisualProcessor, type LiveVisualProcessor } from "@/lib/live-visual-processor";
 import "@livekit/components-styles";
 import Link from "next/link";
+import LiveGiftTray from "@/components/LiveGiftTray";
 
 type LiveRoom = { id: string; title: string; room_name?: string; host_name: string; host_avatar?: string | null; created_at?: string };
 type Session = { room: { id: string; title: string; host_name?: string; host_id?: number }; serverUrl: string; token: string };
@@ -27,6 +28,7 @@ export default function LivePage() {
   const [chatDraft, setChatDraft] = useState("");
   const [flash, setFlash] = useState("");
   const [followBusy, setFollowBusy] = useState(false);
+  const [sendingGiftCode, setSendingGiftCode] = useState<string | null>(null);
   const autoJoinAttempted = useRef(false);
   const liveStageRef = useRef<HTMLElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -236,10 +238,15 @@ export default function LivePage() {
               <div className="border-t border-white/10 p-3">
                 <p className="mb-2 text-xs font-bold">Interaksi penonton</p>
                 <div className="grid grid-cols-2 gap-1.5"><button onClick={() => void postActivity({ action: "reaction", reaction: "like" }).catch((e) => setNotice(e.message))} className="rounded-lg border border-white/10 py-1.5 text-[11px]">👍 Like · {snapshot.stats.likes}</button><button onClick={() => void postActivity({ action: "reaction", reaction: "love" }).catch((e) => setNotice(e.message))} className="rounded-lg border border-white/10 py-1.5 text-[11px]">❤️ Love · {snapshot.stats.loves}</button></div>
-                <details className="mt-2 border-t border-white/10 pt-2"><summary className="cursor-pointer text-[10px] font-bold text-slate-400">Gift virtual · tanpa nilai uang <span className="float-right">Buka</span></summary>
-                <div className="mt-2 grid grid-cols-3 gap-1.5">{[{ code: "rose", label: "🌹 Rose", points: 10 }, { code: "star", label: "⭐ Star", points: 50 }, { code: "crown", label: "👑 Crown", points: 100 }].map((gift) => <button key={gift.code} onClick={() => void postActivity({ action: "gift", gift: gift.code }).catch((e) => setNotice(e.message))} className="rounded-xl border border-blue-300/15 bg-blue-500/5 px-1 py-2 text-[10px] font-semibold">{gift.label}<span className="mt-1 block text-slate-400">{gift.points} pts</span></button>)}</div>
+                <details className="mt-2 border-t border-white/10 pt-2"><summary className="cursor-pointer text-[10px] font-bold text-slate-400">Gift virtual <span className="float-right">Buka</span></summary>
+                <div className="mt-2"><LiveGiftTray onSendGift={(giftCode) => {
+                  setSendingGiftCode(giftCode);
+                  void postActivity({ action: "gift", gift: giftCode })
+                    .catch((error) => setNotice(error instanceof Error ? error.message : "Gift gagal dikirim."))
+                    .finally(() => setSendingGiftCode(null));
+                }} sendingGiftCode={sendingGiftCode} /></div>
                 {flash && <p role="status" className="mt-2 text-center text-[10px] text-emerald-300">{flash}</p>}
-                <p className="mt-2 text-[9px] leading-4 text-slate-600">Poin hanya skor interaksi virtual, bukan saldo, pembayaran, atau uang yang dapat dicairkan.</p></details>
+              </details>
               </div>
               <div className="border-t border-white/10 px-3 py-2"><h3 className="mb-1 text-[11px] font-bold">Gift terbaru</h3>{snapshot.gifts.length ? snapshot.gifts.slice(0, 5).map((gift) => <p key={gift.id} className="py-0.5 text-[10px] text-slate-400">{gift.sender_name} mengirim {gift.gift_label} · {gift.points} pts</p>) : <p className="text-[10px] text-slate-600">Belum ada gift.</p>}</div>
             </aside>
