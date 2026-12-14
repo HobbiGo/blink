@@ -13,6 +13,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { GlobalLanguageSwitcher } from "@/components/GlobalLanguageProvider";
 import Blin9Logo from "@/components/Blin9Logo";
+import DataSaverToggle from "@/components/DataSaverToggle";
 import { useGlobalLanguage } from "@/components/GlobalLanguageProvider";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
@@ -854,6 +855,7 @@ export default function FeedPage() {
             </Link>
           </div>
         </div>
+      <div className="mx-auto max-w-[1500px] px-4 pt-2 md:px-7"><div className="ml-auto max-w-xs rounded-xl border border-white/10 bg-[#101a2e]"><DataSaverToggle /></div></div>
       </header>
 
       <div className="mx-auto grid max-w-[1500px] gap-6 px-4 py-6 md:px-7 lg:grid-cols-[230px_minmax(0,1fr)_260px]">
