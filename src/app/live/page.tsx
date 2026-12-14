@@ -28,6 +28,26 @@ export default function LivePage() {
   const [flash, setFlash] = useState("");
   const [followBusy, setFollowBusy] = useState(false);
   const autoJoinAttempted = useRef(false);
+  const liveStageRef = useRef<HTMLElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === liveStageRef.current);
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+
+  async function toggleLiveFullscreen() {
+    try {
+      if (document.fullscreenElement === liveStageRef.current) {
+        await document.exitFullscreen();
+      } else {
+        await liveStageRef.current?.requestFullscreen();
+      }
+    } catch {
+      setNotice("Mode layar penuh tidak didukung browser ini.");
+    }
+  }
 
   // A new processor is created per room because LiveKit destroys it on disconnect.
   const liveVisualProcessor = useMemo(
@@ -164,11 +184,14 @@ export default function LivePage() {
         <div className="mx-auto max-w-[1600px]">
           <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-300">BLIN9 • CREATOR LIVE STUDIO</p><h1 className="mt-1 text-xl font-bold sm:text-2xl">{session.room.title}</h1></div>
-            <button disabled={busy} onClick={() => isHost ? void perform("end", session.room.id) : setSession(null)} className="rounded-xl border border-rose-300/25 bg-rose-500/10 px-4 py-2.5 text-sm font-semibold text-rose-100 disabled:opacity-50">{isHost ? "Akhiri siaran" : "Keluar dari Live"}</button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => void toggleLiveFullscreen()} className="rounded-xl border border-cyan-300/25 bg-cyan-500/10 px-4 py-2.5 text-sm font-semibold text-cyan-100">{isFullscreen ? "Keluar layar penuh" : "⛶ Layar penuh"}</button>
+              <button disabled={busy} onClick={() => isHost ? void perform("end", session.room.id) : setSession(null)} className="rounded-xl border border-rose-300/25 bg-rose-500/10 px-4 py-2.5 text-sm font-semibold text-rose-100 disabled:opacity-50">{isHost ? "Akhiri siaran" : "Keluar dari Live"}</button>
+            </div>
           </header>
           {notice && <div role="status" className="mb-3 rounded-xl border border-amber-300/25 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">{notice}</div>}
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <section className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422]">
+            <section ref={liveStageRef} className={`min-w-0 overflow-hidden border border-white/10 bg-[#0c1422] ${isFullscreen ? "h-[100dvh] w-screen overflow-y-auto rounded-none" : "rounded-2xl"}`}>
               <div className="blin9-live-room-stage relative">
               <LiveKitRoom
                 video={isHost} audio={isHost} token={session.token} serverUrl={session.serverUrl} connect
@@ -178,7 +201,7 @@ export default function LivePage() {
                   if (isHost) void fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "end", id: session.room.id }) });
                   setSession(null); setIsHost(false); void loadRooms();
                 }}
-                data-lk-theme="default" style={{ height: "min(72vh, 820px)", minHeight: "380px" }}
+                data-lk-theme="default" style={{ height: isFullscreen ? "calc(100dvh - 190px)" : "min(72vh, 820px)", minHeight: isFullscreen ? "min(45vh, 380px)" : "380px" }}
               >
                 <LiveMediaStage isHost={isHost} visualProcessor={liveVisualProcessor} chat={snapshot.chat} chatDraft={chatDraft} setChatDraft={setChatDraft} onSendChat={sendChat} />
                 <RoomAudioRenderer />
