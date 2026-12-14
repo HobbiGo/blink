@@ -202,7 +202,7 @@ export default function LivePage() {
                   if (isHost) void fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "end", id: session.room.id }) });
                   setSession(null); setIsHost(false); void loadRooms();
                 }}
-                data-lk-theme="default" style={{ height: isFullscreen ? "calc(100dvh - 210px)" : "min(84dvh, 900px)", minHeight: isFullscreen ? "calc(100dvh - 210px)" : "560px" }}
+                data-lk-theme="default" style={{ height: isFullscreen ? "100dvh" : "auto", minHeight: isFullscreen ? "100dvh" : "0" }}
               >
                 <LiveMediaStage isHost={isHost} visualProcessor={liveVisualProcessor} chat={snapshot.chat} chatDraft={chatDraft} setChatDraft={setChatDraft} onSendChat={sendChat} />
                 <RoomAudioRenderer />
@@ -218,7 +218,7 @@ export default function LivePage() {
                 <Stat label="Love" value={snapshot.stats.loves} />
                 <Stat label="Gift" value={snapshot.stats.gift_count} />
               </div>
-              <div className="border-t border-white/10 p-4">
+              <details className="border-t border-white/10"><summary className="cursor-pointer list-none px-4 py-3 text-xs font-bold text-slate-300">Creator Live Insights · Detail statistik <span className="float-right text-slate-500">Buka / tutup</span></summary><div className="px-3 pb-3">
                 <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-bold">Creator Live Insights</h2><span className="text-[10px] text-slate-500">Pembaruan otomatis tiap 5 detik</span></div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
                   <div className="rounded-xl bg-white/[0.04] p-3"><p className="text-[10px] text-slate-400">Gift points</p><p className="mt-1 text-lg font-bold">{snapshot.stats.gift_points || 0}</p></div>
@@ -227,7 +227,7 @@ export default function LivePage() {
                 </div>
                 {isHost && <div className="mt-3 rounded-xl border border-white/10 p-3"><p className="mb-2 text-xs font-bold text-slate-300">Viewer yang sedang menonton</p><p className="text-xs text-slate-400">{snapshot.viewers.length ? snapshot.viewers.join(" · ") : "Belum ada viewer lain."}</p></div>}
                 <p className="mt-3 text-[10px] leading-5 text-slate-500">Target video Full HD 1920×1080 hingga 30 FPS. Kualitas aktual menyesuaikan kamera, browser, dan jaringan. Presentasi file dapat dilakukan melalui tombol Share Screen di kontrol LiveKit, lalu pilih jendela atau tab presentasi.</p>
-              </div>
+              </div></details>
             </section>
 
             <aside className="flex min-h-[520px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422]">
@@ -301,13 +301,13 @@ function LiveMediaStage({ isHost, visualProcessor, chat, chatDraft, setChatDraft
   }
 
   return (
-    <div className="relative flex h-full min-h-0 w-full flex-col bg-[#05080f]">
+    <div className="relative flex min-h-[82vh] w-full flex-col bg-[#05080f]">
       <div className="relative z-30 flex flex-wrap items-center justify-end gap-1 border-b border-white/10 bg-[#080e18] px-2 py-1.5">
         <span className="mr-auto text-[10px] font-semibold text-slate-400">Layout video</span>
         {(["auto", "split", "single"] as const).map(mode => <button key={mode} type="button" aria-pressed={layoutMode === mode} onClick={() => setLayoutMode(mode)} className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-bold ${layoutMode === mode ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10 text-slate-400"}`}>{mode === "auto" ? "Auto" : mode === "split" ? "2 sisi" : "1 sisi"}</button>)}
         {layoutMode === "single" && tracks.length > 1 && <select aria-label="Pilih video utama" value={focusedTrackKey} onChange={event => setFocusedTrackKey(event.target.value)} className="max-w-40 rounded-lg border border-white/10 bg-[#0b1728] px-2 py-2 text-[10px] text-white">{tracks.map(track => <option key={trackKey(track)} value={trackKey(track)}>{track.participant.name || track.participant.identity}{track.source === Track.Source.ScreenShare ? " · Presentasi" : " · Kamera"}</option>)}</select>}
       </div>
-      <div className={`grid min-h-0 flex-1 gap-1 p-1 ${layoutMode === "split" || (layoutMode === "auto" && tracks.length > 1) ? "grid-cols-2" : "grid-cols-1"}`}>
+      <div className={`grid min-h-[58vh] flex-1 gap-1 p-1 ${layoutMode === "split" || (layoutMode === "auto" && tracks.length > 1) ? "grid-cols-2" : "grid-cols-1"}`}>
         {visibleTracks.map((track) => (
           <div key={`${track.participant.identity}-${track.source}`} className="relative min-h-0 overflow-hidden rounded-lg bg-[#0b1220]">
             <div className="h-full w-full">
@@ -339,7 +339,7 @@ function LiveMediaStage({ isHost, visualProcessor, chat, chatDraft, setChatDraft
         </form>
       </div>
       {isHost && (
-        <div className="relative z-30 border-t border-white/10 bg-[#0a111e] px-2 py-2">
+        <details className="relative z-30 border-t border-white/10 bg-[#0a111e]"><summary className="cursor-pointer list-none px-3 py-2.5 text-xs font-bold text-slate-200">✦ Pengaturan kamera · Visual mode, dekorasi, mic & kamera <span className="float-right text-slate-400">Buka / tutup</span></summary><div className="px-2 pb-2">
           <div className="mb-2 flex items-center justify-between gap-2">
             <div><p className="text-[11px] font-bold text-white">✦ Live Visual Studio</p><p className="text-[9px] text-slate-500">Efek kamera</p></div>
             <span className="rounded-full bg-rose-500/15 px-2.5 py-1 text-[10px] font-black text-rose-200">● ON AIR</span>
@@ -367,7 +367,8 @@ function LiveMediaStage({ isHost, visualProcessor, chat, chatDraft, setChatDraft
           </button>
           {controlError && <span role="status" className="w-full text-center text-[10px] text-rose-200">{controlError}</span>}
           </div>
-        </div>
+          </div>
+        </details>
       )}
     </div>
   );
