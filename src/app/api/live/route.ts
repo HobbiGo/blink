@@ -30,7 +30,12 @@ function liveKitConfig() {
 
 function roomService() {
   const config = liveKitConfig();
-  return config ? new RoomServiceClient(config.url, config.key, config.secret) : null;
+  if (!config) return null;
+
+  // LiveKit client connections use wss://, while the server-side RoomServiceClient
+  // requires the HTTPS API host. Keep the original WSS URL for browser tokens.
+  const apiHost = config.url.replace(/^wss:\/\//i, "https://");
+  return new RoomServiceClient(apiHost, config.key, config.secret);
 }
 
 async function issueToken(roomName: string, user: User, host: boolean) {
