@@ -190,7 +190,7 @@ export default function LivePage() {
             </div>
           </header>
           {notice && <div role="status" className="mb-3 rounded-xl border border-amber-300/25 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">{notice}</div>}
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
             <section ref={liveStageRef} className={`relative min-w-0 overflow-hidden border border-white/10 bg-[#0c1422] ${isFullscreen ? "h-[100dvh] w-screen overflow-y-auto rounded-none" : "rounded-2xl"}`}>
               {isFullscreen && <button type="button" onClick={() => void toggleLiveFullscreen()} className="fixed right-3 top-3 z-[100] rounded-full border border-white/30 bg-slate-950/90 px-4 py-3 text-sm font-bold text-white shadow-xl backdrop-blur-md">✕ Keluar layar penuh</button>}
               <div className="blin9-live-room-stage relative">
@@ -230,14 +230,14 @@ export default function LivePage() {
               </div></details>
             </section>
 
-            <aside className="flex min-h-[520px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422]">
-              <div className="border-b border-white/10 p-4"><div className="flex items-center justify-between gap-2"><div><h2 className="font-bold">Aktivitas Live</h2><p className="mt-1 text-[10px] text-slate-500">Ruang percakapan Live</p></div>{!isHost && <button onClick={() => void toggleHostFollow()} disabled={followBusy || !session.room.host_id} className="rounded-full border border-blue-300/30 bg-blue-500/10 px-3 py-2 text-xs font-bold text-blue-100 disabled:opacity-50">{followBusy ? "Memproses..." : snapshot.viewerFollows ? "✓ Following" : "+ Follow"}</button>}</div></div>
-              <div className="border-b border-white/10 p-3 text-xs text-slate-400">Penonton bergabung: <b className="text-white">{snapshot.viewerCount}</b>{snapshot.viewers.length > 0 && <p className="mt-2 truncate text-[11px]">{snapshot.viewers.slice(0,5).join(" · ")}</p>}</div>
+            <aside className="flex min-h-0 max-h-[72vh] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422] xl:sticky xl:top-4 xl:self-start">
+              <div className="border-b border-white/10 px-3 py-2.5"><div className="flex items-center justify-between gap-2"><div><h2 className="font-bold">Aktivitas Live</h2><p className="mt-1 text-[10px] text-slate-500">Ruang percakapan Live</p></div>{!isHost && <button onClick={() => void toggleHostFollow()} disabled={followBusy || !session.room.host_id} className="rounded-full border border-blue-300/30 bg-blue-500/10 px-3 py-2 text-xs font-bold text-blue-100 disabled:opacity-50">{followBusy ? "Memproses..." : snapshot.viewerFollows ? "✓ Following" : "+ Follow"}</button>}</div></div>
+              <div className="border-b border-white/10 px-3 py-2 text-[11px] text-slate-400">Penonton: <b className="text-white">{snapshot.viewerCount}</b>{snapshot.viewers.length > 0 && <p className="mt-2 truncate text-[11px]">{snapshot.viewers.slice(0,5).join(" · ")}</p>}</div>
               <div className="border-t border-white/10 p-3">
                 <p className="mb-2 text-xs font-bold">Interaksi penonton</p>
-                <div className="grid grid-cols-2 gap-2"><button onClick={() => void postActivity({ action: "reaction", reaction: "like" }).catch((e) => setNotice(e.message))} className="rounded-xl border border-white/10 py-2 text-xs">👍 Like · {snapshot.stats.likes}</button><button onClick={() => void postActivity({ action: "reaction", reaction: "love" }).catch((e) => setNotice(e.message))} className="rounded-xl border border-white/10 py-2 text-xs">❤️ Love · {snapshot.stats.loves}</button></div>
-                <p className="mb-2 mt-3 text-[10px] font-bold uppercase tracking-wide text-slate-500">Gift virtual · tanpa nilai uang</p>
-                <div className="grid grid-cols-3 gap-2">{[{ code: "rose", label: "🌹 Rose", points: 10 }, { code: "star", label: "⭐ Star", points: 50 }, { code: "crown", label: "👑 Crown", points: 100 }].map((gift) => <button key={gift.code} onClick={() => void postActivity({ action: "gift", gift: gift.code }).catch((e) => setNotice(e.message))} className="rounded-xl border border-blue-300/15 bg-blue-500/5 px-1 py-2 text-[10px] font-semibold">{gift.label}<span className="mt-1 block text-slate-400">{gift.points} pts</span></button>)}</div>
+                <div className="grid grid-cols-2 gap-1.5"><button onClick={() => void postActivity({ action: "reaction", reaction: "like" }).catch((e) => setNotice(e.message))} className="rounded-lg border border-white/10 py-1.5 text-[11px]">👍 Like · {snapshot.stats.likes}</button><button onClick={() => void postActivity({ action: "reaction", reaction: "love" }).catch((e) => setNotice(e.message))} className="rounded-lg border border-white/10 py-1.5 text-[11px]">❤️ Love · {snapshot.stats.loves}</button></div>
+                <details className="mt-2 border-t border-white/10 pt-2"><summary className="cursor-pointer text-[10px] font-bold text-slate-400">Gift virtual · tanpa nilai uang <span className="float-right">Buka</span></summary>
+                <div className="mt-2 grid grid-cols-3 gap-1.5">{[{ code: "rose", label: "🌹 Rose", points: 10 }, { code: "star", label: "⭐ Star", points: 50 }, { code: "crown", label: "👑 Crown", points: 100 }].map((gift) => <button key={gift.code} onClick={() => void postActivity({ action: "gift", gift: gift.code }).catch((e) => setNotice(e.message))} className="rounded-xl border border-blue-300/15 bg-blue-500/5 px-1 py-2 text-[10px] font-semibold">{gift.label}<span className="mt-1 block text-slate-400">{gift.points} pts</span></button>)}</div>
                 {flash && <p role="status" className="mt-2 text-center text-[10px] text-emerald-300">{flash}</p>}
                 <p className="mt-2 text-[9px] leading-4 text-slate-600">Poin hanya skor interaksi virtual, bukan saldo, pembayaran, atau uang yang dapat dicairkan.</p>
               </div>
@@ -301,13 +301,13 @@ function LiveMediaStage({ isHost, visualProcessor, chat, chatDraft, setChatDraft
   }
 
   return (
-    <div className="relative flex min-h-[82vh] w-full flex-col bg-[#05080f]">
+    <div className="relative flex min-h-[72vh] w-full flex-col bg-[#05080f]">
       <div className="relative z-30 flex flex-wrap items-center justify-end gap-1 border-b border-white/10 bg-[#080e18] px-2 py-1.5">
         <span className="mr-auto text-[10px] font-semibold text-slate-400">Layout video</span>
-        {(["auto", "split", "single"] as const).map(mode => <button key={mode} type="button" aria-pressed={layoutMode === mode} onClick={() => setLayoutMode(mode)} className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-bold ${layoutMode === mode ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10 text-slate-400"}`}>{mode === "auto" ? "Auto" : mode === "split" ? "2 sisi" : "1 sisi"}</button>)}
+        {(["auto", "single", "split", "triple"] as const).map(mode => <button key={mode} type="button" aria-pressed={layoutMode === mode} onClick={() => setLayoutMode(mode)} className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-bold ${layoutMode === mode ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-100" : "border-white/10 text-slate-400"}`}>{mode === "auto" ? "Auto" : mode === "split" ? "2 layar" : mode === "triple" ? "3 layar" : "1 layar"}</button>)}
         {layoutMode === "single" && tracks.length > 1 && <select aria-label="Pilih video utama" value={focusedTrackKey} onChange={event => setFocusedTrackKey(event.target.value)} className="max-w-40 rounded-lg border border-white/10 bg-[#0b1728] px-2 py-2 text-[10px] text-white">{tracks.map(track => <option key={trackKey(track)} value={trackKey(track)}>{track.participant.name || track.participant.identity}{track.source === Track.Source.ScreenShare ? " · Presentasi" : " · Kamera"}</option>)}</select>}
       </div>
-      <div className={`grid min-h-[58vh] flex-1 gap-1 p-1 ${layoutMode === "split" || (layoutMode === "auto" && tracks.length > 1) ? "grid-cols-2" : "grid-cols-1"}`}>
+      <div className={`grid min-h-[64vh] flex-1 gap-1 p-1 ${layoutMode === "triple" ? "grid-cols-2 lg:grid-cols-3" : layoutMode === "split" || (layoutMode === "auto" && tracks.length > 1) ? "grid-cols-2" : "grid-cols-1"}`}>
         {visibleTracks.map((track) => (
           <div key={`${track.participant.identity}-${track.source}`} className="relative min-h-0 overflow-hidden rounded-lg bg-[#0b1220]">
             <div className="h-full w-full">
