@@ -180,7 +180,7 @@ export default function LivePage() {
 
   if (session) {
     return (
-      <main className="min-h-screen bg-[#070b14] px-3 py-4 text-white sm:px-6">
+      <main className="blin9-live-session min-h-screen bg-[#070b14] px-3 py-4 text-white sm:px-6">
         <div className="mx-auto max-w-[1600px]">
           <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-300">BLIN9 • CREATOR LIVE STUDIO</p><h1 className="mt-1 text-xl font-bold sm:text-2xl">{session.room.title}</h1></div>
@@ -250,7 +250,7 @@ export default function LivePage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#070b14] px-3 pb-12 pt-5 text-white sm:px-6 sm:pt-8">
+    <main className="blin9-live-lobby min-h-screen bg-[#070b14] px-3 pb-12 pt-5 text-white sm:px-6 sm:pt-8">
       <div className="mx-auto max-w-[1500px]">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3"><div><Link href="/feed" className="text-xs font-semibold text-blue-300 hover:text-white">← Kembali ke Feed</Link><p className="mt-3 text-xs font-bold uppercase tracking-[0.24em] text-blue-300">BLIN9 • CREATOR LIVE STUDIO</p><h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">Live sekarang</h1><p className="mt-2 max-w-xl text-sm text-slate-400">Mulai siaran Full HD, berinteraksi, dan lihat insight penonton secara langsung.</p></div><button onClick={() => void loadRooms()} className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold">Refresh</button></header>
         <section className="mb-8 rounded-2xl border border-blue-300/20 bg-gradient-to-br from-[#112542] to-[#0c1422] p-4 sm:p-6">
