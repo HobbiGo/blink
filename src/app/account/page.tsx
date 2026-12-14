@@ -6,7 +6,6 @@ import Link from "next/link";
 import Blin9Logo from "@/components/Blin9Logo";
 import Image from "next/image";
 import AccountActivity from "@/components/AccountActivity";
-import AccountActivity from "@/components/AccountActivity";
 
 type Profile = {
   user_id: number;
