@@ -27,3 +27,5 @@ CREATE TABLE IF NOT EXISTS public.blin9_live_questions (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS blin9_live_questions_room_created_idx ON public.blin9_live_questions(room_id, created_at DESC);
+
+ALTER TABLE public.blin9_live_rooms ADD COLUMN IF NOT EXISTS gift_goal_points integer NOT NULL DEFAULT 1000 CHECK (gift_goal_points BETWEEN 100 AND 10000000);
