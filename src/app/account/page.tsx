@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Blin9Logo from "@/components/Blin9Logo";
 import Image from "next/image";
 
 type Profile = {
@@ -433,63 +434,60 @@ export default function PersonalAccountPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#07111f] text-white">
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#07111f]/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-          <Link
-            href="/"
-            className="text-2xl font-black tracking-tight"
-          >
-            BLIN9<span className="text-blue-400">.</span>
+    <main className="min-h-[100dvh] bg-[#0b1220] text-[#f2efe9]">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b1220]/95 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
+          <Link href="/feed" aria-label="BLIN9 Feed" className="flex shrink-0 items-center">
+            <Blin9Logo className="text-xl" />
           </Link>
 
-          <nav className="flex flex-wrap items-center justify-end gap-2 text-xs sm:gap-4 sm:text-sm">
+          <nav aria-label="Account navigation" className="flex max-w-full flex-wrap items-center justify-end gap-1.5 text-[11px] sm:gap-3 sm:text-xs">
             <Link href="/feed" className="text-gray-400 transition hover:text-white">Feed</Link>
             <Link href="/invitations" className="text-gray-400 transition hover:text-white">Invitations</Link>
 
-            <span className="rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-sm text-blue-300">
+            <span className="whitespace-nowrap rounded-full border border-white/15 bg-[#141e32] px-2.5 py-1.5 text-[11px] font-bold text-[#dce3ee]">
               Personal Account
             </span>
           </nav>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-5 py-10">
-        <section aria-label="Profile shortcuts" className="mb-8 grid gap-3 sm:grid-cols-3">
-          <Link href="/feed?create=1" className="group rounded-2xl border border-blue-400/25 bg-gradient-to-br from-blue-500/15 to-cyan-500/5 p-5 transition hover:-translate-y-0.5 hover:border-blue-300/50">
+      <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7">
+        <section aria-label="Profile shortcuts" className="mb-5 grid gap-2.5 sm:grid-cols-3">
+          <Link href="/feed?create=1" className="group rounded-2xl border border-white/10 bg-[#101a2e] p-4 transition hover:border-white/20 hover:bg-[#141e32]">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-500/20 text-2xl text-blue-200">＋</span>
             <span className="mt-4 block text-sm font-bold text-white">Upload & Create</span>
             <span className="mt-1 block text-xs leading-5 text-slate-400">Share a photo, video, or update to Feed</span>
           </Link>
-          <Link href="/feed" className="rounded-2xl border border-white/10 bg-[#0c192a] p-5 transition hover:-translate-y-0.5 hover:border-cyan-300/30">
+          <Link href="/feed" className="rounded-2xl border border-white/10 bg-[#101a2e] p-4 transition hover:border-white/20 hover:bg-[#141e32]">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-500/10 text-xl text-cyan-200">▣</span>
             <span className="mt-4 block text-sm font-bold text-white">My Feed</span>
             <span className="mt-1 block text-xs leading-5 text-slate-400">Return to the social stream</span>
           </Link>
-          <Link href="/following" className="rounded-2xl border border-white/10 bg-[#0c192a] p-5 transition hover:-translate-y-0.5 hover:border-cyan-300/30">
+          <Link href="/following" className="rounded-2xl border border-white/10 bg-[#101a2e] p-4 transition hover:border-white/20 hover:bg-[#141e32]">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-500/10 text-xl text-cyan-200">◎</span>
             <span className="mt-4 block text-sm font-bold text-white">Following</span>
-            <span className="mt-1 block text-xs leading-5 text-slate-400">Manage people and companies you follow</span>
+            <span className="mt-1 block text-xs leading-5 text-slate-400">Manage the people you follow</span>
           </Link>
         </section>
-        <div className="mb-9">
-          <p className="text-xs font-semibold tracking-[0.3em] text-blue-400">
+        <div className="mb-5">
+          <p className="text-[10px] font-extrabold tracking-[0.2em] text-[#9aa7bc]">
             ACCOUNT MANAGEMENT
           </p>
 
-          <h1 className="mt-3 text-3xl font-bold md:text-4xl">
+          <h1 className="mt-1 text-2xl font-black tracking-tight text-[#f2efe9] sm:text-3xl">
             Personal Account
           </h1>
 
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-400">
+          <p className="mt-2 max-w-2xl text-xs leading-5 text-[#9aa7bc] sm:text-sm">
             Manage your personal identity, profile information,
             contact details, and visibility across the BLIN9 ecosystem.
           </p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-          <aside className="space-y-5">
-            <section className="rounded-2xl border border-white/10 bg-[#0c192a] p-6">
+        <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <aside className="space-y-4">
+            <section className="rounded-2xl border border-white/10 bg-[#101a2e] p-4 sm:p-5">
               <div className="flex flex-col items-center text-center">
                 {profile.avatar_url ? (
                   <Image
@@ -550,7 +548,7 @@ export default function PersonalAccountPage() {
             </section>
 
             {/* Public Profile Link */}
-            <section className="rounded-2xl border border-blue-500/30 bg-[#0c192a] p-5">
+            <section className="rounded-2xl border border-white/10 bg-[#101a2e] p-4">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold text-white">
                   Public Profile Link
@@ -625,7 +623,7 @@ export default function PersonalAccountPage() {
               )}
             </section>
 
-            <section className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-5">
+            <section className="rounded-2xl border border-white/10 bg-[#101a2e] p-4">
               <p className="text-sm font-semibold text-blue-300">
                 BLIN9 Identity
               </p>
@@ -636,8 +634,8 @@ export default function PersonalAccountPage() {
             </section>
           </aside>
 
-          <form onSubmit={saveProfile} className="space-y-6">
-            <section className="rounded-2xl border border-white/10 bg-[#0c192a] p-5 md:p-7">
+          <form onSubmit={saveProfile} className="space-y-4">
+            <section className="rounded-2xl border border-white/10 bg-[#101a2e] p-4 sm:p-5">
               <div className="mb-6">
                 <h2 className="text-lg font-semibold">
                   Personal Information
@@ -737,7 +735,7 @@ export default function PersonalAccountPage() {
               </div>
             </section>
 
-            <section className="rounded-2xl border border-white/10 bg-[#0c192a] p-5 md:p-7">
+            <section className="rounded-2xl border border-white/10 bg-[#101a2e] p-4 sm:p-5">
               <div className="mb-6">
                 <h2 className="text-lg font-semibold">
                   Contact Information
@@ -825,7 +823,7 @@ export default function PersonalAccountPage() {
               </div>
             </section>
 
-            <section className="rounded-2xl border border-white/10 bg-[#0c192a] p-5 md:p-7">
+            <section className="rounded-2xl border border-white/10 bg-[#101a2e] p-4 sm:p-5">
               <div className="mb-6">
                 <h2 className="text-lg font-semibold">
                   Profile Visibility
