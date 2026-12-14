@@ -189,12 +189,21 @@ function getInitials(value: string) {
 
 function FeedVideo({ src, poster, captions }: { src: string; poster?: string | null; captions?: string | null }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [dataSaver, setDataSaver] = useState(false);
+
+  useEffect(() => {
+    setDataSaver(localStorage.getItem("blin9-data-saver") === "1");
+    const update = (event: Event) => setDataSaver(Boolean((event as CustomEvent<{ enabled: boolean }>).detail?.enabled));
+    window.addEventListener("blin9:data-saver", update);
+    return () => window.removeEventListener("blin9:data-saver", update);
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
     video.muted = true;
+    if (dataSaver) { video.pause(); return () => video.pause(); }
     if (typeof IntersectionObserver === "undefined") {
       void video.play().catch(() => undefined);
       return () => video.pause();
@@ -218,7 +227,7 @@ function FeedVideo({ src, poster, captions }: { src: string; poster?: string | n
       observer.disconnect();
       video.pause();
     };
-  }, [src]);
+  }, [src, dataSaver]);
 
   async function openFullscreen() {
     const video = videoRef.current;
@@ -241,7 +250,7 @@ function FeedVideo({ src, poster, captions }: { src: string; poster?: string | n
         muted
         loop
         playsInline
-        preload="none"
+        preload={dataSaver ? "none" : "metadata"}
         className="blin9-feed-video w-full bg-black object-contain"
       >
         {captions && <track kind="captions" src={captions} srcLang="id" label="Subtitle otomatis" default />}
