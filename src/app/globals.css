@@ -3231,3 +3231,303 @@ body:has(.blin9-feed-page) .blin9-language-control[data-placement="global"] { di
 @media(max-width:640px) {
   .blin9-live-room-stage .lk-video-conference { min-height:380px; }
 }
+
+
+/* ==========================================================
+   BLIN9 — MIDNIGHT NAVY PREMIUM
+   Visual-only layer. No gold. Existing interactions/data intact.
+========================================================== */
+:root {
+  --blin9-midnight: #080e19;
+  --blin9-panel: #0e1829;
+  --blin9-card: #111d30;
+  --blin9-card-raised: #17243a;
+  --blin9-ivory: #f2efe9;
+  --blin9-silver: #aebbd0;
+  --blin9-muted: #8292a9;
+  --blin9-edge: rgba(174, 190, 214, .13);
+  --blin9-live-red: #e5484d;
+}
+
+/* Feed canvas and header */
+.blin9-feed-page {
+  background: var(--blin9-midnight) !important;
+  color: var(--blin9-ivory) !important;
+}
+body:has(.blin9-feed-page) {
+  background: var(--blin9-midnight) !important;
+}
+.blin9-feed-header {
+  min-height: 66px;
+  border-color: var(--blin9-edge) !important;
+  background: rgba(8, 14, 25, .96) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .16);
+}
+.blin9-feed-header-inner {
+  min-height: 66px;
+}
+.blin9-feed-search input {
+  border-color: var(--blin9-edge) !important;
+  background: rgba(255,255,255,.035) !important;
+  color: var(--blin9-ivory) !important;
+}
+.blin9-feed-search input:focus {
+  border-color: rgba(174,190,214,.38) !important;
+}
+.blin9-feed-avatar {
+  border-color: rgba(174,190,214,.28) !important;
+  background: #1b2a40 !important;
+  color: var(--blin9-ivory) !important;
+}
+
+/* Desktop columns: balanced sidebar, roomy feed, compact utility rail */
+.blin9-feed-page > .mx-auto.grid {
+  max-width: 1440px !important;
+  gap: 22px !important;
+}
+@media (min-width: 1280px) {
+  .blin9-feed-page > .mx-auto.grid {
+    grid-template-columns: 210px minmax(0, 1fr) 270px !important;
+    gap: 24px !important;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .blin9-feed-page > .mx-auto.grid {
+    grid-template-columns: 190px minmax(0, 1fr) !important;
+    gap: 18px !important;
+  }
+}
+.blin9-feed-sidebar > div > section,
+.blin9-feed-page article[id^="post-"],
+.blin9-feed-page > .mx-auto.grid > aside > div > section {
+  border-color: var(--blin9-edge) !important;
+  background: linear-gradient(155deg, #111d30 0%, #0d1727 100%) !important;
+  box-shadow: 0 14px 38px rgba(0,0,0,.16);
+}
+.blin9-feed-sidebar .blin9-side-link {
+  min-height: 42px;
+  border-radius: 11px;
+  color: #aebbd0;
+  transition: background .18s ease, color .18s ease;
+}
+.blin9-feed-sidebar .blin9-side-link:hover,
+.blin9-feed-sidebar .blin9-side-link.active {
+  background: #1a2a42 !important;
+  color: #f2efe9 !important;
+}
+.blin9-feed-heading h1 {
+  letter-spacing: -.035em;
+}
+.blin9-feed-refresh {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--blin9-edge);
+  border-radius: 12px;
+  background: #142137;
+  color: var(--blin9-silver);
+}
+.blin9-feed-page article[id^="post-"] {
+  overflow: hidden;
+  border-radius: 17px !important;
+  transition: border-color .18s ease, transform .18s ease;
+}
+.blin9-feed-page article[id^="post-"]:hover {
+  border-color: rgba(174,190,214,.25) !important;
+}
+.blin9-feed-page article[id^="post-"] .blin9-feed-media-item {
+  background: #050a12;
+}
+.blin9-feed-page article[id^="post-"] .blin9-feed-image,
+.blin9-feed-page article[id^="post-"] .blin9-feed-video {
+  background: #050a12;
+}
+.blin9-feed-page .blin9-feed-action-button {
+  border-color: var(--blin9-edge);
+  background: rgba(255,255,255,.025);
+  color: #c5cfdd;
+}
+.blin9-feed-page .blin9-feed-action-button > span:first-child {
+  color: #c2cede;
+}
+.blin9-feed-page .blin9-feed-action-button.is-liked {
+  border-color: rgba(174,190,214,.3);
+  background: rgba(174,190,214,.09);
+  color: #f2efe9;
+}
+.blin9-feed-page .blin9-feed-actions-secondary button {
+  color: #9aa9bd;
+}
+.blin9-feed-page .blin9-feed-actions-secondary button:hover {
+  background: rgba(174,190,214,.08);
+  color: #f2efe9;
+}
+
+/* Replace electric-blue decorative accents with quiet silver-blue.
+   Red remains reserved for LIVE indicators and the official logo. */
+.blin9-feed-page [class*="text-blue-"],
+.blin9-feed-page [class*="text-cyan-"] {
+  color: #b8c5d7 !important;
+}
+.blin9-feed-page [class*="border-blue-"],
+.blin9-feed-page [class*="border-cyan-"] {
+  border-color: rgba(174,190,214,.22) !important;
+}
+.blin9-feed-page [class*="bg-blue-"],
+.blin9-feed-page [class*="bg-cyan-"] {
+  background-color: rgba(174,190,214,.08) !important;
+}
+.blin9-feed-page .text-rose-400,
+.blin9-feed-page [class*="text-rose-"] {
+  color: #ff7479 !important;
+}
+.blin9-feed-page [class*="bg-rose-"] {
+  background-color: rgba(229,72,77,.14) !important;
+}
+.blin9-feed-page [class*="border-rose-"] {
+  border-color: rgba(229,72,77,.35) !important;
+}
+
+/* Mobile: tighter header, edge-to-edge media, clear bottom navigation */
+@media (max-width: 767px) {
+  .blin9-feed-header,
+  .blin9-feed-header-inner {
+    min-height: 58px;
+  }
+  .blin9-feed-page > .mx-auto.grid {
+    display: block !important;
+    padding: 13px 11px calc(86px + env(safe-area-inset-bottom)) !important;
+  }
+  .blin9-feed-heading {
+    margin-bottom: 14px !important;
+  }
+  .blin9-feed-page article[id^="post-"] {
+    margin-bottom: 14px;
+    border-radius: 14px !important;
+  }
+  .blin9-feed-page article[id^="post-"] .blin9-feed-image,
+  .blin9-feed-page article[id^="post-"] .blin9-feed-video {
+    max-height: 76svh;
+  }
+  .blin9-feed-mobile-nav {
+    border-top-color: var(--blin9-edge) !important;
+    background: rgba(7,13,23,.97) !important;
+  }
+  .blin9-mobile-nav-link {
+    color: #9aa9bd;
+  }
+  .blin9-mobile-nav-link.active {
+    color: #f2efe9 !important;
+    background: rgba(174,190,214,.10) !important;
+  }
+  .blin9-mobile-create {
+    border-color: rgba(174,190,214,.28) !important;
+    background: #26364d !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Live Studio active room */
+.blin9-live-session {
+  background: var(--blin9-midnight) !important;
+  color: var(--blin9-ivory) !important;
+}
+.blin9-live-session > div > header {
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--blin9-edge);
+}
+.blin9-live-session > div > header [class*="text-blue-"],
+.blin9-live-session > div > header [class*="text-cyan-"] {
+  color: #b8c5d7 !important;
+}
+.blin9-live-session > div > .grid > section,
+.blin9-live-session > div > .grid > aside {
+  border-color: var(--blin9-edge) !important;
+  background: #0d1727 !important;
+  box-shadow: 0 16px 42px rgba(0,0,0,.2);
+}
+.blin9-live-session .blin9-live-room-stage {
+  background: #03070d;
+}
+.blin9-live-session .blin9-live-room-stage [class*="border-cyan-"],
+.blin9-live-session .blin9-live-room-stage [class*="border-blue-"] {
+  border-color: rgba(174,190,214,.24) !important;
+}
+.blin9-live-session .blin9-live-room-stage [class*="bg-cyan-"],
+.blin9-live-session .blin9-live-room-stage [class*="bg-blue-"] {
+  background-color: rgba(174,190,214,.12) !important;
+}
+.blin9-live-session .blin9-live-room-stage [class*="text-cyan-"],
+.blin9-live-session .blin9-live-room-stage [class*="text-blue-"] {
+  color: #d0d9e6 !important;
+}
+.blin9-live-session > div > .grid > aside button {
+  transition: background .18s ease, border-color .18s ease;
+}
+.blin9-live-session > div > .grid > aside button:hover {
+  border-color: rgba(174,190,214,.28);
+  background-color: rgba(174,190,214,.08);
+}
+.blin9-live-session .blin9-live-room-stage video {
+  background: #03070d;
+}
+.blin9-live-session .blin9-live-room-stage [data-lk-theme] {
+  --lk-bg: #080e19;
+  --lk-control-bg: #17243a;
+}
+
+/* Live Studio lobby */
+.blin9-live-lobby {
+  background: var(--blin9-midnight) !important;
+  color: var(--blin9-ivory) !important;
+}
+.blin9-live-lobby > div > header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--blin9-edge);
+}
+.blin9-live-lobby > div > section {
+  border-color: var(--blin9-edge) !important;
+  background: linear-gradient(150deg, #142238, #0d1727) !important;
+  box-shadow: 0 16px 42px rgba(0,0,0,.18);
+}
+.blin9-live-lobby [class*="text-blue-"],
+.blin9-live-lobby [class*="text-cyan-"] {
+  color: #b8c5d7 !important;
+}
+.blin9-live-lobby [class*="border-blue-"],
+.blin9-live-lobby [class*="border-cyan-"] {
+  border-color: rgba(174,190,214,.24) !important;
+}
+.blin9-live-lobby [class*="bg-blue-"],
+.blin9-live-lobby [class*="bg-cyan-"] {
+  background-color: rgba(174,190,214,.10) !important;
+}
+.blin9-live-lobby [class*="bg-rose-"] {
+  background-color: rgba(229,72,77,.14) !important;
+}
+.blin9-live-lobby [class*="text-rose-"] {
+  color: #ff777c !important;
+}
+
+@media (max-width: 767px) {
+  .blin9-live-session {
+    padding: 10px 10px calc(18px + env(safe-area-inset-bottom)) !important;
+  }
+  .blin9-live-session > div > header {
+    align-items: flex-start;
+    gap: 9px;
+    margin-bottom: 12px !important;
+  }
+  .blin9-live-session > div > .grid {
+    gap: 12px !important;
+  }
+  .blin9-live-session > div > .grid > aside {
+    max-height: 54vh !important;
+    border-radius: 14px;
+  }
+  .blin9-live-lobby {
+    padding: 16px 12px calc(28px + env(safe-area-inset-bottom)) !important;
+  }
+  .blin9-live-lobby > div > header {
+    margin-bottom: 17px !important;
+  }
+}
