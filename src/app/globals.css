@@ -3203,24 +3203,24 @@ body:has(.blin9-feed-page) .blin9-language-control[data-placement="global"] { di
 }
 
 
-/* BLIN9 — canonical logo mark: a small red circular accent contained inside the 9. */
+/* Canonical BLIN9 mark: white wordmark with a red play triangle inside the 9. */
 .blin9-wordmark-nine::after { content: none !important; }
 .blin9-wordmark-nine { position: relative; isolation: isolate; }
 .blin9-wordmark-play {
   position: absolute;
   z-index: 1;
   top: .31em;
-  left: .40em;
-  width: .17em;
-  height: .17em;
-  border-radius: 50%;
+  left: .32em;
+  width: .34em;
+  height: .34em;
+  border-radius: 0;
   background: #ed3345;
-  clip-path: none;
-  filter: none;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  filter: drop-shadow(0 0 5px rgba(237,51,69,.28));
   pointer-events: none;
 }
 .auth-brand .blin9-wordmark,
-.blin9-welcome-logo { letter-spacing: -.06em; }
+.blin9-welcome-logo { letter-spacing: -.075em; }
 
 
 /* BLIN9 Live: keep a single chat surface, rendered as an overlay on the video. */
