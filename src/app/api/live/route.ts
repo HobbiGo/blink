@@ -10,7 +10,8 @@ type User = { id: number; name: string };
 const GIFTS: Record<string, { label: string; points: number }> = {
   rose: { label: "Rose", points: 10 },
   star: { label: "Star", points: 50 },
-  crown: { label: "Crown", points: 100 },
+  spark: { label: "Spark", points: 50 },
+  crown: { label: "Crown", points: 200 },
 };
 
 async function currentUser(): Promise<User | null> {
