@@ -17,6 +17,16 @@ async function getAuthenticatedUser() {
     return null;
   }
 
+  await db.query(
+    `INSERT INTO user_account_settings (user_id, active_account_type, active_company_id)
+     VALUES ($1, 'personal', NULL) ON CONFLICT (user_id) DO NOTHING`,
+    [userId],
+  );
+  await db.query(
+    `INSERT INTO personal_profiles (user_id, full_name)
+     VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING`,
+    [userId, typeof session?.user?.name === "string" ? session.user.name.trim().slice(0, 150) : null],
+  );
   return userId;
 }
 
@@ -383,19 +393,17 @@ export async function POST(request: NextRequest) {
     await client.query("BEGIN");
     transactionStarted = true;
 
+    await client.query(
+      `INSERT INTO user_account_settings (user_id, active_account_type, active_company_id)
+       VALUES ($1, 'personal', NULL)
+       ON CONFLICT (user_id) DO UPDATE
+       SET active_account_type = 'personal', active_company_id = NULL, updated_at = NOW()`,
+      [userId],
+    );
     const settingsResult = await client.query(
-      `
-      SELECT
-        active_account_type,
-        active_company_id
-
-      FROM user_account_settings
-
-      WHERE user_id = $1
-
-      FOR UPDATE
-      `,
-      [userId]
+      `SELECT active_account_type, active_company_id
+       FROM user_account_settings WHERE user_id = $1 FOR UPDATE`,
+      [userId],
     );
 
     const settings = settingsResult.rows[0];
