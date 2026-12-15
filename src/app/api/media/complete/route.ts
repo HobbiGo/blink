@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
 
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(mediaId) ||
       !fileName || fileName.length > 255 || !Number.isSafeInteger(sizeBytes) || sizeBytes <= 0 ||
-      !["feed","product","company","avatar","ad","meet"].includes(category) || !type || sizeBytes > LIMITS[type]) {
+      !["feed","avatar"].includes(category) || !type || sizeBytes > LIMITS[type]) {
     return NextResponse.json({ error: "Invalid media metadata." }, { status: 400 });
   }
 
