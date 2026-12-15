@@ -10,26 +10,35 @@ type Status = "ready" | "warning" | "failed";
 type Check = { id: string; label: string; status: Status; detail: string };
 type ModuleSpec = { id: string; name: string; path: string; tables: string[] };
 
+const requiredMigrations = [
+  "20261213_blin9_social_feed_alignment.sql",
+  "20261213_feed_media_layout.sql",
+  "20261213_media_engine_foundation.sql",
+  "20261213_media_probe_metadata.sql",
+  "20261213_media_audio_metadata.sql",
+  "20261213_feed_audio_attachments.sql",
+  "20261213_media_audio_captions.sql",
+  "20261213_media_auto_cut.sql",
+  "20261213_creator_ai_image_quota.sql",
+  "20261213_creator_live_studio.sql",
+  "20261213_live_room_starting_status.sql",
+  "20261215_blin9_live_interactions_and_activity.sql",
+];
+
 const specs: ModuleSpec[] = [
-  { id: "feed", name: "BLINK Feed", path: "/feed", tables: ["feed_posts", "feed_post_media", "feed_post_destinations"] },
-  { id: "market", name: "BLINK Market", path: "/market", tables: ["blink_products", "blink_rfqs", "blink_quotations", "blink_purchase_orders", "blink_purchase_order_items", "blink_sample_requests"] },
-  { id: "connect", name: "BLINK Connect", path: "/connect", tables: ["user_connections", "personal_profiles"] },
-  { id: "circle", name: "BLINK Circle", path: "/circle", tables: ["blink_circles", "blink_circle_members", "blink_circle_posts"] },
-  { id: "hub", name: "BLINK Hub", path: "/hub", tables: ["blink_hubs", "blink_hub_members", "blink_hub_projects", "blink_hub_tasks"] },
-  { id: "chat", name: "BLINK Chat", path: "/chat", tables: ["blink_conversations", "blink_conversation_members", "blink_messages"] },
-  { id: "meet", name: "BLINK Meet", path: "/meet", tables: ["blink_meetings", "blink_meet_participants", "blink_meet_signals"] },
-  { id: "ads", name: "BLINK Ads", path: "/ads", tables: ["blink_market_campaigns"] },
-  { id: "logistics", name: "BLINK Logistics", path: "/logistics", tables: ["blink_shipments", "blink_shipment_events"] },
-  { id: "finance", name: "BLINK Finance", path: "/finance", tables: ["blink_invoices", "blink_invoice_items", "blink_invoice_events", "blink_ledger_entries", "blink_ledger_transactions", "blink_payment_events"] },
+  { id: "feed", name: "BLIN9 Feed & Engagement", path: "/feed", tables: ["feed_posts", "feed_post_media", "feed_post_destinations", "feed_likes", "feed_comments", "feed_follows"] },
+  { id: "profile", name: "Personal Profile", path: "/profile", tables: ["personal_profiles", "user_account_settings", "feed_follows"] },
+  { id: "creator", name: "Creator Studio", path: "/creator-studio", tables: ["creator_projects", "creator_project_media", "media_assets"] },
+  { id: "live", name: "Live Studio", path: "/live-studio", tables: ["blin9_live_rooms", "blin9_live_chat_messages", "blin9_live_events", "blin9_live_polls", "blin9_live_poll_votes", "blin9_live_questions"] },
+  { id: "media", name: "Media Engine", path: "/creator-studio", tables: ["media_assets", "media_upload_intents", "media_asset_variants", "media_processing_jobs"] },
+  { id: "chat", name: "Personal Chat", path: "/chat", tables: ["blink_conversations", "blink_conversation_members", "blink_messages"] },
 ];
 
 function envCheck(id: string, label: string, names: string[], required: boolean): Check {
   const missing = names.filter((name) => !process.env[name]);
-  if (missing.length === 0) return { id, label, status: "ready", detail: "Required configuration keys are present (values are not exposed)." };
-  return {
-    id, label, status: required ? "failed" : "warning",
-    detail: "Missing configuration: " + missing.join(", "),
-  };
+  return missing.length
+    ? { id, label, status: required ? "failed" : "warning", detail: "Missing configuration: " + missing.join(", ") }
+    : { id, label, status: "ready", detail: "Required configuration keys are present; secret values are not exposed." };
 }
 
 export async function GET(request: NextRequest) {
@@ -44,16 +53,13 @@ export async function GET(request: NextRequest) {
   try {
     await db.query("SELECT 1 AS ok");
     dbReady = true;
-    platform.push({ id: "database", label: "Database connection", status: "ready", detail: "Database accepted a read-only connectivity query." });
+    platform.push({ id: "database", label: "Database connection", status: "ready", detail: "Read-only database connectivity check passed." });
   } catch {
-    platform.push({ id: "database", label: "Database connection", status: "failed", detail: "Database connection/query failed. Check DATABASE_URL and database availability." });
+    platform.push({ id: "database", label: "Database connection", status: "failed", detail: "Database connection/query failed." });
   }
 
-  const r2 = envCheck("r2", "Cloudflare R2", ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"], false);
-  platform.push(r2);
-  platform.push(envCheck("turn", "Video meeting TURN", ["TURN_URL", "TURN_USERNAME", "TURN_CREDENTIAL"], false));
-  platform.push(envCheck("payments", "Payment provider", ["PAYMENT_PROVIDER_SECRET"], false));
-  platform.push(envCheck("courier", "Courier tracking API", ["COURIER_API_KEY"], false));
+  platform.push(envCheck("r2", "Cloudflare R2", ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"], true));
+  platform.push(envCheck("livekit", "LiveKit", ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"], true));
 
   const tableNames = [...new Set(specs.flatMap((spec) => spec.tables))];
   let tableMap = new Map<string, boolean>();
@@ -61,11 +67,60 @@ export async function GET(request: NextRequest) {
     try {
       const result = await db.query(
         "SELECT name, to_regclass('public.' || name) IS NOT NULL AS present FROM unnest($1::text[]) AS name",
-        [tableNames]
+        [tableNames],
       );
-      tableMap = new Map(result.rows.map((row: { name: string; present: boolean }) => [row.name, row.present]));
+      tableMap = new Map(result.rows.map((row: { name: string; present: boolean }) => [row.name, resultBoolean(row.present)]));
     } catch {
       tableMap = new Map(tableNames.map((name) => [name, false]));
+    }
+  }
+
+  const migrationCheck: Check = { id: "migrations", label: "BLIN9 Preview migrations", status: "failed", detail: "Migration history could not be verified." };
+  if (dbReady) {
+    try {
+      const result = await db.query(
+        "SELECT migration_name FROM public.blin9_preview_schema_migrations WHERE migration_name = ANY($1::text[])",
+        [requiredMigrations],
+      );
+      const applied = new Set(result.rows.map((row: { migration_name: string }) => row.migration_name));
+      const missing = requiredMigrations.filter((name) => !applied.has(name));
+      Object.assign(migrationCheck, {
+        status: missing.length ? "failed" : "ready",
+        detail: missing.length ? "Not recorded as applied: " + missing.join(", ") : "All " + requiredMigrations.length + " required BLIN9 Preview migrations are recorded.",
+      });
+    } catch {
+      Object.assign(migrationCheck, { status: "failed", detail: "Migration ledger is missing or unreadable. Do not assume the schema is current." });
+    }
+  }
+  platform.push(migrationCheck);
+
+  if (dbReady) {
+    try {
+      const queue = await db.query("SELECT status, COUNT(*)::int AS count FROM public.media_processing_jobs GROUP BY status");
+      const counts = Object.fromEntries(queue.rows.map((row: { status: string; count: number }) => [row.status, Number(row.count)]));
+      platform.push({
+        id: "media-queue",
+        label: "Media processing queue",
+        status: "ready",
+        detail: "Queue reachable. " + Number(counts.queued || 0) + " queued, " + Number(counts.processing || 0) + " processing, " + Number(counts.failed || 0) + " failed.",
+      });
+    } catch {
+      platform.push({ id: "media-queue", label: "Media processing queue", status: "failed", detail: "Media processing queue is unavailable; verify Preview migrations." });
+    }
+  }
+
+  const workerUrl = process.env.MEDIA_WORKER_HEALTH_URL;
+  if (!workerUrl) {
+    platform.push({ id: "media-worker", label: "Media Processor runtime", status: "warning", detail: "Worker health URL is not configured. Source code and queue tables do not prove a worker is running." });
+  } else {
+    try {
+      const health = await fetch(workerUrl, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+      if (!health.ok) throw new Error("Worker health returned HTTP " + health.status);
+      const payload: unknown = await health.json();
+      const healthy = Boolean(payload && typeof payload === "object" && (payload as Record<string, unknown>).status === "ok");
+      platform.push({ id: "media-worker", label: "Media Processor runtime", status: healthy ? "ready" : "failed", detail: healthy ? "Worker health endpoint reports ready." : "Worker health endpoint did not report ready." });
+    } catch {
+      platform.push({ id: "media-worker", label: "Media Processor runtime", status: "failed", detail: "Worker health endpoint could not be reached." });
     }
   }
 
@@ -73,42 +128,38 @@ export async function GET(request: NextRequest) {
   const cookie = request.headers.get("cookie") || "";
   const modules = await Promise.all(specs.map(async (spec) => {
     const checks: Check[] = [];
-    let pageStatus: Status = "warning";
-    let pageDetail = "Could not verify page route.";
+    const missing = spec.tables.filter((name) => tableMap.get(name) !== true);
+    checks.push({
+      id: spec.id + "-schema",
+      label: "Database schema",
+      status: !dbReady || missing.length ? "failed" : "ready",
+      detail: !dbReady ? "Skipped because database connection failed." : missing.length ? "Missing tables: " + missing.join(", ") : "All " + spec.tables.length + " required tables are present.",
+    });
+
     try {
       const response = await fetch(new URL(spec.path, origin), {
         method: "GET",
         headers: cookie ? { cookie } : {},
         cache: "no-store",
         redirect: "manual",
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(8000),
       });
-      if (response.status >= 200 && response.status < 400) {
-        pageStatus = "ready";
-        pageDetail = "Module page responds successfully (HTTP " + response.status + ").";
-      } else if (response.status === 401 || response.status === 403 || response.status === 307 || response.status === 302) {
-        pageStatus = "warning";
-        pageDetail = "Page route exists but access was redirected or restricted (HTTP " + response.status + ").";
-      } else {
-        pageStatus = "failed";
-        pageDetail = "Page returned HTTP " + response.status + ".";
-      }
+      const status: Status = response.status >= 200 && response.status < 400 ? "ready"
+        : [401, 403, 307, 302].includes(response.status) ? "warning" : "failed";
+      checks.push({
+        id: spec.id + "-page",
+        label: "Module route",
+        status,
+        detail: status === "ready" ? "Page returned HTTP " + response.status + "." :
+          status === "warning" ? "Route exists but requires a different session or access level (HTTP " + response.status + ")." :
+          "Route returned HTTP " + response.status + ".",
+      });
     } catch {
-      pageStatus = "failed";
-      pageDetail = "Page route could not be reached from the application server.";
+      checks.push({ id: spec.id + "-page", label: "Module route", status: "failed", detail: "Page route could not be reached from the application server." });
     }
-    checks.push({ id: spec.id + "-page", label: "Module page", status: pageStatus, detail: pageDetail });
 
-    const missing = spec.tables.filter((name) => tableMap.get(name) !== true);
-    const schemaStatus: Status = !dbReady ? "failed" : missing.length ? "failed" : "ready";
-    checks.push({
-      id: spec.id + "-schema",
-      label: "Database schema",
-      status: schemaStatus,
-      detail: !dbReady ? "Skipped because database connection failed." : missing.length ? "Missing tables: " + missing.join(", ") : "All " + spec.tables.length + " required tables are present.",
-    });
-
-    const status: Status = checks.some((item) => item.status === "failed") ? "failed" : checks.some((item) => item.status === "warning") ? "warning" : "ready";
+    const status: Status = checks.some((item) => item.status === "failed") ? "failed"
+      : checks.some((item) => item.status === "warning") ? "warning" : "ready";
     return { id: spec.id, name: spec.name, status, checks };
   }));
 
@@ -122,9 +173,14 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     checkedAt: new Date().toISOString(),
+    product: "BLIN9",
     summary,
     modules,
     platform,
     overall: all.some((item) => item.status === "failed") ? "failed" : all.some((item) => item.status === "warning") ? "warning" : "ready",
-  }, { headers: { "Cache-Control": "no-store" } });
+  }, { headers: { "Cache-Control": "private, no-store, max-age=0", Vary: "Cookie" } });
+}
+
+function resultBoolean(value: unknown) {
+  return value === true || value === "t";
 }
