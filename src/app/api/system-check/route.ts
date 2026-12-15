@@ -29,6 +29,7 @@ const requiredMigrations = [
   "20261213_live_room_starting_status.sql",
   "20261215_blin9_live_interactions_and_activity.sql",
   "20261215_media_worker_heartbeat.sql",
+  "20261215_backfill_personal_accounts.sql",
 ];
 
 const specs: ModuleSpec[] = [
