@@ -258,7 +258,7 @@ export async function GET(request: NextRequest) {
       nextCursor,
       nextOffset: offset + posts.length,
       sponsoredCampaigns: [],
-    });
+    }, { headers: { "Cache-Control": "private, no-store, max-age=0", Vary: "Cookie" } });
   } catch (error) {
     console.error("GET /api/feed error:", error);
 
