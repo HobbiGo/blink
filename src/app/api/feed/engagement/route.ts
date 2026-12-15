@@ -298,6 +298,9 @@ export async function POST(request: NextRequest) {
 
     if (action === "shareToInbox") {
       const recipientType = clean(body.recipientType, 12);
+      if (recipientType !== "personal") {
+        return NextResponse.json({ error: "BLIN9 Inbox hanya mendukung akun Personal." }, { status: 400 });
+      }
       const publisher = await getPublisherContext(userId);
       const postResult = await db.query(
         "SELECT id, title, content FROM feed_posts WHERE id = $1 AND status = 'published' AND moderation_status = 'approved'",
