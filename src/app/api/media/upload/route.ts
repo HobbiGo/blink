@@ -18,7 +18,9 @@ const LIMITS: Record<string, number> = {
   audio: 20 * 1024 * 1024,
   document: 25 * 1024 * 1024,
 };
-const CATEGORIES = new Set(["feed", "product", "company", "avatar", "ad", "meet"]);
+// BLIN9 is Personal Account + social publishing. Legacy Company/Market/Ads
+// categories remain readable for old assets but cannot receive new uploads.
+const CATEGORIES = new Set(["feed", "avatar"]);
 
 let r2Client: S3Client | null = null;
 
@@ -68,7 +70,7 @@ export async function POST(request: NextRequest) {
     if (!fileName || fileName.length > 255 || !Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) {
       return NextResponse.json({ error: "Invalid file name or size." }, { status: 400 });
     }
-    if (!CATEGORIES.has(category)) return NextResponse.json({ error: "Invalid media category." }, { status: 400 });
+    if (!CATEGORIES.has(category)) return NextResponse.json({ error: "BLIN9 upload only supports Personal Feed and profile media." }, { status: 400 });
     if (!details) return NextResponse.json({ error: "Unsupported media type for this category." }, { status: 415 });
     if (sizeBytes > LIMITS[details.type]) return NextResponse.json({ error: `${details.type} files exceed the allowed upload size.` }, { status: 413 });
 
