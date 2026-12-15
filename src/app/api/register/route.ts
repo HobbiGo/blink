@@ -54,28 +54,53 @@ export async function POST(request: Request) {
     // Hash password securely
     const passwordHash = await hash(password, 12);
 
-    // Create user
-    const result = await db.query(
-      `INSERT INTO users (name, email, password_hash)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (email) DO NOTHING
-       RETURNING id`,
-      [name, email, passwordHash]
-    );
-
-    // Check duplicate email
-    if (result.rows.length === 0) {
-      return NextResponse.json(
-        { error: "This email is already registered." },
-        { status: 409 }
+    // Create the Personal Account and its profile/settings atomically.
+    const client = await db.connect();
+    let transactionStarted = false;
+    try {
+      await client.query("BEGIN");
+      transactionStarted = true;
+      const result = await client.query(
+        `INSERT INTO users (name, email, password_hash)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (email) DO NOTHING
+         RETURNING id`,
+        [name, email, passwordHash]
       );
+
+      if (result.rows.length === 0) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+        return NextResponse.json(
+          { error: "This email is already registered." },
+          { status: 409 }
+        );
+      }
+
+      const userId = result.rows[0].id;
+      await client.query(
+        `INSERT INTO user_account_settings (user_id, active_account_type, active_company_id)
+         VALUES ($1, 'personal', NULL)
+         ON CONFLICT (user_id) DO NOTHING`,
+        [userId]
+      );
+      await client.query(
+        `INSERT INTO personal_profiles (user_id, full_name)
+         VALUES ($1, $2)
+         ON CONFLICT (user_id) DO NOTHING`,
+        [userId, name]
+      );
+      await client.query("COMMIT");
+      transactionStarted = false;
+    } catch (error) {
+      if (transactionStarted) await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
     }
 
     return NextResponse.json(
-      {
-        success: true,
-        message: "Account created successfully.",
-      },
+      { success: true, message: "Account created successfully." },
       { status: 201 }
     );
   } catch (error) {
