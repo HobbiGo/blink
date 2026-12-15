@@ -156,13 +156,15 @@ export async function POST(request: NextRequest) {
       const title = typeof body.title === "string" ? body.title.trim().slice(0, 120) : "";
       if (!title) return NextResponse.json({ error: "Judul Live wajib diisi." }, { status: 400 });
       const roomName = `blin9-${crypto.randomUUID()}`;
+      // Issue credentials before persisting the room so a token/config failure
+      // cannot leave an orphaned "starting" room in the Live directory.
+      const credentials = await issueToken(roomName, user, true);
       const created = await db.query(
         `INSERT INTO blin9_live_rooms (host_id, title, room_name, status)
          VALUES ($1, $2, $3, 'starting') RETURNING id, title, room_name`,
         [user.id, title, roomName],
       );
       const room = created.rows[0];
-      const credentials = await issueToken(room.room_name, user, true);
       return NextResponse.json({ room: { id: room.id, title: room.title, host_name: user.name }, ...credentials }, { status: 201 });
     }
 
@@ -189,10 +191,17 @@ export async function POST(request: NextRequest) {
     if (body.action === "end" && typeof body.id === "string") {
       const ended = await db.query(
         `UPDATE blin9_live_rooms SET status = 'ended', ended_at = NOW()
-         WHERE id = $1 AND host_id = $2 AND status IN ('starting','live') RETURNING id`,
+         WHERE id = $1 AND host_id = $2 AND status IN ('starting','live') RETURNING id, room_name`,
         [body.id, user.id],
       );
       if (!ended.rows[0]) return NextResponse.json({ error: "Hanya host yang dapat mengakhiri siaran." }, { status: 403 });
+      // Close the actual LiveKit room as well as the application record.
+      // Keep the database state authoritative if LiveKit is temporarily unavailable.
+      try {
+        await roomService()?.deleteRoom(ended.rows[0].room_name);
+      } catch (cleanupError) {
+        console.warn("LiveKit room cleanup deferred:", cleanupError);
+      }
       return NextResponse.json({ success: true });
     }
 
