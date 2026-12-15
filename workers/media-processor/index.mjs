@@ -307,6 +307,19 @@ async function failJob(job, error) {
 let lastPollAt = 0;
 let lastQueueError = null;
 let activeJobId = null;
+const workerId = process.env.MEDIA_WORKER_ID || process.env.RENDER_SERVICE_ID || "blin9-preview-media-worker";
+const heartbeatIntervalMs = Math.max(15000, pollMs * 3);
+
+async function writeHeartbeat() {
+  await pool.query(
+    `INSERT INTO public.media_worker_heartbeats(worker_id,last_seen_at,last_error,active_job_id)
+     VALUES($1,now(),$2,$3)
+     ON CONFLICT(worker_id) DO UPDATE SET
+       last_seen_at=now(), last_error=EXCLUDED.last_error,
+       active_job_id=EXCLUDED.active_job_id`,
+    [workerId, lastQueueError, activeJobId],
+  );
+}
 
 const server = createServer(async (request, response) => {
   if (request.method === "GET" && (request.url === "/health" || request.url === "/")) {
@@ -339,6 +352,7 @@ server.listen(Number(process.env.PORT || 10000), "0.0.0.0", () => {
 
 let stopping = false;
 let queuePromise = null;
+let heartbeatTimer = null;
 
 async function shutdown() {
   if (stopping) return;
@@ -346,6 +360,7 @@ async function shutdown() {
   stopping = true;
   server.close();
   if (queuePromise) await queuePromise.catch(() => undefined);
+  if (heartbeatTimer) clearInterval(heartbeatTimer);
   await pool.end();
   s3.destroy();
   process.exit(0);
@@ -354,6 +369,12 @@ process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);
 
 console.info("[media-worker] started; polling the shared media_processing_jobs queue");
+void writeHeartbeat().catch(error => console.error("[media-worker] initial heartbeat failed:", error));
+heartbeatTimer = setInterval(() => {
+  void writeHeartbeat().catch(error => console.error("[media-worker] heartbeat failed:", error));
+}, heartbeatIntervalMs);
+heartbeatTimer.unref?.();
+
 async function pollQueue() {
   while (!stopping) {
     try {
