@@ -45,14 +45,8 @@ function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
-async function getPublisherContext(userId: number) {
-  const profile = await db.query(
-    "SELECT user_id FROM personal_profiles WHERE user_id = $1 LIMIT 1",
-    [userId],
-  );
-  if (!profile.rows[0]) {
-    throw new Error("A Personal Account profile is required for Feed engagement.");
-  }
+async function getPublisherContext(_userId: number) {
+  // BLIN9 is Personal-only; no company/account selector is consulted here.
   return { publisherType: "personal" as const, companyId: null };
 }
 
