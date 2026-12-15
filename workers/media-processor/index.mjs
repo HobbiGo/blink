@@ -304,10 +304,30 @@ async function failJob(job, error) {
   console.error(`[media-worker] job ${job.id} failed (attempt ${job.attempts}): ${message}`);
 }
 
-const server = createServer((request, response) => {
+let lastPollAt = 0;
+let lastQueueError = null;
+let activeJobId = null;
+
+const server = createServer(async (request, response) => {
   if (request.method === "GET" && (request.url === "/health" || request.url === "/")) {
-    response.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
-    response.end(JSON.stringify({ service: "blin9-media-processor", status: "ok" }));
+    try {
+      const database = await pool.query("SELECT to_regclass('public.media_processing_jobs') IS NOT NULL AS queue_ready");
+      const queueReady = database.rows[0]?.queue_ready === true;
+      const pollFresh = lastPollAt > 0 && Date.now() - lastPollAt < Math.max(30000, pollMs * 6);
+      const healthy = queueReady && pollFresh && !lastQueueError;
+      response.writeHead(healthy ? 200 : 503, { "content-type": "application/json", "cache-control": "no-store" });
+      response.end(JSON.stringify({
+        service: "blin9-media-processor",
+        status: healthy ? "ok" : "degraded",
+        database: queueReady ? "ready" : "missing_queue_table",
+        queue: activeJobId ? "processing" : "polling",
+        lastPollAt: lastPollAt ? new Date(lastPollAt).toISOString() : null,
+        error: lastQueueError,
+      }));
+    } catch {
+      response.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
+      response.end(JSON.stringify({ service: "blin9-media-processor", status: "degraded", database: "unavailable" }));
+    }
     return;
   }
   response.writeHead(404, { "content-type": "application/json" });
@@ -338,18 +358,26 @@ async function pollQueue() {
   while (!stopping) {
     try {
       const job = await claimJob();
+      lastPollAt = Date.now();
+      lastQueueError = null;
       if (!job) {
         await new Promise(resolve => setTimeout(resolve, pollMs));
         continue;
       }
+      activeJobId = job.id;
       console.info(`[media-worker] processing ${job.job_type} for ${job.media_id}`);
       try {
         await processJob(job);
         await finishJob(job);
       } catch (error) {
         await failJob(job, error);
+      } finally {
+        activeJobId = null;
+        lastPollAt = Date.now();
       }
     } catch (error) {
+      lastPollAt = Date.now();
+      lastQueueError = error instanceof Error ? error.message.slice(0, 500) : String(error).slice(0, 500);
       console.error("[media-worker] queue error:", error);
       await new Promise(resolve => setTimeout(resolve, pollMs));
     }
