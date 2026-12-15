@@ -313,7 +313,7 @@ const server = createServer(async (request, response) => {
     try {
       const database = await pool.query("SELECT to_regclass('public.media_processing_jobs') IS NOT NULL AS queue_ready");
       const queueReady = database.rows[0]?.queue_ready === true;
-      const pollFresh = lastPollAt > 0 && Date.now() - lastPollAt < Math.max(30000, pollMs * 6);
+      const pollFresh = activeJobId !== null || (lastPollAt > 0 && Date.now() - lastPollAt < Math.max(30000, pollMs * 6));
       const healthy = queueReady && pollFresh && !lastQueueError;
       response.writeHead(healthy ? 200 : 503, { "content-type": "application/json", "cache-control": "no-store" });
       response.end(JSON.stringify({
