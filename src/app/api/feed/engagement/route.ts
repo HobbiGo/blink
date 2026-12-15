@@ -46,27 +46,12 @@ function isUuid(value: string) {
 }
 
 async function getPublisherContext(userId: number) {
-  const result = await db.query(
-    `SELECT active_account_type, active_company_id
-     FROM user_account_settings WHERE user_id = $1 LIMIT 1`,
+  const profile = await db.query(
+    "SELECT user_id FROM personal_profiles WHERE user_id = $1 LIMIT 1",
     [userId],
   );
-  const settings = result.rows[0];
-  if (!settings || !["personal", "company"].includes(settings.active_account_type)) {
-    throw new Error("Select an active Personal or Company Account first.");
-  }
-  if (settings.active_account_type === "company") {
-    if (!settings.active_company_id) throw new Error("Select an active company first.");
-    const member = await db.query(
-      `SELECT cm.id FROM company_members cm
-       JOIN companies c ON c.id = cm.company_id
-       WHERE cm.company_id = $1 AND cm.user_id = $2
-         AND cm.membership_status = 'active' AND c.status = 'active'
-       LIMIT 1`,
-      [settings.active_company_id, userId],
-    );
-    if (!member.rows[0]) throw new Error("You are not an active member of the selected company.");
-    return { publisherType: "company" as const, companyId: settings.active_company_id as string };
+  if (!profile.rows[0]) {
+    throw new Error("A Personal Account profile is required for Feed engagement.");
   }
   return { publisherType: "personal" as const, companyId: null };
 }
@@ -175,7 +160,7 @@ export async function GET(request: NextRequest) {
       likes: likes.rows,
       shares: shares.rows,
       engagement: counts.rows[0],
-    });
+    }, { headers: { "Cache-Control": "private, no-store, max-age=0", Vary: "Cookie" } });
   } catch (error) {
     console.error("GET /api/feed/engagement:", error);
     return NextResponse.json({ error: "Unable to load post engagement." }, { status: 500 });
@@ -196,6 +181,9 @@ export async function POST(request: NextRequest) {
   try {
     if (action === "follow" || action === "unfollow") {
       const targetType = clean(body.targetType, 12);
+      if (targetType !== "personal") {
+        return NextResponse.json({ error: "BLIN9 Follow hanya mendukung akun Personal." }, { status: 400 });
+      }
       if (targetType === "personal") {
         const targetUserId = Number(body.targetUserId);
         if (!Number.isSafeInteger(targetUserId) || targetUserId <= 0 || targetUserId === userId) {
