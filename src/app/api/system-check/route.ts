@@ -35,7 +35,7 @@ const specs: ModuleSpec[] = [
   { id: "profile", name: "Personal Profile", path: "/account", tables: ["personal_profiles", "user_account_settings", "feed_follows"] },
   { id: "creator", name: "Creator Studio", path: "/creator-studio", tables: ["creator_projects", "creator_project_media", "media_assets"] },
   { id: "live", name: "Live Studio", path: "/live", tables: ["blin9_live_rooms", "blin9_live_chat_messages", "blin9_live_events", "blin9_live_polls", "blin9_live_poll_votes", "blin9_live_questions"] },
-  { id: "media", name: "Media Engine", path: "/creator-studio", tables: ["media_assets", "media_upload_intents", "media_asset_variants", "media_processing_jobs"] },
+  { id: "media", name: "Media Engine", path: "/creator-studio", tables: ["media_assets", "media_upload_intents", "media_asset_variants", "media_processing_jobs", "media_worker_heartbeats"] },
   { id: "chat", name: "Personal Chat", path: "/chat", tables: ["blink_conversations", "blink_conversation_members", "blink_messages"] },
   { id: "connect", name: "Personal Connect", path: "/connect", tables: ["user_connections", "personal_profiles"] },
   { id: "following", name: "Following", path: "/following", tables: ["feed_follows", "personal_profiles"] },
@@ -118,18 +118,27 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const workerUrl = process.env.MEDIA_WORKER_HEALTH_URL;
-  if (!workerUrl) {
-    platform.push({ id: "media-worker", label: "Media Processor runtime", status: "warning", detail: "Worker health URL is not configured. Source code and queue tables do not prove a worker is running." });
-  } else {
+  if (dbReady) {
     try {
-      const health = await fetch(workerUrl, { cache: "no-store", signal: AbortSignal.timeout(5000) });
-      if (!health.ok) throw new Error("Worker health returned HTTP " + health.status);
-      const payload: unknown = await health.json();
-      const healthy = Boolean(payload && typeof payload === "object" && (payload as Record<string, unknown>).status === "ok");
-      platform.push({ id: "media-worker", label: "Media Processor runtime", status: healthy ? "ready" : "failed", detail: healthy ? "Worker health endpoint reports ready." : "Worker health endpoint did not report ready." });
+      const heartbeat = await db.query(
+        `SELECT worker_id, last_seen_at, last_error, active_job_id
+         FROM public.media_worker_heartbeats
+         ORDER BY last_seen_at DESC LIMIT 1`,
+      );
+      const row = heartbeat.rows[0];
+      const recent = row && Date.now() - new Date(row.last_seen_at).getTime() < 90000;
+      const healthy = Boolean(recent && !row.last_error);
+      platform.push({
+        id: "media-worker",
+        label: "Media Processor runtime",
+        status: healthy ? "ready" : row ? "failed" : "warning",
+        detail: !row ? "No worker heartbeat received. The worker service is not confirmed running."
+          : !recent ? "Last worker heartbeat is older than 90 seconds."
+          : row.last_error ? "Worker queue error: " + String(row.last_error).slice(0, 300)
+          : "Worker heartbeat is current; " + (row.active_job_id ? "a media job is processing." : "queue polling is active."),
+      });
     } catch {
-      platform.push({ id: "media-worker", label: "Media Processor runtime", status: "failed", detail: "Worker health endpoint could not be reached." });
+      platform.push({ id: "media-worker", label: "Media Processor runtime", status: "failed", detail: "Worker heartbeat table is unavailable; apply the Preview worker migration." });
     }
   }
 
