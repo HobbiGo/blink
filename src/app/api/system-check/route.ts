@@ -11,6 +11,11 @@ type Check = { id: string; label: string; status: Status; detail: string };
 type ModuleSpec = { id: string; name: string; path: string; tables: string[] };
 
 const requiredMigrations = [
+  "20261203_create_chat.sql",
+  "20261203_create_notifications.sql",
+  "20261203_create_user_connections.sql",
+  "20261204_add_feed_engagement_account_context.sql",
+  "20261206_blin9_public_ids_and_company_connections.sql",
   "20261213_blin9_social_feed_alignment.sql",
   "20261213_feed_media_layout.sql",
   "20261213_media_engine_foundation.sql",
@@ -27,11 +32,15 @@ const requiredMigrations = [
 
 const specs: ModuleSpec[] = [
   { id: "feed", name: "BLIN9 Feed & Engagement", path: "/feed", tables: ["feed_posts", "feed_post_media", "feed_post_destinations", "feed_likes", "feed_comments", "feed_follows"] },
-  { id: "profile", name: "Personal Profile", path: "/profile", tables: ["personal_profiles", "user_account_settings", "feed_follows"] },
+  { id: "profile", name: "Personal Profile", path: "/account", tables: ["personal_profiles", "user_account_settings", "feed_follows"] },
   { id: "creator", name: "Creator Studio", path: "/creator-studio", tables: ["creator_projects", "creator_project_media", "media_assets"] },
-  { id: "live", name: "Live Studio", path: "/live-studio", tables: ["blin9_live_rooms", "blin9_live_chat_messages", "blin9_live_events", "blin9_live_polls", "blin9_live_poll_votes", "blin9_live_questions"] },
+  { id: "live", name: "Live Studio", path: "/live", tables: ["blin9_live_rooms", "blin9_live_chat_messages", "blin9_live_events", "blin9_live_polls", "blin9_live_poll_votes", "blin9_live_questions"] },
   { id: "media", name: "Media Engine", path: "/creator-studio", tables: ["media_assets", "media_upload_intents", "media_asset_variants", "media_processing_jobs"] },
   { id: "chat", name: "Personal Chat", path: "/chat", tables: ["blink_conversations", "blink_conversation_members", "blink_messages"] },
+  { id: "connect", name: "Personal Connect", path: "/connect", tables: ["user_connections", "personal_profiles"] },
+  { id: "following", name: "Following", path: "/following", tables: ["feed_follows", "personal_profiles"] },
+  { id: "notifications", name: "Notifications", path: "/notifications", tables: ["notifications"] },
+  { id: "search", name: "Discover & Search", path: "/search", tables: ["personal_profiles", "users"] },
 ];
 
 function envCheck(id: string, label: string, names: string[], required: boolean): Check {
