@@ -807,6 +807,66 @@ export default function FeedPage() {
 
   return (
     <main className="blin9-feed-page min-h-screen bg-[#070b14] text-[#f5f8ff]">
+      <style jsx global>{`
+        @media (max-width: 767px) {
+          .blin9-feed-header, .blin9-feed-header-inner { min-height: 54px !important; }
+          .blin9-feed-header-inner { padding-top: 7px !important; padding-bottom: 7px !important; }
+          .blin9-feed-page > .mx-auto.grid { padding-left: 10px !important; padding-right: 10px !important; }
+          .blin9-feed-page article[id^="post-"] {
+            min-height: calc(100svh - 132px);
+            display: flex;
+            flex-direction: column;
+            scroll-margin-top: 58px;
+          }
+          .blin9-feed-page article[id^="post-"] .blin9-feed-media {
+            min-height: 62svh;
+            align-items: center;
+          }
+          .blin9-feed-page article[id^="post-"] .blin9-feed-image,
+          .blin9-feed-page article[id^="post-"] .blin9-feed-video {
+            height: min(74svh, 760px) !important;
+            min-height: 320px !important;
+            max-height: none !important;
+            width: 100% !important;
+            object-fit: contain !important;
+          }
+          .blin9-feed-page article[id^="post-"] .blin9-feed-actions {
+            margin-top: auto;
+            padding: 8px 10px 10px !important;
+          }
+          .blin9-feed-page article[id^="post-"] .blin9-feed-actions-primary {
+            display: flex !important;
+            align-items: center;
+            justify-content: flex-start !important;
+            gap: 8px !important;
+          }
+          .blin9-feed-page article[id^="post-"] .blin9-feed-action-button {
+            width: auto !important;
+            min-width: 40px !important;
+            min-height: 36px !important;
+            height: 36px !important;
+            flex-direction: row !important;
+            gap: 4px !important;
+            padding: 4px 7px !important;
+            border-radius: 10px !important;
+            font-size: 0 !important;
+          }
+          .blin9-feed-page article[id^="post-"] .blin9-feed-action-button > span:first-child {
+            font-size: 17px !important;
+            line-height: 1 !important;
+          }
+          .blin9-feed-page article[id^="post-"] .blin9-feed-action-button > span:nth-child(2) {
+            display: none !important;
+          }
+          .blin9-feed-page article[id^="post-"] .blin9-feed-action-button small {
+            font-size: 9px !important;
+          }
+          .blin9-feed-page article[id^="post-"] .blin9-feed-actions-secondary {
+            justify-content: flex-start !important;
+            padding-top: 5px !important;
+          }
+        }
+      `}</style>
       {/* HEADER */}
       <header className="blin9-feed-header sticky top-0 z-40 border-b border-white/10 bg-[#070b14]/95 backdrop-blur-xl">
         <div className="blin9-feed-header-inner mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 md:px-7">
