@@ -402,7 +402,25 @@ export default function FeedPage() {
 
         if (!active) return;
         setProfile(data.profile || null);
-        await loadFeed();
+
+        const feedResponse = await fetch("/api/feed?limit=20", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (feedResponse.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        const feedData: FeedResponse = await feedResponse.json();
+        if (!feedResponse.ok || !feedData.success) {
+          throw new Error(feedData.error || "Unable to load BLIN9 Feed.");
+        }
+        if (active) {
+          setPosts(Array.isArray(feedData.posts) ? feedData.posts : []);
+          setSponsoredCampaigns(Array.isArray(feedData.sponsoredCampaigns) ? feedData.sponsoredCampaigns : []);
+          feedCursorRef.current = feedData.nextCursor || null;
+          setHasMore(Boolean(feedData.hasMore));
+        }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Unable to load BLIN9 Feed.");
       } finally {
