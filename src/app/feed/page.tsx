@@ -3,7 +3,6 @@
 
 import {
   ReactNode,
-  useCallback,
   useEffect,
   useState,
   useRef,
@@ -290,7 +289,6 @@ export default function FeedPage() {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const feedCursorRef = useRef<string | null>(null);
-  const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
