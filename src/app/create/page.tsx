@@ -34,8 +34,8 @@ export default function CreatePostPage() {
     const selected = Array.from(list || []);
     const expected = mode === "image" ? selected.every(file => file.type.startsWith("image/")) : selected.every(file => file.type.startsWith("video/"));
     const maxBytes = mode === "image" ? 10 * 1024 * 1024 : 100 * 1024 * 1024;
-    if (!expected || selected.some(file => file.size <= 0 || file.size > maxBytes) || selected.length > 8) {
-      setError(mode === "image" ? "Pilih maksimal 8 foto, masing-masing maksimal 10 MB." : "Pilih maksimal 8 video, masing-masing maksimal 100 MB.");
+    if (!expected || selected.some(file => file.size <= 0 || file.size > maxBytes) || selected.length > 5) {
+      setError(mode === "image" ? "Pilih maksimal 5 foto, masing-masing maksimal 10 MB." : "Pilih maksimal 5 video, masing-masing maksimal 100 MB.");
       setFiles([]);
       return;
     }
