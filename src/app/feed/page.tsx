@@ -3,6 +3,7 @@
 
 import {
   ReactNode,
+  useCallback,
   useEffect,
   useState,
   useRef,
@@ -296,6 +297,122 @@ export default function FeedPage() {
 
   const authorName =
     profile?.full_name || "BLIN9 Member";
+
+  const loadFeed = useCallback(async (query?: string, append = false) => {
+    const term = (query ?? searchQuery).trim();
+    const params = new URLSearchParams({ q: term, limit: "20" });
+    if (append && feedCursorRef.current) params.set("cursor", feedCursorRef.current);
+    const response = await fetch("/api/feed?" + params.toString(), {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+
+    const data: FeedResponse = await response.json();
+
+    if (response.status === 401) {
+      router.replace("/login");
+      return;
+    }
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "Unable to load BLIN9 Feed.");
+    }
+
+    const incoming = Array.isArray(data.posts) ? data.posts : [];
+    if (append) {
+      setPosts(current => {
+        const known = new Set(current.map(post => String(post.id)));
+        return [...current, ...incoming.filter(post => !known.has(String(post.id)))];
+      });
+    } else {
+      setPosts(incoming);
+    }
+    feedCursorRef.current = data.nextCursor || null;
+    setHasMore(Boolean(data.hasMore));
+    if (!append) setSponsoredCampaigns(Array.isArray(data.sponsoredCampaigns) ? data.sponsoredCampaigns : []);
+  }, [router, searchQuery]);
+
+  const loadMoreFeed = useCallback(async () => {
+    if (!hasMore || loadingMore || !feedCursorRef.current) return;
+    setLoadingMore(true);
+    try {
+      await loadFeed(undefined, true);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to load more posts.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [hasMore, loadingMore, loadFeed]);
+
+  const loadLiveRooms = useCallback(async () => {
+    try {
+      const response = await fetch("/api/live", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      setLiveRooms(Array.isArray(data.rooms) ? data.rooms : []);
+    } catch { /* Live availability must not block the regular Feed. */ }
+  }, []);
+
+  useEffect(() => {
+    void loadLiveRooms();
+    const timer = window.setInterval(() => void loadLiveRooms(), 15000);
+    return () => window.clearInterval(timer);
+  }, [loadLiveRooms]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/follow", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return [];
+        const data = await response.json();
+        return Array.isArray(data.following) ? data.following : [];
+      })
+      .then((items: Array<{ target_type?: string; target_user_id?: number }>) => {
+        if (active) setFollowingUserIds(items
+          .filter((item) => item.target_type === "personal" && Number.isSafeInteger(Number(item.target_user_id)))
+          .map((item) => Number(item.target_user_id)));
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function initialize() {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await fetch("/api/profile", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+
+        if (response.status === 401) {
+          router.replace("/login");
+          return;
+        }
+
+        const data: ProfileResponse = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to load your profile.");
+        }
+
+        if (!active) return;
+        setProfile(data.profile || null);
+        await loadFeed();
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Unable to load BLIN9 Feed.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void initialize();
+    return () => { active = false; };
+  }, [router]);
 
   async function loadComments(postId: string) {
     setLoadingComments((current) => ({ ...current, [postId]: true }));
