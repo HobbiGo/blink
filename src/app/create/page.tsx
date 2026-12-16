@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -16,9 +16,13 @@ export default function CreatePostPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const previews = useMemo(() => files.map(file => ({ file, url: URL.createObjectURL(file) })), [files]);
+  const [previews, setPreviews] = useState<Array<{ file: File; url: string }>>([]);
 
-  useEffect(() => () => previews.forEach(item => URL.revokeObjectURL(item.url)), [previews]);
+  useEffect(() => {
+    const next = files.map(file => ({ file, url: URL.createObjectURL(file) }));
+    setPreviews(next);
+    return () => next.forEach(item => URL.revokeObjectURL(item.url));
+  }, [files]);
 
   function chooseMode(next: Mode) {
     setMode(next);
