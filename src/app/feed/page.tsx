@@ -894,7 +894,7 @@ export default function FeedPage() {
           </div>
 
           <div className="blin9-feed-header-actions flex items-center gap-2">
-            <Link href="/creator-studio" className="hidden rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 sm:inline-flex">
+            <Link href="/create" className="hidden rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 sm:inline-flex">
               + Create
             </Link>
             <Link href="/live" aria-label="Open BLIN9 Live Studio" title="Open BLIN9 Live Studio" className="inline-flex items-center gap-2 rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-xs font-extrabold tracking-wide text-rose-100 shadow-lg shadow-rose-950/20 transition hover:border-rose-300 hover:bg-rose-500/25">
@@ -1390,7 +1390,7 @@ export default function FeedPage() {
                         </button>
                         <button type="button" onClick={() => void toggleComments(String(post.id))}
                           className="blin9-feed-action-button">
-                          <span aria-hidden="true">◌</span><span>Chat</span><small>{post.comment_count || 0}</small>
+                          <span aria-hidden="true">▱</span><span>Chat</span><small>{post.comment_count || 0}</small>
                         </button>
                         <button type="button" onClick={() => void sharePost(post)}
                           className="blin9-feed-action-button">
@@ -1578,7 +1578,7 @@ export default function FeedPage() {
         <div className="mx-auto grid max-w-3xl grid-cols-5 gap-1">
           <Link href="/feed" className="blin9-mobile-nav-link active"><span>▣</span><small>Feed</small></Link>
           <Link href="/connect" className="blin9-mobile-nav-link"><span>⌕</span><small>Discover</small></Link>
-          <Link href="/creator-studio" className="blin9-mobile-create"><span>+</span><small>Create</small></Link>
+          <Link href="/create" className="blin9-mobile-create"><span>+</span><small>Create</small></Link>
           <Link href="/live" className="blin9-mobile-nav-link" aria-label="Live Studio"><span className="text-rose-400">●</span><small>LIVE</small></Link>
           <Link href="/account" className="blin9-mobile-nav-link"><span>◉</span><small>Profile</small></Link>
         </div>
