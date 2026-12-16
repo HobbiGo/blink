@@ -19,6 +19,7 @@ export default auth((request) => {
     "/feed",
     "/clips",
     "/creator-studio",
+    "/create",
     "/settings",
     "/following",
     "/following-feed",
