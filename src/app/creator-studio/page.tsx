@@ -195,7 +195,7 @@ export default function CreatorStudioPage() {
           <Link href="/feed" className="text-lg font-black tracking-tight">BLIN9<span className="text-blue-400">.</span></Link>
           <div className="flex items-center gap-2">
             <Link href="/chat" className="rounded-full border border-white/10 px-3 py-2 text-xs text-slate-200">Inbox</Link>
-            <Link href="/feed" className="rounded-full bg-white/10 px-3 py-2 text-xs text-white">← Feed</Link>
+            <Link href="/feed" className="hidden rounded-full bg-white/10 px-3 py-2 text-xs text-white sm:inline-flex">← Feed</Link>
           </div>
         </header>
 
@@ -226,15 +226,15 @@ export default function CreatorStudioPage() {
             <textarea value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} rows={3} maxLength={1500} placeholder="Contoh: video 30 detik tentang proses membuat kopi untuk pemula…" className="w-full rounded-xl border border-white/10 bg-[#07111f] p-3 text-sm text-white outline-none focus:border-cyan-400/50" />
             {aiError && <p role="alert" className="mt-3 rounded-lg bg-rose-500/10 p-3 text-xs text-rose-200">{aiError}</p>}
             <button type="button" onClick={() => void askAi()} disabled={aiBusy || !aiPrompt.trim()} className="mt-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-3 text-xs font-bold disabled:opacity-50">{aiBusy ? "Sedang membuat ide…" : "✦ Buat ide dengan AI"}</button>
-            {aiResult && <div className="mt-4 whitespace-pre-wrap rounded-xl border border-cyan-300/15 bg-black/20 p-4 text-sm leading-7 text-slate-200"><div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-cyan-300">Hasil AI</div>{aiResult}<div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => void navigator.clipboard.writeText(aiResult)} className="rounded-lg border border-white/10 px-3 py-2 text-xs">Salin hasil</button><Link href="/feed?create=1" className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold">Buat postingan</Link></div></div>}
+            {aiResult && <div className="mt-4 whitespace-pre-wrap rounded-xl border border-cyan-300/15 bg-black/20 p-4 text-sm leading-7 text-slate-200"><div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-cyan-300">Hasil AI</div>{aiResult}<div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => void navigator.clipboard.writeText(aiResult)} className="rounded-lg border border-white/10 px-3 py-2 text-xs">Salin hasil</button><Link href="/create" className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold">Buat postingan</Link></div></div>}
           </section>
 
           <section className="rounded-3xl border border-white/10 bg-[#0c1422] p-5 sm:p-6">
             <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">Quick publish</p>
             <h2 className="mt-1 text-xl font-bold">Mulai buat konten</h2>
             <div className="mt-4 grid grid-cols-2 gap-3">
-              <Link href="/feed?create=1" className="rounded-2xl border border-white/10 bg-white/[.03] p-4 hover:border-blue-400/40"><span className="text-2xl">✎</span><span className="mt-2 block text-sm font-bold">Post teks</span><span className="mt-1 block text-xs text-slate-500">Cerita dan update</span></Link>
-              <Link href="/feed?create=1" className="rounded-2xl border border-white/10 bg-white/[.03] p-4 hover:border-blue-400/40"><span className="text-2xl">▧</span><span className="mt-2 block text-sm font-bold">Foto / video</span><span className="mt-1 block text-xs text-slate-500">Terbitkan ke Feed</span></Link>
+              <Link href="/create" className="rounded-2xl border border-white/10 bg-white/[.03] p-4 hover:border-blue-400/40"><span className="text-2xl">✎</span><span className="mt-2 block text-sm font-bold">Post teks</span><span className="mt-1 block text-xs text-slate-500">Cerita dan update</span></Link>
+              <Link href="/create" className="rounded-2xl border border-white/10 bg-white/[.03] p-4 hover:border-blue-400/40"><span className="text-2xl">▧</span><span className="mt-2 block text-sm font-bold">Foto / video</span><span className="mt-1 block text-xs text-slate-500">Terbitkan ke Feed</span></Link>
               <Link href="/live" className="rounded-2xl border border-white/10 bg-white/[.03] p-4 hover:border-rose-400/40"><span className="text-2xl text-rose-300">●</span><span className="mt-2 block text-sm font-bold">Go Live</span><span className="mt-1 block text-xs text-slate-500">Siaran langsung</span></Link>
               <Link href="/clips" className="rounded-2xl border border-white/10 bg-white/[.03] p-4 hover:border-blue-400/40"><span className="text-2xl">▤</span><span className="mt-2 block text-sm font-bold">My Clips</span><span className="mt-1 block text-xs text-slate-500">Video pendek</span></Link>
             </div>
