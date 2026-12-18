@@ -198,7 +198,7 @@ export async function POST(request: NextRequest) {
       VALUES ($1, $2, $3)
       ON CONFLICT DO NOTHING
       `,
-      [post.id, publisherType === "company" ? "company" : "public", companyId]
+      [post.id, "public", companyId]
     );
 
     for (let i = 0; i < rawMediaIds.length; i++) {
