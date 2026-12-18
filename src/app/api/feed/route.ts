@@ -31,29 +31,9 @@ export async function GET(request: NextRequest) {
         p.published_at,
         p.created_at,
         p.updated_at,
-        u.name AS author_name,
+        COALESCE(u.name, u.email) AS author_name,
         u.email AS author_email,
-        COALESCE(
-          (
-            SELECT json_agg(
-              json_build_object(
-                'id', ma.id,
-                'media_type', ma.media_type,
-                'mime_type', ma.mime_type,
-                'public_url', ma.public_url,
-                'width', ma.width,
-                'height', ma.height,
-                'duration_ms', ma.duration_ms,
-                'position', fpm.position
-              )
-              ORDER BY fpm.position ASC
-            )
-            FROM public.feed_post_media fpm
-            JOIN public.media_assets ma ON ma.id = fpm.media_id
-            WHERE fpm.post_id = p.id
-          ),
-          '[]'::json
-        ) AS media,
+        '[]'::json AS media,
         (
           SELECT COUNT(*)::int
           FROM public.feed_likes fl
@@ -133,32 +113,7 @@ export async function POST(request: NextRequest) {
 
     await client.query("BEGIN");
 
-    let resolvedPostType: "text" | "image" | "video" = "text";
-    let verifiedMedia: Array<{ id: number; media_type: string }> = [];
-
-    if (rawMediaIds.length > 0) {
-      const mediaRes = await client.query(
-        `
-        SELECT id, media_type
-        FROM public.media_assets
-        WHERE id = ANY($1::bigint[]) AND user_id = $2
-        `,
-        [rawMediaIds, userId]
-      );
-
-      verifiedMedia = mediaRes.rows;
-      if (verifiedMedia.length !== rawMediaIds.length) {
-        await client.query("ROLLBACK");
-        return NextResponse.json(
-          { error: "One or more media assets were not found for this user." },
-          { status: 400 }
-        );
-      }
-
-      const hasVideo = verifiedMedia.some((m) => m.media_type === "video");
-      const hasImage = verifiedMedia.some((m) => m.media_type === "image");
-      resolvedPostType = hasVideo ? "video" : hasImage ? "image" : "text";
-    }
+    const resolvedPostType: "text" | "image" | "video" = "text";
 
     const postRes = await client.query(
       `
@@ -181,7 +136,7 @@ export async function POST(request: NextRequest) {
         publisherType,
         companyId,
         title,
-        content || (resolvedPostType === "video" ? "Video post" : "Photo post"),
+        content || "Post",
         resolvedPostType,
       ]
     );
@@ -200,21 +155,6 @@ export async function POST(request: NextRequest) {
       `,
       [post.id, "public", companyId]
     );
-
-    for (let i = 0; i < rawMediaIds.length; i++) {
-      await client.query(
-        `
-        INSERT INTO public.feed_post_media (
-          post_id,
-          media_id,
-          position
-        )
-        VALUES ($1, $2, $3)
-        ON CONFLICT (post_id, media_id) DO NOTHING
-        `,
-        [post.id, rawMediaIds[i], i]
-      );
-    }
 
     await client.query("COMMIT");
 
