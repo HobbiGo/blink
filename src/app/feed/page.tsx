@@ -8,6 +8,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import MediaPostComposer from "@/components/blink/MediaPostComposer";
 
 type AccountType = "personal" | "company";
 type FeedTab = "for-you" | "following" | "clips" | "live";
@@ -46,6 +47,7 @@ type FeedPost = {
   author_name: string | null;
   publisher_company_name: string | null;
   destinations: Destination[];
+  media?: Array<{ id: number | string; media_type: string; mime_type?: string | null; public_url: string; width?: number | null; height?: number | null; position?: number }>;
 };
 
 type FeedResponse = {
@@ -172,58 +174,26 @@ export default function FeedPage() {
         setLoading(true);
         setError("");
 
-        const [companiesResponse, profileResponse] = await Promise.all([
-          fetch("/api/companies", {
-            credentials: "same-origin",
-            cache: "no-store",
-          }),
-          fetch("/api/profile", {
-            credentials: "same-origin",
-            cache: "no-store",
-          }),
-        ]);
+        const profileResponse = await fetch("/api/profile", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
 
-        if (
-          companiesResponse.status === 401 ||
-          profileResponse.status === 401
-        ) {
+        if (profileResponse.status === 401) {
           router.replace("/login");
           return;
         }
 
-        const companiesData: CompaniesResponse = await companiesResponse.json();
         const profileData: ProfileResponse = await profileResponse.json();
-
-        if (!companiesResponse.ok) {
-          throw new Error(
-            companiesData.error || "Unable to load company accounts."
-          );
-        }
-
         if (!profileResponse.ok) {
           throw new Error(profileData.error || "Unable to load your profile.");
         }
 
         if (!active) return;
 
-        const companyList = Array.isArray(companiesData.companies)
-          ? companiesData.companies
-          : [];
-
-        setCompanies(companyList);
         setProfile(profileData.profile || null);
-
-        const currentCompany = companyList.find(
-          (company) => company.is_active === true
-        );
-
-        if (currentCompany) {
-          setAccountType("company");
-          setActiveCompanyId(currentCompany.id);
-        } else {
-          setAccountType("personal");
-          setActiveCompanyId("");
-        }
+        setAccountType("personal");
+        setActiveCompanyId("");
 
         const feedResponse = await fetch("/api/feed", {
           credentials: "same-origin",
@@ -572,6 +542,20 @@ export default function FeedPage() {
                       </h3>
                     )}
 
+                    {Array.isArray(post.media) && post.media.length > 0 && (
+                      <div className="mb-3 space-y-2">
+                        {post.media.map((media) => (
+                          <div key={media.id} className="overflow-hidden rounded-2xl bg-black">
+                            {media.media_type === "video" ? (
+                              <video src={media.public_url} controls playsInline preload="metadata" className="max-h-[48dvh] w-full object-contain" />
+                            ) : (
+                              <img src={media.public_url} alt="Post media" loading="lazy" className="max-h-[48dvh] w-full object-contain" />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                     <p
                       className={`whitespace-pre-wrap break-words text-[15px] leading-relaxed text-slate-100 ${
                         !isExpanded && isLongText ? "line-clamp-6" : ""
@@ -710,124 +694,17 @@ export default function FeedPage() {
           </div>
         </nav>
 
-        {/* MOBILE COMPOSER BOTTOM-SHEET MODAL */}
+        {/* MOBILE MEDIA COMPOSER */}
         {isComposerOpen && (
-          <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/75 backdrop-blur-sm">
-            <div className="max-h-[90dvh] overflow-y-auto rounded-t-3xl border-t border-white/15 bg-[#0b1322] p-5 pb-[max(20px,env(safe-area-inset-bottom))]">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-extrabold text-white">
-                    Create Post
-                  </h2>
-                  <p className="text-[11px] text-slate-400">
-                    Publishing as {publisherName}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsComposerOpen(false)}
-                  className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-sm text-slate-300"
-                >
-                  ✕
-                </button>
-              </div>
-
-              {/* Shortcut ke Creator Studio untuk Media/Video */}
-              <div className="mb-4 flex items-center justify-between rounded-xl border border-blue-400/20 bg-blue-500/10 px-3.5 py-2.5 text-xs">
-                <span className="text-blue-200">
-                  Ingin upload Foto / Video / Live?
-                </span>
-                <Link
-                  href="/creator-studio"
-                  className="font-bold text-blue-400 underline"
-                >
-                  Buka Studio →
-                </Link>
-              </div>
-
-              <form onSubmit={publishPost} className="space-y-3">
-                <div>
-                  <label
-                    htmlFor="mobile-publisher-account"
-                    className="mb-1.5 block text-xs font-semibold text-slate-400"
-                  >
-                    Account
-                  </label>
-                  <select
-                    id="mobile-publisher-account"
-                    value={
-                      accountType === "personal"
-                        ? "personal"
-                        : `company:${activeCompanyId}`
-                    }
-                    disabled={switchingAccount || publishing}
-                    onChange={(e) => switchAccount(e.target.value)}
-                    className={inputClass}
-                  >
-                    <option value="personal">Personal Account</option>
-                    {companies.map((company) => (
-                      <option key={company.id} value={`company:${company.id}`}>
-                        {company.company_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <textarea
-                    value={content}
-                    onChange={(e) => {
-                      setContent(e.target.value);
-                      setError("");
-                    }}
-                    maxLength={5000}
-                    rows={4}
-                    placeholder="Tulis update, insight, atau peluang bisnis..."
-                    className={`${inputClass} resize-none`}
-                  />
-                  <div className="mt-1 text-right text-[10px] text-slate-500">
-                    {content.length}/5000
-                  </div>
-                </div>
-
-                {accountType === "company" && (
-                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={includePublic}
-                      onChange={(e) => setIncludePublic(e.target.checked)}
-                      className="h-4 w-4 accent-blue-500"
-                    />
-                    Also publish to Public Feed
-                  </label>
-                )}
-
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-amber-400/20 bg-amber-500/[0.06] p-3 text-[11px] leading-4 text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={guidelinesAccepted}
-                    onChange={(e) => setGuidelinesAccepted(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-blue-500"
-                  />
-                  <span>
-                    Saya menyetujui BLINK Community Guidelines (bebas scam,
-                    SARA, kekerasan, & konten ilegal).
-                  </span>
-                </label>
-
-                <button
-                  type="submit"
-                  disabled={
-                    publishing ||
-                    switchingAccount ||
-                    !content.trim() ||
-                    !guidelinesAccepted
-                  }
-                  className="w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white transition hover:bg-blue-500 disabled:opacity-40"
-                >
-                  {publishing ? "Publishing..." : "Publish Now ↗"}
-                </button>
-              </form>
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 backdrop-blur-sm">
+            <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl">
+              <MediaPostComposer
+                onClose={() => setIsComposerOpen(false)}
+                onSuccess={() => {
+                  setIsComposerOpen(false);
+                  void loadFeed();
+                }}
+              />
             </div>
           </div>
         )}
@@ -981,106 +858,9 @@ export default function FeedPage() {
               </div>
             )}
 
-            {/* CREATE POST DESKTOP */}
-            <section className="mb-6 rounded-2xl border border-white/10 bg-[#0c1422] p-5">
-              <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="grid h-11 w-11 place-items-center rounded-full border border-blue-400/30 bg-blue-500/15 font-bold text-blue-200">
-                    {getInitials(publisherName)}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold">{publisherName}</p>
-                    <p className="text-xs text-slate-500">
-                      Create a post on BLINK
-                    </p>
-                  </div>
-                </div>
-
-                <Link
-                  href="/creator-studio"
-                  className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/20"
-                >
-                  Media / Video Upload →
-                </Link>
-              </div>
-
-              <div className="mb-4">
-                <select
-                  aria-label="Publishing as"
-                  value={
-                    accountType === "personal"
-                      ? "personal"
-                      : `company:${activeCompanyId}`
-                  }
-                  disabled={switchingAccount || publishing}
-                  onChange={(e) => switchAccount(e.target.value)}
-                  className={inputClass}
-                >
-                  <option value="personal">Personal Account</option>
-                  {companies.map((company) => (
-                    <option key={company.id} value={`company:${company.id}`}>
-                      {company.company_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <form onSubmit={publishPost}>
-                <textarea
-                  value={content}
-                  onChange={(e) => {
-                    setContent(e.target.value);
-                    setError("");
-                  }}
-                  maxLength={5000}
-                  rows={4}
-                  placeholder="Share an update, insight, or business opportunity..."
-                  className={`${inputClass} min-h-28 resize-y leading-7`}
-                />
-
-                {accountType === "company" && (
-                  <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={includePublic}
-                      onChange={(e) => setIncludePublic(e.target.checked)}
-                      className="h-4 w-4 accent-blue-500"
-                    />
-                    Also publish to Public Feed
-                  </label>
-                )}
-
-                <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-xs text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={guidelinesAccepted}
-                    onChange={(e) => setGuidelinesAccepted(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-blue-500"
-                  />
-                  <span>
-                    I have read and agree to follow the BLINK Community
-                    Guidelines.
-                  </span>
-                </label>
-
-                <div className="mt-4 flex items-center justify-between">
-                  <span className="text-xs text-slate-500">
-                    {content.length}/5000
-                  </span>
-                  <button
-                    type="submit"
-                    disabled={
-                      publishing ||
-                      switchingAccount ||
-                      !content.trim() ||
-                      !guidelinesAccepted
-                    }
-                    className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-blue-500 disabled:opacity-40"
-                  >
-                    {publishing ? "Publishing..." : "Publish Post ↗"}
-                  </button>
-                </div>
-              </form>
+            {/* DESKTOP MEDIA COMPOSER */}
+            <section className="mb-6">
+              <MediaPostComposer onSuccess={() => void loadFeed()} />
             </section>
 
             {/* FEED LIST DESKTOP */}
@@ -1136,6 +916,19 @@ export default function FeedPage() {
                       <h4 className="mt-4 text-base font-bold text-white">
                         {post.title}
                       </h4>
+                    )}
+                    {Array.isArray(post.media) && post.media.length > 0 && (
+                      <div className="mt-4 space-y-3">
+                        {post.media.map((media) => (
+                          <div key={media.id} className="overflow-hidden rounded-xl bg-black">
+                            {media.media_type === "video" ? (
+                              <video src={media.public_url} controls playsInline preload="metadata" className="max-h-[520px] w-full object-contain" />
+                            ) : (
+                              <img src={media.public_url} alt="Post media" loading="lazy" className="max-h-[520px] w-full object-contain" />
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     )}
                     <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">
                       {post.content}

@@ -27,12 +27,24 @@ function getR2Client() {
 }
 
 function buildPublicUrl(objectKey: string): string {
-  if (process.env.R2_PUBLIC_BASE_URL) {
-    return `${process.env.R2_PUBLIC_BASE_URL.replace(/\/+$/, "")}/${objectKey}`;
+  const configuredBase = process.env.R2_PUBLIC_BASE_URL?.trim();
+  if (!configuredBase) {
+    throw new Error(
+      "R2_PUBLIC_BASE_URL is not configured. Set it to the public R2 custom domain or enabled r2.dev URL."
+    );
   }
-  const bucket = process.env.R2_BUCKET_NAME || "blin9-preview-media";
-  const endpoint = (process.env.R2_ENDPOINT || "").replace(/\/+$/, "");
-  return endpoint ? `${endpoint}/${bucket}/${objectKey}` : objectKey;
+
+  const baseUrl = new URL(configuredBase);
+  if (baseUrl.protocol !== "https:" && baseUrl.protocol !== "http:") {
+    throw new Error("R2_PUBLIC_BASE_URL must use HTTP or HTTPS.");
+  }
+
+  const encodedKey = objectKey
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+  const normalizedBase = baseUrl.toString().replace(/\/+$/, "");
+  return `${normalizedBase}/${encodedKey}`;
 }
 
 export async function POST(request: NextRequest) {
@@ -106,10 +118,38 @@ export async function POST(request: NextRequest) {
       })
     );
 
-    const actualSize = Number(
-      head.ContentLength ?? intent.expected_size_bytes ?? 0
-    );
-    const mimeType = head.ContentType || intent.mime_type;
+    const actualSize = Number(head.ContentLength ?? 0);
+    const mimeType = (head.ContentType || intent.mime_type || "").toLowerCase();
+
+    if (
+      !Number.isFinite(actualSize) ||
+      actualSize <= 0 ||
+      actualSize > 100 * 1024 * 1024 ||
+      actualSize !== Number(intent.expected_size_bytes)
+    ) {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { error: "Uploaded file size does not match the approved upload." },
+        { status: 400 }
+      );
+    }
+
+    const allowedMimeTypes = new Set([
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "video/mp4",
+      "video/webm",
+      "video/quicktime",
+    ]);
+    if (!allowedMimeTypes.has(mimeType)) {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { error: "Uploaded media type is not supported." },
+        { status: 400 }
+      );
+    }
+
     const mediaType = mimeType.startsWith("video/") ? "video" : "image";
     const publicUrl = buildPublicUrl(intent.object_key);
 

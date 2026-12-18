@@ -110,14 +110,9 @@ export async function POST(request: NextRequest) {
       typeof body.title === "string" && body.title.trim()
         ? body.title.trim().slice(0, 200)
         : null;
-    const publisherType =
-      body.publisherType === "company" ? "company" : "personal";
-    const companyId =
-      publisherType === "company" &&
-      typeof body.companyId === "string" &&
-      body.companyId.trim()
-        ? body.companyId.trim()
-        : null;
+    // BLIN9 publishes from Personal Accounts only.
+    const publisherType = "personal";
+    const companyId: string | null = null;
 
     const rawMediaIds: number[] = Array.isArray(body.mediaIds)
       ? Array.from(
@@ -203,7 +198,7 @@ export async function POST(request: NextRequest) {
       VALUES ($1, $2, $3)
       ON CONFLICT DO NOTHING
       `,
-      [post.id, publisherType === "company" ? "company" : "public", companyId]
+      [post.id, "public", companyId]
     );
 
     for (let i = 0; i < rawMediaIds.length; i++) {
