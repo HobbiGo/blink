@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
         p.published_at,
         p.created_at,
         p.updated_at,
-        u.full_name AS author_name,
+        u.name AS author_name,
         u.email AS author_email,
         COALESCE(
           (
