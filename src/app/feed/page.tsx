@@ -174,58 +174,26 @@ export default function FeedPage() {
         setLoading(true);
         setError("");
 
-        const [companiesResponse, profileResponse] = await Promise.all([
-          fetch("/api/companies", {
-            credentials: "same-origin",
-            cache: "no-store",
-          }),
-          fetch("/api/profile", {
-            credentials: "same-origin",
-            cache: "no-store",
-          }),
-        ]);
+        const profileResponse = await fetch("/api/profile", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
 
-        if (
-          companiesResponse.status === 401 ||
-          profileResponse.status === 401
-        ) {
+        if (profileResponse.status === 401) {
           router.replace("/login");
           return;
         }
 
-        const companiesData: CompaniesResponse = await companiesResponse.json();
         const profileData: ProfileResponse = await profileResponse.json();
-
-        if (!companiesResponse.ok) {
-          throw new Error(
-            companiesData.error || "Unable to load company accounts."
-          );
-        }
-
         if (!profileResponse.ok) {
           throw new Error(profileData.error || "Unable to load your profile.");
         }
 
         if (!active) return;
 
-        const companyList = Array.isArray(companiesData.companies)
-          ? companiesData.companies
-          : [];
-
-        setCompanies(companyList);
         setProfile(profileData.profile || null);
-
-        const currentCompany = companyList.find(
-          (company) => company.is_active === true
-        );
-
-        if (currentCompany) {
-          setAccountType("company");
-          setActiveCompanyId(currentCompany.id);
-        } else {
-          setAccountType("personal");
-          setActiveCompanyId("");
-        }
+        setAccountType("personal");
+        setActiveCompanyId("");
 
         const feedResponse = await fetch("/api/feed", {
           credentials: "same-origin",
