@@ -43,7 +43,8 @@ function buildPublicUrl(objectKey: string): string {
     .split("/")
     .map((segment) => encodeURIComponent(segment))
     .join("/");
-  return `${baseUrl.toString().replace(/\\/+$/, "")}/${encodedKey}`;
+  const normalizedBase = baseUrl.toString().replace(/\/+$/, "");
+  return `${normalizedBase}/${encodedKey}`;
 }
 
 export async function POST(request: NextRequest) {
