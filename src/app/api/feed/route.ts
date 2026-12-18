@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
           WHERE fc.post_id = p.id AND fc.status = 'published'
         ) AS comments_count
       FROM public.feed_posts p
-      JOIN public.hanz_users u ON u.id = p.author_id
+      JOIN public.users u ON u.id = p.author_id
       WHERE p.status = 'published'
         AND p.moderation_status = 'approved'
       ORDER BY p.published_at DESC NULLS LAST, p.created_at DESC
