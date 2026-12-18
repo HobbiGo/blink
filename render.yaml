@@ -1,13 +1,14 @@
 services:
-  - type: web
+  # Always-on queue consumer. Starter is required because a sleeping free web
+  # service cannot reliably process media jobs in the background.
+  - type: worker
     name: blin9-media-processor-preview
     runtime: docker
     region: singapore
-    plan: free
+    plan: starter
     dockerfilePath: ./workers/media-processor/Dockerfile
     dockerContext: .
     autoDeployTrigger: commit
-    healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
         sync: false

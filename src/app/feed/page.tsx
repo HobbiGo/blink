@@ -1079,54 +1079,83 @@ export default function FeedPage() {
                 <input
                   id="feed-media"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/aac"
+                  accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mp3,.m4a,.wav,.ogg,.aac,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/aac"
                   multiple
                   disabled={publishing}
                   onChange={async (event) => {
-                    const selected = Array.from(event.target.files || []);
-                    event.target.value = "";
-                    if (selected.length + mediaFiles.length > 5) {
-                      setError("You can attach up to 5 media files.");
+                    const input = event.currentTarget;
+                    const selected = Array.from(input.files ?? []);
+                    if (selected.length === 0) {
+                      setError("BLIN9 tidak menerima file dari pemilih perangkat. Coba pilih file dari Galeri atau File Manager.");
+                      input.value = "";
                       return;
                     }
-                    for (const file of selected) {
-                      const isImage = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type);
-                      const isVideo = ["video/mp4", "video/webm"].includes(file.type);
-                      const isAudio = ["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/aac"].includes(file.type);
-                      if (!isImage && !isVideo && !isAudio) {
-                        setError("Only JPG, PNG, WebP, GIF, MP4, WebM, MP3, M4A, WAV, OGG, and AAC are supported.");
+
+                    const mimeByExtension: Record<string, string> = {
+                      jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png",
+                      webp: "image/webp", gif: "image/gif",
+                      mp4: "video/mp4", webm: "video/webm",
+                      mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav",
+                      ogg: "audio/ogg", aac: "audio/aac",
+                    };
+
+                    try {
+                      if (selected.length + mediaFiles.length > 5) {
+                        setError("Maksimal 5 file untuk satu posting.");
                         return;
                       }
-                      if (file.size > (isImage ? 10 : isAudio ? 20 : 100) * 1024 * 1024) {
-                        setError(isImage ? "Each image must be 10 MB or smaller." : isAudio ? "Each soundtrack must be 20 MB or smaller." : "Each video must be 100 MB or smaller.");
-                        return;
-                      }
-                      if (isVideo) {
-                        const objectUrl = URL.createObjectURL(file);
-                        let duration = 0;
-                        try {
-                          duration = await new Promise<number>((resolve, reject) => {
-                            const video = document.createElement("video");
-                            video.preload = "metadata";
-                            video.onloadedmetadata = () => resolve(video.duration);
-                            video.onerror = () => reject(new Error("Unable to read video metadata."));
-                            video.src = objectUrl;
-                          });
-                        } catch {
+
+                      const acceptedFiles: File[] = [];
+                      for (const originalFile of selected) {
+                        const extension = originalFile.name.split(".").pop()?.toLowerCase() ?? "";
+                        const mimeType = originalFile.type.toLowerCase() || mimeByExtension[extension] || "";
+                        const file = originalFile.type === mimeType
+                          ? originalFile
+                          : new File([originalFile], originalFile.name, { type: mimeType, lastModified: originalFile.lastModified });
+                        const isImage = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(mimeType);
+                        const isVideo = ["video/mp4", "video/webm"].includes(mimeType);
+                        const isAudio = ["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/aac"].includes(mimeType);
+
+                        if (!isImage && !isVideo && !isAudio) {
+                          setError(`Format file "${originalFile.name}" belum didukung. Gunakan JPG, PNG, WebP, GIF, MP4, WebM, MP3, M4A, WAV, OGG, atau AAC.`);
+                          return;
+                        }
+                        if (file.size > (isImage ? 10 : isAudio ? 20 : 100) * 1024 * 1024) {
+                          setError(isImage ? "Ukuran foto maksimal 10 MB." : isAudio ? "Ukuran audio maksimal 20 MB." : "Ukuran video maksimal 100 MB.");
+                          return;
+                        }
+
+                        if (isVideo) {
+                          const objectUrl = URL.createObjectURL(file);
+                          let duration = 0;
+                          try {
+                            duration = await new Promise<number>((resolve, reject) => {
+                              const video = document.createElement("video");
+                              video.preload = "metadata";
+                              video.onloadedmetadata = () => resolve(video.duration);
+                              video.onerror = () => reject(new Error("Tidak dapat membaca metadata video."));
+                              video.src = objectUrl;
+                            });
+                          } catch {
+                            URL.revokeObjectURL(objectUrl);
+                            setError("Video dipilih, tetapi durasinya tidak dapat dibaca oleh browser.");
+                            return;
+                          }
                           URL.revokeObjectURL(objectUrl);
-                          setError("Unable to read the selected video.");
-                          return;
+                          const maxDurationSeconds = videoFormat === "short" ? 60 : 20 * 60;
+                          if (!Number.isFinite(duration) || duration > maxDurationSeconds) {
+                            setError(videoFormat === "short" ? "Shorts maksimal 60 detik. Pilih Long video untuk video yang lebih panjang." : "Long video maksimal 20 menit.");
+                            return;
+                          }
                         }
-                        URL.revokeObjectURL(objectUrl);
-                        const maxDurationSeconds = videoFormat === "short" ? 60 : 20 * 60;
-                        if (!Number.isFinite(duration) || duration > maxDurationSeconds) {
-                          setError(videoFormat === "short" ? "Shorts must be 60 seconds or shorter. Choose Long video for longer content." : "Long videos must be 20 minutes or shorter.");
-                          return;
-                        }
+                        acceptedFiles.push(file);
                       }
+
+                      setMediaFiles((current) => [...current, ...acceptedFiles]);
+                      setError("");
+                    } finally {
+                      input.value = "";
                     }
-                    setMediaFiles((current) => [...current, ...selected]);
-                    setError("");
                   }}
                   className="mt-3 block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-500/15 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blue-200 hover:file:bg-blue-500/25"
                 />

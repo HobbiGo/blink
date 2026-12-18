@@ -18,6 +18,8 @@ export async function GET(request: NextRequest) {
   const roomId = request.nextUrl.searchParams.get("roomId");
   if (!uuid(roomId)) return NextResponse.json({ error: "Room tidak valid." }, { status: 400 });
   try {
+    const activeRoom = await db.query("SELECT id FROM blin9_live_rooms WHERE id=$1 AND status='live' LIMIT 1", [roomId]);
+    if (!activeRoom.rows[0]) return NextResponse.json({ error: "Siaran sudah berakhir." }, { status: 404 });
     const [polls, questions, goal] = await Promise.all([
       db.query(`SELECT p.id, p.question, p.options, p.is_active, p.created_at,
           (SELECT COUNT(*)::int FROM blin9_live_poll_votes v WHERE v.poll_id=p.id) AS total_votes,
@@ -83,7 +85,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({success:true,question:saved.rows[0]},{status:201});
     }
     if (body.action === "answer" && Number(room.host_id) === userId && uuid(body.questionId)) {
-      await db.query("UPDATE blin9_live_questions SET is_answered=true WHERE id=$1 AND room_id=$2",[body.questionId,body.roomId]);
+      const answered = await db.query("UPDATE blin9_live_questions SET is_answered=true WHERE id=$1 AND room_id=$2 RETURNING id",[body.questionId,body.roomId]);
+      if (!answered.rows[0]) return NextResponse.json({error:"Pertanyaan tidak ditemukan."},{status:404});
       return NextResponse.json({success:true});
     }
     return NextResponse.json({error:"Aksi tidak dikenal."},{status:400});
